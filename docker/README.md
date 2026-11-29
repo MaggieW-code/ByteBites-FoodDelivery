@@ -1,0 +1,28 @@
+# docker
+
+## Purpose
+
+Container build files for ByteBites. Each service has its own Dockerfile and its own
+ignore file, so every image is built the same way on any machine.
+
+## Contents
+
+| File | What it does |
+|---|---|
+| `backend.Dockerfile` | Builds the FastAPI backend image on `python:3.13-slim`: installs `requirements.txt`, copies `main.py` and `backend/`, runs uvicorn on port 8000 as the non-root `bytebites` user. |
+| `backend.Dockerfile.dockerignore` | Ignore file for the backend build. BuildKit picks it up automatically because it sits next to the Dockerfile with the same name. Allowlist: ignores everything, then lets in only `main.py`, `requirements.txt` and `backend/`, minus tests, bytecode, lock files and local runtime data (`sessions.json`, `orders.json`, `carts.json`). |
+
+## How it connects
+
+- `compose.yaml` (repo root) builds the backend image with the repo root as the build context,
+  so paths in the Dockerfiles and ignore files are relative to the repo root, not this folder.
+- The backend writes its JSON data to `/app/backend/app/data` inside the container. No volume
+  is mounted yet, so that data is lost whenever the container is recreated.
+- Setup and usage: `docs/DOCKER.md`.
+
+## Conventions
+
+- Name files `<service>.Dockerfile` and `<service>.Dockerfile.dockerignore`.
+- Order instructions from least to most often changed (dependencies before code) to keep
+  the layer cache useful.
+- Images run as a non-root user and start with the exec (JSON array) form of `CMD`.
