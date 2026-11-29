@@ -1,0 +1,14 @@
+# Byte Bites Docker Compose File
+services:
+  backend:
+    image: bytebites-backend:m3
+    ports: 
+      - "8000:8000"
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+#  frontend:
+#    image: bytebites-frontend:m3
+#    build:
+#      context: .
+#      dockerfile: docker/frontend.Dockerfile
