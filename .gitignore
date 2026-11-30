@@ -46,5 +46,9 @@ backend/app/data/sessions.json
 /backend/app/data/carts.json
 /backend/app/data/carts.json.lock
 
+# Local delivery storage
+/backend/app/data/deliveries.json
+/backend/app/data/deliveries.json.lock
+
 # Docker image archives (build with docker save, share via Releases)
 *.tar

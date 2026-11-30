@@ -7,6 +7,9 @@ from pydantic import BaseModel, Field, model_validator
 OrderIdentifier = Annotated[str, Field(strict=True, min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")]
 Money = Annotated[Decimal, Field(ge=0, decimal_places=2)]
 OrderStatus = Literal["placed", "preparing", "ready", "out_for_delivery", "delivered", "cancelled"]
+# Kitchen steps the restaurant sets directly. Delivery steps change only through /deliveries,
+# and cancelling has its own endpoint, so neither can be set here.
+KitchenStatus = Literal["preparing", "ready"]
 
 
 class OrderItem(BaseModel):
@@ -46,3 +49,7 @@ class Order(BaseModel):
             raise ValueError("Incorrect order total")
 
         return self
+
+
+class OrderStatusUpdateRequest(BaseModel):
+    status: KitchenStatus

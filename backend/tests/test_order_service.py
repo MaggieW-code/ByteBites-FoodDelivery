@@ -103,3 +103,46 @@ def test_concurrent_change_is_rejected_instead_of_overwritten():
 
     with pytest.raises(InvalidOrderTransitionError, match="changed while updating"):
         OrderService(repository).change_status("order_001", "preparing")
+
+
+# --- Cancelling ---
+
+
+def test_customer_cancels_own_placed_order(tmp_path):
+    repository = stored_order_with_status(tmp_path, "placed")
+
+    order = OrderService(repository).cancel_order("order_001", requester_id="customer_001", requester_role="customer")
+
+    assert order.status == "cancelled"
+    assert repository.get_by_id("order_001").status == "cancelled"
+
+
+def test_customer_cannot_cancel_once_the_kitchen_started(tmp_path):
+    repository = stored_order_with_status(tmp_path, "preparing")
+
+    with pytest.raises(InvalidOrderTransitionError, match="only while it is 'placed'"):
+        OrderService(repository).cancel_order("order_001", requester_id="customer_001", requester_role="customer")
+
+    assert repository.get_by_id("order_001").status == "preparing"
+
+
+def test_customer_cannot_see_or_cancel_another_customers_order(tmp_path):
+    repository = stored_order_with_status(tmp_path, "placed")
+
+    with pytest.raises(OrderNotFoundError):
+        OrderService(repository).cancel_order("order_001", requester_id="customer_002", requester_role="customer")
+
+    assert repository.get_by_id("order_001").status == "placed"
+
+
+@pytest.mark.parametrize(("status", "is_cancellable"), [("placed", True), ("preparing", True), ("ready", False)])
+def test_restaurant_staff_cancel_follows_the_state_machine(tmp_path, status, is_cancellable):
+    repository = stored_order_with_status(tmp_path, status)
+    service = OrderService(repository)
+
+    if is_cancellable:
+        service.cancel_order("order_001", requester_id="ownr_001", requester_role="restaurant_owner")
+        assert repository.get_by_id("order_001").status == "cancelled"
+    else:
+        with pytest.raises(InvalidOrderTransitionError):
+            service.cancel_order("order_001", requester_id="ownr_001", requester_role="restaurant_owner")
