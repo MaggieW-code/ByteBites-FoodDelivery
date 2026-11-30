@@ -87,7 +87,7 @@ def test_valid_order():
     order = make_order()
 
     assert order.total == Decimal("25.00")
-    assert order.status == "created"
+    assert order.status == "placed"
     assert order.customer_id == "cust_001"
 
 

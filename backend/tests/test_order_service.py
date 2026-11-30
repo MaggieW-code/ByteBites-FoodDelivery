@@ -2,8 +2,10 @@ from unittest.mock import Mock
 
 import pytest
 
-from backend.app.repositories.order_repository import OrderRepository
+from backend.app.repositories.order_repository import OrderRepository, StaleOrderError
 from backend.app.services.order_service import (
+    ALLOWED_ORDER_TRANSITIONS,
+    InvalidOrderTransitionError,
     OrderAccessDeniedError,
     OrderNotFoundError,
     OrderService,
@@ -45,3 +47,59 @@ def test_foreign_history_is_rejected_before_reading_storage():
         OrderService(repository).get_customer_orders("customer_002", requester_id="customer_001")
 
     repository.get_by_customer_id.assert_not_called()
+
+
+# --- Order state machine ---
+
+ALL_STATUSES = list(ALLOWED_ORDER_TRANSITIONS)
+VALID_MOVES = [(start, end) for start, ends in ALLOWED_ORDER_TRANSITIONS.items() for end in ends]
+INVALID_MOVES = [(start, end) for start in ALL_STATUSES for end in ALL_STATUSES if (start, end) not in VALID_MOVES]
+
+
+def stored_order_with_status(tmp_path, status):
+    repository = OrderRepository(tmp_path / "orders.json")
+    repository.save(make_order().model_copy(update={"status": status}))
+    return repository
+
+
+def test_happy_path_moves_an_order_from_placed_to_delivered(tmp_path):
+    repository = stored_order_with_status(tmp_path, "placed")
+    service = OrderService(repository)
+
+    for status in ["preparing", "ready", "out_for_delivery", "delivered"]:
+        assert service.change_status("order_001", status).status == status
+
+    assert repository.get_by_id("order_001").status == "delivered"
+
+
+@pytest.mark.parametrize(("start", "end"), VALID_MOVES)
+def test_every_allowed_transition_is_saved(tmp_path, start, end):
+    repository = stored_order_with_status(tmp_path, start)
+
+    OrderService(repository).change_status("order_001", end)
+
+    assert repository.get_by_id("order_001").status == end
+
+
+@pytest.mark.parametrize(("start", "end"), INVALID_MOVES)
+def test_every_other_transition_is_rejected_and_nothing_is_saved(tmp_path, start, end):
+    repository = stored_order_with_status(tmp_path, start)
+
+    with pytest.raises(InvalidOrderTransitionError):
+        OrderService(repository).change_status("order_001", end)
+
+    assert repository.get_by_id("order_001").status == start
+
+
+def test_change_status_of_unknown_order_raises_not_found(tmp_path):
+    with pytest.raises(OrderNotFoundError):
+        OrderService(OrderRepository(tmp_path / "orders.json")).change_status("missing", "preparing")
+
+
+def test_concurrent_change_is_rejected_instead_of_overwritten():
+    repository = Mock(spec=OrderRepository)
+    repository.get_by_id.return_value = make_order()
+    repository.update.side_effect = StaleOrderError("changed")
+
+    with pytest.raises(InvalidOrderTransitionError, match="changed while updating"):
+        OrderService(repository).change_status("order_001", "preparing")

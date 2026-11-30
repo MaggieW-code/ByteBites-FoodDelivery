@@ -21,6 +21,14 @@ class DuplicateOrderError(OrderDataError):
     """An order with the same ID already exists."""
 
 
+class OrderNotStoredError(OrderDataError):
+    """The order to update is not in storage."""
+
+
+class StaleOrderError(Exception):
+    """The stored order changed status after the caller read it."""
+
+
 class OrderRepository:
     def __init__(self, data_path: Path):
         self.data_path = Path(data_path)
@@ -60,9 +68,7 @@ class OrderRepository:
             raise OrderDataError("Cannot save an invalid order") from error
 
         path = self.data_path.resolve()
-        path.parent.mkdir(parents=True, exist_ok=True)
-        # Lock a separate file so replacing the data file cannot invalidate the lock.
-        with FileLock(path.with_name(path.name + ".lock"), timeout=10):
+        with self._lock(path):
             orders = self.get_all()
             if any(existing.order_id == snapshot.order_id for existing in orders):
                 raise DuplicateOrderError(f"Order '{snapshot.order_id}' already exists")
@@ -70,6 +76,32 @@ class OrderRepository:
             serialized.append(snapshot.model_dump(mode="json"))
             self._write(path, serialized)
         return snapshot
+
+    def update(self, order: Order, *, expected_status: str) -> Order:
+        """Replace a stored order, but only if its stored status is still `expected_status`.
+
+        The status check runs inside the file lock, so two concurrent changes to the same
+        order cannot both succeed (optimistic locking).
+        """
+        path = self.data_path.resolve()
+        with self._lock(path):
+            orders = self.get_all()
+            for index, existing in enumerate(orders):
+                if existing.order_id == order.order_id:
+                    if existing.status != expected_status:
+                        raise StaleOrderError(f"Order '{order.order_id}' changed status; reload and retry")
+                    orders[index] = order
+                    break
+            else:
+                raise OrderNotStoredError(f"Order '{order.order_id}' is not stored")
+            self._write(path, [stored.model_dump(mode="json") for stored in orders])
+        return order
+
+    @staticmethod
+    def _lock(path: Path) -> FileLock:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        # Lock a separate file so replacing the data file cannot invalidate the lock.
+        return FileLock(path.with_name(path.name + ".lock"), timeout=10)
 
     def _write(self, path: Path, records: list[dict]) -> None:
         temporary_path = None
