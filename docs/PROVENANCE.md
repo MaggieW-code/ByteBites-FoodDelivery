@@ -268,7 +268,7 @@ Labels: `AI-GENERATED`, `AI-ASSISTED`, `AI-REVISED`, `NO-AI`
   Replaced flake8 with ruff (same checks, line length kept at 127).
 - Validation: I reviewed and approved each README one at a time and checked them against
   the code. Backend tests (111) and frontend tests (13) pass; no app code changed.
-- PR: #125 
+- PR: #125
 
 ### Entry 17
 
@@ -277,10 +277,10 @@ Labels: `AI-GENERATED`, `AI-ASSISTED`, `AI-REVISED`, `NO-AI`
   `frontend/src/pages/README.md`, `backend/tests/test_restaurant_routes.py`, `backend/tests/README.md`
 - Label: AI-GENERATED
 - AI tool: Claude (Claude Code)
-- Purpose: Fix the inverted empty-state message on Discover and add tests. Update the backend test to use temporary data. Likewise, found the backend bug which was touching actual data and adapted that with Claude. 
+- Purpose: Fix the inverted empty-state message on Discover and add tests. Update the backend test to use temporary data. Likewise, found the backend bug which was touching actual data and adapted that with Claude.
 - Influence: I found the bug earlier and had Claude implement the fix with new tests.
-- Validation: I checked the tests by making the fix un-true and re-running them as well as visually validating the change. 
-- PR: #129 
+- Validation: I checked the tests by making the fix un-true and re-running them as well as visually validating the change.
+- PR: #129
 
 ### Entry 18
 
@@ -309,9 +309,9 @@ Labels: `AI-GENERATED`, `AI-ASSISTED`, `AI-REVISED`, `NO-AI`
   `backend/app/models/README.md`, `backend/tests/README.md`, `backend/tests/auth/README.md` (new)
 - Label: AI-ASSISTED
 - AI tool: Claude (Claude Code)
-- Purpose: Help speedup writing models and tests. Models were implemented by me and polished by Claude.  
-- Influence: Models and aliases. 
-- Validation: Had tests written, broke models and fixed them, then finally updated models. 
+- Purpose: Help speedup writing models and tests. Models were implemented by me and polished by Claude.
+- Influence: Models and aliases.
+- Validation: Had tests written, broke models and fixed them, then finally updated models.
 - PR: #147
 
 ### Entry 20
@@ -326,7 +326,7 @@ Labels: `AI-GENERATED`, `AI-ASSISTED`, `AI-REVISED`, `NO-AI`
 - Label: AI-ASSISTED
 - AI tool: Claude (Claude Code)
 - Purpose: Assistance instantiating the authentication Repository layer.
-- Influence: My agent updated README's and tests, I gave it the architecture I wanted it to follow and what I needed done. The major assist was on the `architecture change` with `json_list_store.py` where an issue with the current data storage system was found. By using `atomic writes` we can safely update files. Essentially a new copy is written and then swapped with the old copy. Upon success the new copy is the now current copy, otherwise the old copy remains the current.  
+- Influence: My agent updated README's and tests, I gave it the architecture I wanted it to follow and what I needed done. The major assist was on the `architecture change` with `json_list_store.py` where an issue with the current data storage system was found. By using `atomic writes` we can safely update files. Essentially a new copy is written and then swapped with the old copy. Upon success the new copy is the now current copy, otherwise the old copy remains the current.
 - Validation: Ran tests, confirmed logic. All tests passed.
 - PR: #148
 
@@ -344,9 +344,9 @@ Labels: `AI-GENERATED`, `AI-ASSISTED`, `AI-REVISED`, `NO-AI`
   `backend/app/models/README.md`, `backend/tests/auth/README.md`
 - Label: AI-ASSISTED
 - AI tool: Claude (Claude Code)
-- Purpose: Essentially pair-coded. Went through different situations and pivoted as needed. 
-- Influence: The major influence was the dependency directory, it was a thought I had toyed with before however Claude gave concrete evidence for implementing it and checking industry standard. That being said the main intention is quick implementationa due to due dates and then refactorization after handing in M2. 
-- Validation: Checked tests, had it teach implementations back to me I didn't understand. 
+- Purpose: Essentially pair-coded. Went through different situations and pivoted as needed.
+- Influence: The major influence was the dependency directory, it was a thought I had toyed with before however Claude gave concrete evidence for implementing it and checking industry standard. That being said the main intention is quick implementationa due to due dates and then refactorization after handing in M2.
+- Validation: Checked tests, had it teach implementations back to me I didn't understand.
 - PR: #149
 
 ### Entry 22
@@ -356,10 +356,10 @@ Labels: `AI-GENERATED`, `AI-ASSISTED`, `AI-REVISED`, `NO-AI`
   `backend/app/data/accounts.json` (new), `main.py`, `.gitignore`, `backend/tests/auth/conftest.py`,
   `backend/app/routes/README.md`, `backend/app/data/README.md`, `backend/tests/README.md`,
   `backend/tests/auth/README.md`, `docs/architecture.md`
-- Label:  AI-ASSISTED 
+- Label:  AI-ASSISTED
 - AI tool: Claude (Claude Code)
 - Purpose: Due to the fast pace that needs to occur to get this assignment done at this moment I had Claude co-code with me to get it done and walk me through changes as I implemented them and asked questions.
-- Influence: Tests and Routes since we had a error in a our structure with previous routes that will still need to be refactored that tend to break our architecture. 
+- Influence: Tests and Routes since we had a error in a our structure with previous routes that will still need to be refactored that tend to break our architecture.
 - Validation: Running tests, buidling the application and testing sign-in and signout as well as /me endpoints.
 - PR: #150
 
@@ -508,24 +508,24 @@ Labels: `AI-GENERATED`, `AI-ASSISTED`, `AI-REVISED`, `NO-AI`
 ### Entry 31
 
 - Student(s):
-- Artifact: 
+- Artifact:
   backend/app/repositories/accounts/session_repository.py (moved),
   backend/app/services/accounts/account_factory.py (new),
   backend/app/services/accounts/account_service.py (new),
   backend/app/services/accounts/auth_service.py (moved),
   backend/app/services/accounts/password_hashing.py (moved),
-  backend/app/routes/accounts/customer_routes.py (new), 
+  backend/app/routes/accounts/customer_routes.py (new),
   backend/app/routes/accounts/auth_routes.py (moved),
-  backend/app/dependencies/auth.py, 
+  backend/app/dependencies/auth.py,
   main.py,
-  backend/tests/auth/*, 
+  backend/tests/auth/*,
   AGENTS.md,
   */README.md
 - Label: AI-ASSISTED | AI-REVISED
 - AI tool: Claude (Claude Code)
-- Purpose: I prompted Claude to assist with developing. All pivitol decisions and architecture changes were mine. I used it to help 
-  implement the backend logic for accounts at an accelerated rate. Furthermore, I had Claude handle testing for me. 
-- Influence: Tests, and basic logic imlementation, however refrained from leting Claude dictate architecture, and actually caught some bugs or 'mistakes' 
+- Purpose: I prompted Claude to assist with developing. All pivitol decisions and architecture changes were mine. I used it to help
+  implement the backend logic for accounts at an accelerated rate. Furthermore, I had Claude handle testing for me.
+- Influence: Tests, and basic logic imlementation, however refrained from leting Claude dictate architecture, and actually caught some bugs or 'mistakes'
   it would try implementing here or there.
 - Validation: Manually ran tests in `uvicorn main:app` and pytest.
 - PR: #156
@@ -603,11 +603,24 @@ Labels: `AI-GENERATED`, `AI-ASSISTED`, `AI-REVISED`, `NO-AI`
 
 ### Entry 36
 
-- Student(s):
-- Artifact:
-- Label: <!-- AI-GENERATED | AI-ASSISTED | AI-REVISED | NO-AI -->
-- AI tool:
-- Purpose:
-- Influence:
-- Validation:
-- PR:
+- Student(s): Junho Kim
+- Artifact: backend/app/models/order_model.py, backend/app/models/delivery_model.py (new),
+  backend/app/repositories/order_repository.py, backend/app/repositories/delivery_repository.py (new),
+  backend/app/services/order_service.py, backend/app/services/delivery_service.py (new),
+  backend/app/routes/order_routes.py, backend/app/routes/delivery_routes.py (new),
+  backend/app/dependencies/deliveries.py (new), main.py, .gitignore,
+  backend/tests/test_order_model.py, backend/tests/test_order_repository.py,
+  backend/tests/test_order_service.py, backend/tests/test_delivery_repository.py (new),
+  backend/tests/test_delivery_service.py (new), backend/tests/test_order_delivery_flow.py (new),
+  backend/app/*/README.md, backend/tests/README.md, docs/architecture.md
+- Label: AI-GENERATED
+- AI tool: Claude (Claude Code)
+- Purpose: Implement epic #163 (order lifecycle and delivery management) for M3.
+- Influence: Claude wrote the code, tests, and docs. I chose the role and scope and agreed
+  the defaults (who can change and cancel orders, admin as delivery staff until Role D
+  adds a delivery role, delivery status derived from the order). Claude also flagged
+  gaps for other roles (menu write auth, admin demo account).
+- Validation: 661 backend tests and 48 frontend tests passed; ruff lint and format clean on
+  all changed files. The end-to-end test runs register → checkout → kitchen → delivery →
+  delivered through the real API.
+- PR: <fill in after opening the PR>
