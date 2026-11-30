@@ -11,7 +11,9 @@ from backend.app.repositories.order_repository import (
     DuplicateOrderError,
     OrderDataError,
     OrderDataMalformedError,
+    OrderNotStoredError,
     OrderRepository,
+    StaleOrderError,
 )
 
 
@@ -243,3 +245,31 @@ def test_invalid_utf8_is_reported_as_malformed_storage(tmp_path):
 
     with pytest.raises(OrderDataMalformedError):
         OrderRepository(path).get_all()
+
+
+def test_update_replaces_the_stored_order(tmp_path):
+    repo = OrderRepository(tmp_path / "orders.json")
+    repo.save(make_order())
+    repo.save(make_order("order_002"))
+
+    repo.update(make_order().model_copy(update={"status": "preparing"}), expected_status="placed")
+
+    assert repo.get_by_id("order_001").status == "preparing"
+    assert repo.get_by_id("order_002").status == "placed"
+
+
+def test_update_rejects_a_stale_status_and_keeps_the_file(tmp_path):
+    path = tmp_path / "orders.json"
+    repo = OrderRepository(path)
+    repo.save(make_order().model_copy(update={"status": "cancelled"}))
+    before = path.read_bytes()
+
+    with pytest.raises(StaleOrderError):
+        repo.update(make_order().model_copy(update={"status": "preparing"}), expected_status="placed")
+
+    assert path.read_bytes() == before
+
+
+def test_update_of_missing_order_raises(tmp_path):
+    with pytest.raises(OrderNotStoredError):
+        OrderRepository(tmp_path / "orders.json").update(make_order(), expected_status="placed")

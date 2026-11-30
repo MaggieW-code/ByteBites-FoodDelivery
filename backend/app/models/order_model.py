@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field, model_validator
 
 OrderIdentifier = Annotated[str, Field(strict=True, min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")]
 Money = Annotated[Decimal, Field(ge=0, decimal_places=2)]
+OrderStatus = Literal["placed", "preparing", "ready", "out_for_delivery", "delivered", "cancelled"]
 
 
 class OrderItem(BaseModel):
@@ -33,7 +34,7 @@ class Order(BaseModel):
     items: list[OrderItem] = Field(min_length=1)
     total: Money
 
-    status: Literal["created"] = "created"
+    status: OrderStatus = "placed"
 
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
