@@ -680,4 +680,4 @@ Labels: `AI-GENERATED`, `AI-ASSISTED`, `AI-REVISED`, `NO-AI`
 - Validation: 661 backend tests and 48 frontend tests passed; ruff lint and format clean on
   all changed files. The end-to-end test runs register → checkout → kitchen → delivery →
   delivered through the real API.
-- PR: #174
+- PR: #167
