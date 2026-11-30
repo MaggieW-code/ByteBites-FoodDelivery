@@ -1,0 +1,150 @@
+from datetime import datetime, timezone
+
+import pytest
+
+from backend.app.repositories.delivery_repository import DeliveryRepository
+from backend.app.repositories.order_repository import OrderRepository
+from backend.app.services.delivery_service import (
+    DeliveryConflictError,
+    DeliveryNotFoundError,
+    DeliveryService,
+)
+from backend.app.services.order_service import OrderService
+from backend.tests.test_order_repository import make_order
+
+FIXED_TIME = datetime(2026, 12, 1, 12, 0, tzinfo=timezone.utc)
+
+
+@pytest.fixture
+def delivery_setup(tmp_path):
+    """An order store and a delivery store in tmp_path, plus a helper to add an order with a status."""
+    orders = OrderRepository(tmp_path / "orders.json")
+    deliveries = DeliveryRepository(tmp_path / "deliveries.json")
+    service = DeliveryService(deliveries, OrderService(orders), clock=lambda: FIXED_TIME)
+
+    def add_order(status="ready", order_id="order_001"):
+        orders.save(make_order(order_id).model_copy(update={"status": status}))
+
+    return service, orders, deliveries, add_order
+
+
+def test_full_delivery_moves_the_order_to_delivered(delivery_setup):
+    service, orders, _, add_order = delivery_setup
+    add_order("ready")
+
+    created = service.create_delivery("order_001")
+    assert created.status == "awaiting_driver"
+    assert service.assign_driver(created.delivery_id, "driver_7").status == "driver_assigned"
+    assert service.start_delivery(created.delivery_id).status == "out_for_delivery"
+    assert orders.get_by_id("order_001").status == "out_for_delivery"
+
+    completed = service.complete_delivery(created.delivery_id)
+
+    assert completed.status == "delivered"
+    assert completed.completed_at == FIXED_TIME
+    assert orders.get_by_id("order_001").status == "delivered"
+
+
+@pytest.mark.parametrize("status", ["placed", "preparing", "out_for_delivery", "delivered", "cancelled"])
+def test_delivery_is_created_only_for_ready_orders(delivery_setup, status):
+    service, _, deliveries, add_order = delivery_setup
+    add_order(status)
+
+    with pytest.raises(DeliveryConflictError, match="ready"):
+        service.create_delivery("order_001")
+
+    assert deliveries.get_all() == []
+
+
+def test_order_gets_at_most_one_delivery(delivery_setup):
+    service, _, deliveries, add_order = delivery_setup
+    add_order("ready")
+    service.create_delivery("order_001")
+
+    with pytest.raises(DeliveryConflictError, match="already has a delivery"):
+        service.create_delivery("order_001")
+
+    assert len(deliveries.get_all()) == 1
+
+
+def test_delivery_for_unknown_order_is_not_found(delivery_setup):
+    service, *_ = delivery_setup
+
+    with pytest.raises(DeliveryNotFoundError):
+        service.create_delivery("missing")
+
+
+def test_driver_is_required_before_going_out(delivery_setup):
+    service, orders, _, add_order = delivery_setup
+    add_order("ready")
+    delivery = service.create_delivery("order_001")
+
+    with pytest.raises(DeliveryConflictError, match="Assign a driver"):
+        service.start_delivery(delivery.delivery_id)
+
+    assert orders.get_by_id("order_001").status == "ready"
+
+
+def test_driver_cannot_change_after_the_delivery_went_out(delivery_setup):
+    service, _, deliveries, add_order = delivery_setup
+    add_order("ready")
+    delivery = service.create_delivery("order_001")
+    service.assign_driver(delivery.delivery_id, "driver_7")
+    service.start_delivery(delivery.delivery_id)
+
+    with pytest.raises(DeliveryConflictError, match="before the delivery goes out"):
+        service.assign_driver(delivery.delivery_id, "driver_8")
+
+    assert deliveries.get_by_id(delivery.delivery_id).driver_id == "driver_7"
+
+
+def test_cannot_complete_a_delivery_that_has_not_gone_out(delivery_setup):
+    service, orders, deliveries, add_order = delivery_setup
+    add_order("ready")
+    delivery = service.create_delivery("order_001")
+    service.assign_driver(delivery.delivery_id, "driver_7")
+
+    with pytest.raises(DeliveryConflictError):
+        service.complete_delivery(delivery.delivery_id)
+
+    assert orders.get_by_id("order_001").status == "ready"
+    assert deliveries.get_by_id(delivery.delivery_id).completed_at is None
+
+
+def test_completing_twice_is_rejected(delivery_setup):
+    service, _, _, add_order = delivery_setup
+    add_order("ready")
+    delivery = service.create_delivery("order_001")
+    service.assign_driver(delivery.delivery_id, "driver_7")
+    service.start_delivery(delivery.delivery_id)
+    service.complete_delivery(delivery.delivery_id)
+
+    with pytest.raises(DeliveryConflictError):
+        service.complete_delivery(delivery.delivery_id)
+
+
+def test_delivery_status_follows_the_order_even_if_completed_at_was_not_saved(delivery_setup, monkeypatch):
+    """Order first, delivery second: if the second write fails, both still read as delivered."""
+    service, orders, deliveries, add_order = delivery_setup
+    add_order("ready")
+    delivery = service.create_delivery("order_001")
+    service.assign_driver(delivery.delivery_id, "driver_7")
+    service.start_delivery(delivery.delivery_id)
+
+    def failing_update(_delivery):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(deliveries, "update", failing_update)
+    with pytest.raises(OSError):
+        service.complete_delivery(delivery.delivery_id)
+    monkeypatch.undo()
+
+    assert orders.get_by_id("order_001").status == "delivered"
+    assert service.get_delivery(delivery.delivery_id).status == "delivered"
+
+
+def test_unknown_delivery_is_not_found(delivery_setup):
+    service, *_ = delivery_setup
+
+    with pytest.raises(DeliveryNotFoundError):
+        service.get_delivery("missing")

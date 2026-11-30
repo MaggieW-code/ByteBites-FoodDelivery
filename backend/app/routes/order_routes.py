@@ -2,10 +2,13 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
 
+from backend.app.dependencies.auth import require_role
 from backend.app.dependencies.orders import get_order_service
-from backend.app.models.order_model import Order
+from backend.app.models.accounts.auth_model import AuthenticatedAccount
+from backend.app.models.order_model import Order, OrderStatusUpdateRequest
 from backend.app.routes.auth_dependencies import CurrentCustomer
 from backend.app.services.order_service import (
+    InvalidOrderTransitionError,
     OrderAccessDeniedError,
     OrderNotFoundError,
     OrderService,
@@ -13,6 +16,9 @@ from backend.app.services.order_service import (
 
 router = APIRouter(tags=["orders"])
 Service = Annotated[OrderService, Depends(get_order_service)]
+
+# Who runs the kitchen steps. Role D may narrow this to the restaurant that owns the order.
+KITCHEN_ROLES = ("restaurant_owner", "admin")
 
 
 @router.get(
@@ -47,3 +53,60 @@ def get_customer_orders(customer_id: str, customer: CurrentCustomer, service: Se
         return service.get_customer_orders(customer_id, requester_id=customer.customer_id)
     except OrderAccessDeniedError as error:
         raise HTTPException(status_code=403, detail="Order history access denied") from error
+
+
+@router.patch(
+    "/orders/{order_id}/status",
+    response_model=Order,
+    summary="Move an order to its next kitchen step",
+    description=(
+        "Restaurant staff move an order `placed → preparing → ready`. Delivery steps change only "
+        "through `/deliveries`, and cancelling uses `POST /orders/{order_id}/cancel`."
+    ),
+    responses={
+        401: {"description": "Authentication required"},
+        403: {"description": "Requires role: restaurant_owner or admin"},
+        404: {"description": "Order not found"},
+        409: {"description": "The order cannot move to that status from its current one"},
+    },
+)
+def update_order_status(
+    order_id: str,
+    data: OrderStatusUpdateRequest,
+    _staff: Annotated[AuthenticatedAccount, Depends(require_role(*KITCHEN_ROLES))],
+    service: Service,
+) -> Order:
+    try:
+        return service.change_status(order_id, data.status)
+    except OrderNotFoundError as error:
+        raise HTTPException(status_code=404, detail="Order not found") from error
+    except InvalidOrderTransitionError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+
+
+@router.post(
+    "/orders/{order_id}/cancel",
+    response_model=Order,
+    summary="Cancel an order",
+    description=(
+        "Customers can cancel their own orders while `placed`. Restaurant staff can cancel while "
+        "`placed` or `preparing`. Orders that are ready or later cannot be cancelled."
+    ),
+    responses={
+        401: {"description": "Authentication required"},
+        403: {"description": "Requires role: customer, restaurant_owner or admin"},
+        404: {"description": "No order with that ID is visible to the caller"},
+        409: {"description": "The order can no longer be cancelled"},
+    },
+)
+def cancel_order(
+    order_id: str,
+    account: Annotated[AuthenticatedAccount, Depends(require_role("customer", *KITCHEN_ROLES))],
+    service: Service,
+) -> Order:
+    try:
+        return service.cancel_order(order_id, requester_id=account.id, requester_role=account.role)
+    except OrderNotFoundError as error:
+        raise HTTPException(status_code=404, detail="Order not found") from error
+    except InvalidOrderTransitionError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error

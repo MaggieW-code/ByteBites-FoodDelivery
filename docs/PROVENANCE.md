@@ -633,7 +633,7 @@ Labels: `AI-GENERATED`, `AI-ASSISTED`, `AI-REVISED`, `NO-AI`
 - Validation: Manually testing from dev pov and TA pov. 
 - PR: #
 
-### Entry 39
+### Entry 38
 
 - Student(s): Maison Gulyas
 - Artifact: frontend/src/styles/ (new: tokens.css, global.css, README.md), frontend/index.html,

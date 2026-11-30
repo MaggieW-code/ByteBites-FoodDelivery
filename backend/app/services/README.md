@@ -39,3 +39,7 @@ workflow. Services can be tested without HTTP or real files.
   `update_restaurant` raises `ValueError` and returns `None` for not-found.
 
 CheckoutService reads current menu prices, handles menu read errors, and saves the order before closing the cart. It checks that the restaurant exists and is active through `MenuService.get_menu(..., require_active=True)`, not the restaurant repository.
+
+OrderService holds the order state machine in `ALLOWED_ORDER_TRANSITIONS`. `change_status` rejects any move not in that table with `InvalidOrderTransitionError`. `cancel_order` adds the customer rule: own order, and only while `placed`.
+
+DeliveryService enforces the delivery rules: a delivery only for `ready` orders, at most one per order, a driver before `out_for_delivery`, and completion marks the order `delivered`. It changes order status only through `OrderService`, and derives the delivery's status from the order, so the two can't disagree.
