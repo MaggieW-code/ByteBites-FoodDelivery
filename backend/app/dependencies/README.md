@@ -35,4 +35,6 @@ Every 401 carries `WWW-Authenticate: Bearer`. `bearer_scheme` (`HTTPBearer`) als
 
 orders.py builds the order repository and service using ORDERS_PATH.
 
+deliveries.py builds the delivery repository (DELIVERIES_PATH) and the delivery service, which uses the order service.
+
 commerce.py builds the cart and checkout services. Both use the configured menu store and checkout shares the order repository with the retrieval routes.

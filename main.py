@@ -7,6 +7,7 @@ from backend.app.routes.accounts.customer_routes import router as customer_route
 from backend.app.routes.cart_routes import handle_cart_service_error
 from backend.app.routes.cart_routes import router as cart_router
 from backend.app.routes.checkout_routes import router as checkout_router
+from backend.app.routes.delivery_routes import router as delivery_router
 from backend.app.routes.health import router as health_router
 from backend.app.routes.menu_routes import router as menu_router
 from backend.app.routes.order_routes import router as order_router
@@ -40,4 +41,5 @@ app.include_router(customer_router)
 app.include_router(cart_router)
 app.include_router(order_router)
 app.include_router(checkout_router)
+app.include_router(delivery_router)
 app.add_exception_handler(CartServiceError, handle_cart_service_error)

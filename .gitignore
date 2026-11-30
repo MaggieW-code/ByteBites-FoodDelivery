@@ -45,3 +45,5 @@ backend/app/data/sessions.json
 # Local cart storage
 /backend/app/data/carts.json
 /backend/app/data/carts.json.lock
+/backend/app/data/deliveries.json
+/backend/app/data/deliveries.json.lock

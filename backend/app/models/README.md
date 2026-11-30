@@ -76,3 +76,7 @@ routes ──► services ──► repositories ──► data/
   string like `"14.99"` is accepted).
 
 checkout_model.py defines the checkout request. CartService passes the locked CheckoutCart snapshot from cart_model.py to checkout.
+
+order_model.py defines `OrderStatus` (`placed`, `preparing`, `ready`, `out_for_delivery`, `delivered`, `cancelled`); new orders start as `placed`. `OrderStatusUpdateRequest` accepts only the kitchen steps (`preparing`, `ready`), so delivery steps can't be set directly.
+
+delivery_model.py defines `Delivery` (what is stored: order, driver, timestamps) and `DeliveryResponse`, which adds a `status` derived from the order. A delivery stores no status of its own.
