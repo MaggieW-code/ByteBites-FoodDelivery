@@ -669,4 +669,4 @@ Labels: `AI-GENERATED`, `AI-ASSISTED`, `AI-REVISED`, `NO-AI`
   implemented the changes, documented the reporting rules, and ran the tests.
 - Validation: Backend and frontend suites, production frontend build, Ruff on changed
   Python files, and the fulfillment test from customer registration through reporting.
-- PR:
+- PR: #174
