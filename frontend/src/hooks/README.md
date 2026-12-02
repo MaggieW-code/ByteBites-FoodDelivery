@@ -13,6 +13,7 @@ one component or page can share, kept out of the JSX.
 | `useCurrentAccount.ts` | `useCurrentAccount()`: asks `GET /auth/me` who the saved token belongs to. Returns `loading`, `signed-in` (with the account), `signed-out` (no token, or the backend rejected it, which also forgets it), or `error` (backend unreachable) | `RequireSignIn` |
 | `useMyProfile.ts` | `useMyProfile()`: loads `GET /customers/me`. Returns `state` (`loading`, `loaded` with the profile, `not-a-customer` on 403, `error`) and `setProfile` so the page shows saved changes without reloading | `ProfileView` |
 | `tests/test_useDebounce.test.ts` | Vitest + `renderHook` with fake timers | |
+| `useOrderReports.ts` | Loads `GET /reports` and returns loading, error, or report data | `ReportsPage` |
 
 ## How it connects
 

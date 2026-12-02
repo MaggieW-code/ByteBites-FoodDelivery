@@ -33,6 +33,10 @@ class OrderService:
         self.repository = repository
         self.accounts = accounts
 
+    def get_order_snapshots(self) -> list[Order]:
+        """Read the persisted orders for reporting."""
+        return self.repository.get_all()
+
     def get_order(self, order_id: str, *, requester_id: str) -> Order:
         order = self.repository.get_by_id(order_id)
         if order is None or order.customer_id != requester_id:

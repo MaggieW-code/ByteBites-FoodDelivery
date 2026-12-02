@@ -137,6 +137,24 @@ Parcel serves the app locally and prints the URL. See
 
 ## Endpoints
 
+### Authentication and roles
+
+Sign in with `POST /auth/sign-in`. In Swagger UI at `/docs`, choose **Authorize** and
+paste the returned `access_token`. Other clients send `Authorization: Bearer <access_token>`.
+Protected endpoints return `401` for missing or invalid credentials and `403` for a
+valid session without the required role or an active account.
+
+| Account role | Access |
+|---|---|
+| Customer (`customer`) | Own profile, addresses, cart, checkout, and orders. Can cancel an owned order while it is placed. |
+| Restaurant Manager (`restaurant_owner`) | Restaurant and menu writes, kitchen order progression, and eligible order cancellation. This role operates across restaurants. |
+| Delivery Manager (`delivery_manager`) | Create and view deliveries, assign drivers, start deliveries, and complete deliveries. |
+| Reporting (`reporting`) | Read aggregated order reports. |
+
+Health, restaurant and menu browsing, customer registration, and sign-in are public API
+operations. Signed-in accounts can use `GET /auth/me` and `POST /auth/sign-out`, including
+legacy `admin` accounts. Signing out accepts an already-revoked token.
+
 ### Health
 
 - `GET /health` — returns `{"status": "ok"}` to confirm the API is running.
@@ -277,6 +295,26 @@ body.
 
 Both need a customer token (`401` without one). Orders keep the prices from the
 time of purchase, even if the menu changes later.
+
+### Reports
+
+`GET /reports` returns three reports from a single read of saved orders. Sign in with
+a Reporting account and select **Order reports** on the web home page, or run the
+request in `/docs`.
+
+- **Revenue by restaurant** sums stored order totals for delivered orders, grouped
+  and sorted by restaurant ID. Amounts are returned as decimal strings.
+- **Most ordered items** sums quantities on all non-cancelled orders. Items are
+  grouped by restaurant ID and item ID and ranked by quantity descending. Ties
+  sort by restaurant ID, then item ID, both ascending. The displayed name comes
+  from the latest included order snapshot, with order ID breaking timestamp ties.
+- **Order counts by status** counts all orders, including cancelled orders, and
+  returns every status with a zero for any status with no orders. Legacy M2
+  `created` orders count as `placed`. An empty store returns two empty lists and
+  six zero counts.
+
+The integrated API regression in `backend/tests/test_order_delivery_flow.py` covers
+customer registration and browsing through checkout, delivery, and resulting reports.
 
 ## Run tests
 

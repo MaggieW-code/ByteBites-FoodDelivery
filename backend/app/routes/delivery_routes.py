@@ -11,16 +11,13 @@ from backend.app.services.delivery_service import (
     DeliveryService,
 )
 
-# Who manages deliveries. Swap in the delivery-manager role here once Role D adds it.
-DELIVERY_STAFF_ROLES = ("admin",)
-
 router = APIRouter(
     prefix="/deliveries",
     tags=["deliveries"],
-    dependencies=[Depends(require_role(*DELIVERY_STAFF_ROLES))],
+    dependencies=[Depends(require_role("delivery_manager"))],
     responses={
         401: {"description": "Authentication required"},
-        403: {"description": "Requires a delivery staff role"},
+        403: {"description": "Requires an active delivery manager account (delivery_manager)"},
         404: {"description": "Delivery or order not found"},
     },
 )

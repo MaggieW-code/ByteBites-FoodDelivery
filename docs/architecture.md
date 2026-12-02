@@ -31,6 +31,7 @@ can change without coupling services to file formats or file operations.
 | Checkout | `routes/checkout_routes.py` (+ `dependencies/commerce.py`, `routes/auth_dependencies.py`) | `services/checkout_service.py` (uses `CartService`, `MenuService`) | `repositories/order_repository.py` | `data/orders.json` |
 | Orders | `routes/order_routes.py` (+ `dependencies/orders.py`, `routes/auth_dependencies.py`) | `services/order_service.py` | `repositories/order_repository.py` | `data/orders.json` |
 | Deliveries | `routes/delivery_routes.py` (+ `dependencies/deliveries.py`) | `services/delivery_service.py` (uses `OrderService`) | `repositories/delivery_repository.py` | `data/deliveries.json` |
+| Reports | `routes/report_routes.py` (+ `dependencies/orders.py`) | `services/report_service.py` (uses `OrderService`) | `repositories/order_repository.py` | `data/orders.json` (read only) |
 | Auth | `routes/accounts/auth_routes.py` (+ `dependencies/auth.py`) | `services/accounts/auth_service.py` | `repositories/accounts/account_repository.py`, `repositories/accounts/session_repository.py` | `data/accounts.json`, `data/sessions.json` |
 | Customer accounts | `routes/accounts/customer_routes.py` (+ `dependencies/auth.py`) | `services/accounts/account_service.py`, `services/accounts/account_factory.py` | `repositories/accounts/account_repository.py` | `data/accounts.json` |
 
@@ -45,6 +46,14 @@ Pydantic models in `models/`. Services raise domain errors (for example,
 
 `MenuService` also uses `RestaurantRepository` so that it can check whether a
 restaurant exists before returning its menu.
+
+## Authorization
+
+FastAPI dependencies resolve bearer tokens and check the caller's role before the endpoint runs.
+Missing, invalid, or expired tokens return HTTP 401 with a Bearer challenge. An inactive account
+or insufficient role returns HTTP 403. Services enforce customer ownership of carts and orders.
+The frontend uses the verified account to hide and guard restaurant management and reporting
+pages. The API makes the authorization decision for every protected request.
 
 ## Frontend structure
 

@@ -25,8 +25,16 @@ export interface AdminAccount extends Omit<CustomerAccount, "role" | "delivery_a
   role: "admin";
 }
 
+export interface DeliveryManagerAccount extends Omit<CustomerAccount, "role" | "delivery_addresses"> {
+  role: "delivery_manager";
+}
+
+export interface ReportingAccount extends Omit<CustomerAccount, "role" | "delivery_addresses"> {
+  role: "reporting";
+}
+
 // GET /auth/me returns any role; `role` tells them apart
-export type Account = CustomerAccount | RestaurantAccount | AdminAccount;
+export type Account = CustomerAccount | RestaurantAccount | DeliveryManagerAccount | ReportingAccount | AdminAccount;
 
 export interface AccountCreationRequest {
   full_name: string;

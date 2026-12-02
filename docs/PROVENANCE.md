@@ -656,3 +656,17 @@ Labels: `AI-GENERATED`, `AI-ASSISTED`, `AI-REVISED`, `NO-AI`
   all changed files. The end-to-end test runs register → checkout → kitchen → delivery →
   delivered through the real API.
 - PR: #167
+
+### Entry 37
+
+- Student(s): Guransh Sandhu
+- Artifact: M3 Role D reporting API and page, role enforcement, full fulfillment test,
+  authorization regression tests, and integration documentation.
+- Label: AI-GENERATED
+- AI tool: Codex
+- Purpose: Complete reporting, authorization enforcement, and end-to-end QA for M3.
+- Influence: The student supplied the milestone specification and assigned role. Codex
+  implemented the changes, documented the reporting rules, and ran the tests.
+- Validation: Backend and frontend suites, production frontend build, Ruff on changed
+  Python files, and the fulfillment test from customer registration through reporting.
+- PR:

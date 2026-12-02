@@ -13,6 +13,7 @@ pages and components call a typed function instead of `fetch`.
 | `client.ts` | `API_BASE_URL` (env `API_BASE_URL`, read at build time, default `http://127.0.0.1:8000`; every file here uses it); the saved token (`getAccessToken`, `saveAccessToken`, `clearAccessToken`, in `localStorage`); `request<T>()` (JSON, `response.ok` check, throws `ApiError`; with `isAuthenticated: true` it sends the token, and a 401 clears it and fires `SESSION_EXPIRED_EVENT`); `ApiError` (`status`, `detail`, `fieldErrors` for 422) | `accounts.ts`, `useCurrentAccount`, `GenericLayout` |
 | `accounts.ts` | `registerCustomer` → `POST /customers`, `signIn` → `POST /auth/sign-in` (saves the token), `getCurrentAccount` → `GET /auth/me`, `signOut` → `POST /auth/sign-out` (always forgets the token), `getMyProfile` / `updateMyProfile` → `GET` / `PATCH /customers/me`, `addMyAddress` / `updateMyAddress` / `removeMyAddress` → `/customers/me/addresses`, `deactivateMyAccount` → `POST /customers/me/deactivate` (then forgets the token) | `AccountView`, `ProfileView`, `useCurrentAccount`, `useMyProfile`, `GenericLayout` |
 | `menus.ts` | `fetchMenu(restaurantId, signal?)` → `GET /restaurants/{id}/menu` | `RestaurantMenuView` |
+| `reports.ts` | `fetchReports(signal?)` → authenticated `GET /reports` | `useOrderReports` |
 
 ## How it connects
 
@@ -20,6 +21,7 @@ pages and components call a typed function instead of `fetch`.
   response model there changes this folder.
 - Returns types from `types/`. Throws an `Error` on any non-2xx response; callers catch it
   and show a message.
+- Restaurant writes and report reads use `client.ts` to send the signed-in user's bearer token.
 
 ## Conventions
 

@@ -7,6 +7,7 @@ from backend.app.dependencies.auth import get_account_service
 from backend.app.repositories.order_repository import OrderRepository
 from backend.app.services.accounts.account_service import AccountService
 from backend.app.services.order_service import OrderService
+from backend.app.services.report_service import ReportService
 
 
 def get_order_repository() -> OrderRepository:
@@ -18,3 +19,7 @@ def get_order_service(
     accounts: Annotated[AccountService, Depends(get_account_service)],
 ) -> OrderService:
     return OrderService(orders, accounts)
+
+
+def get_report_service(orders: Annotated[OrderService, Depends(get_order_service)]) -> ReportService:
+    return ReportService(orders)

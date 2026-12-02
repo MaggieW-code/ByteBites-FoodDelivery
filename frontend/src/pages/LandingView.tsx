@@ -1,6 +1,8 @@
-import { Link } from "react-router-dom";
+import { Link, useOutletContext } from "react-router-dom";
+import type { Account } from "../types/account";
 
 export function Landing() {
+  const { role } = useOutletContext<Account>();
   return (
     <main>
       <h2>Welcome to ByteBites</h2>
@@ -9,10 +11,8 @@ export function Landing() {
         <h3>Discover restaurants</h3>
         <Link to="/restaurants">Discover restaurants</Link>
       </section>
-      <section aria-label="Manage restaurants">
-        <h3>Manage restaurants</h3>
-        <Link to="/manage/restaurants">Manage restaurants</Link>
-      </section>
+      {role === "restaurant_owner" && <Link to="/manage/restaurants">Manage restaurants</Link>}
+      {role === "reporting" && <Link to="/reports">Order reports</Link>}
     </main>
   );
 }

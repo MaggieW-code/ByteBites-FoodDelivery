@@ -28,8 +28,6 @@ dropped into any page.
 - Accessible by default: every input has a `<label htmlFor>`, errors use `role="alert"`,
   status messages use `role="status"`.
 - Not yet true:
-  - Both forms import `type Restaurant` from `api/restaurants.ts`, which doesn't export it.
-    It only runs because nothing type-checks (F29).
   - The two forms are near-copies (state, validation, submit, error handling), and the
     update form asks the user to type a raw restaurant ID (F32).
   - `RestaurantCard`'s props type lives in `types/` and matches no backend data (F16, F28).

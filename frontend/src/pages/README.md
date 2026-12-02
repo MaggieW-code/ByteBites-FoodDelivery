@@ -9,7 +9,8 @@ Top-level views: one per route. A page reads the URL, gets its data through hook
 
 | File | Export | Route | Shows |
 |---|---|---|---|
-| `LandingView.tsx` | `Landing` | `/` | Links to discover and manage restaurants |
+| `LandingView.tsx` | `Landing` | `/` | Restaurant discovery and links to management or reports based on the signed-in role |
+| `ReportsPage.tsx` | `ReportsPage` | `/reports` | Revenue by restaurant, most ordered items, and status counts |
 | `AccountView.tsx` | `Account` | `/account` (the only public page) | Sign in or register (toggle); on success goes back to the page `RequireSignIn` sent you from, or `/restaurants`. Field errors from a 422 show under their inputs |
 | `ProfileView.tsx` | `Profile` | `/profile` | The signed-in customer's details (saves only changed fields), delivery addresses (add, edit, remove), and deactivate (asks to confirm, then goes to `/account`). Owners see "Profiles are for customer accounts" |
 | `DiscoverView.tsx` | `Discover` | `/restaurants` | Cuisine filter (server-side), debounced name search (client-side), restaurant list |

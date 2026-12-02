@@ -64,3 +64,10 @@ def require_role(*allowed_roles: Role) -> Callable[[AuthenticatedAccount], Authe
         return account
 
     return check_role
+
+
+restaurant_manager_required = Depends(require_role("restaurant_owner"))
+restaurant_manager_responses = {
+    401: {"description": "Missing, invalid, or expired bearer token"},
+    403: {"description": "Requires an active restaurant manager account (restaurant_owner)"},
+}

@@ -13,6 +13,7 @@ business logic and no file access.
 | `health.py` | `GET /health` | none | none |
 | `restaurant_routes.py` | `GET /restaurants?cuisine=`, `GET /restaurants/{restaurant_id}`, `POST /restaurants` (201), `PATCH /restaurants/{restaurant_id}` | `RestaurantService` | `RestaurantNotFoundError` → 404 |
 | `menu_routes.py` | `GET /restaurants/{restaurant_id}/menu`, `POST /restaurants/{restaurant_id}/menu` (201), `PATCH /restaurants/{restaurant_id}/menu/{menu_item_id}` | `MenuService` | `MenuRestaurantNotFoundError` → 404, `MenuItemNotFoundError` → 404, `MenuReadError` → 500 (`GET` menu) |
+| `report_routes.py` | `GET /reports` | `ReportService` | 401 for token errors, 403 for callers without the reporting role |
 | `cart_auth.py` | Customer identity dependency for all cart routes | Shared `require_role("customer")` dependency | Missing, invalid, or expired token → 401. Deactivated account or wrong role → 403. |
 | `cart_routes.py` | `GET /cart`, `POST /cart`, `DELETE /cart`, `POST /cart/items`, `PATCH /cart/items/{item_id}`, `DELETE /cart/items/{item_id}` | `CartService` | Missing resources → 404, conflicts → 409, validation → 422, storage errors → 500. Authentication uses `cart_auth.py`. |
 | `accounts/auth_routes.py` | `POST /auth/sign-in`, `GET /auth/me`, `POST /auth/sign-out` (204, also for unknown tokens) | `AuthService`; `/auth/me` uses `AccountService` | `InvalidCredentialsError` → 401 with `WWW-Authenticate: Bearer`, `AccountDeactivatedError` → 403. Token errors come from `dependencies/auth.py` |
@@ -60,8 +61,10 @@ Each `*_routes.py` file and `health.py` exposes a `router` that `main.py` regist
     routes document their 404 in `responses`.
 
 auth_routes.py provides POST /auth/sign-in, GET /auth/me, and POST /auth/sign-out.
-order_routes.py uses the shared CurrentCustomer dependency for order details and history. `PATCH /orders/{order_id}/status` (restaurant_owner, admin) moves an order through the kitchen steps, and `POST /orders/{order_id}/cancel` (customer, restaurant_owner, admin) cancels it. Invalid moves return 409.
+Restaurant and menu writes use the shared restaurant manager dependency. Browse requests are public.
 
-delivery_routes.py manages deliveries under `/deliveries` (create, get, assign driver, start, complete). Every route requires a role in `DELIVERY_STAFF_ROLES` (currently `admin`). Rule violations return 409.
+order_routes.py uses the shared CurrentCustomer dependency for order details and history. `PATCH /orders/{order_id}/status` (restaurant_owner) moves an order through the kitchen steps, and `POST /orders/{order_id}/cancel` (customer, restaurant_owner) cancels it. Invalid moves return 409.
+
+delivery_routes.py manages deliveries under `/deliveries` (create, get, assign driver, start, complete). Every route requires `delivery_manager`. Rule violations return 409.
 
 POST /checkout saves an order for the signed-in customer, then closes the cart. It returns 201 with the saved order, 404 for an inaccessible cart, or 409 for an invalid purchase.

@@ -8,6 +8,8 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from backend.app.dependencies.auth import get_current_account
+from backend.app.models.accounts.auth_model import AuthenticatedAccount
 from backend.app.repositories.menu_repository import MenuRepository
 from backend.app.repositories.restaurant_repository import RestaurantRepository
 from backend.app.routes import menu_routes, restaurant_routes
@@ -91,3 +93,10 @@ def client(
     # Cookies would otherwise carry over between tests on the shared client
     session_client.cookies.clear()
     return session_client
+
+
+@pytest.fixture
+def allow_restaurant_manager(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The restaurant/menu behavior tests assume a signed-in manager. API workflow tests use real sign-in.
+    account = AuthenticatedAccount(id="owner001", role="restaurant_owner", is_active=True)
+    monkeypatch.setitem(app.dependency_overrides, get_current_account, lambda: account)

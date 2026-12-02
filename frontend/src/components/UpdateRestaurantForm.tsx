@@ -2,9 +2,9 @@
 import { useState, type FormEvent } from "react";
 import {
   updateRestaurant,
-  type Restaurant,
   type UpdateRestaurantRequest,
 } from "../api/restaurants";
+import type { Restaurant } from "../types/restaurant";
 
 export function UpdateRestaurantForm() {
   const [restaurantId, setRestaurantId] = useState("");

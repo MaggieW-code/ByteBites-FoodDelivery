@@ -1,9 +1,7 @@
 
 import { useState, type FormEvent } from "react";
-import {
-  createRestaurant,
-  type Restaurant,
-} from "../api/restaurants";
+import { createRestaurant } from "../api/restaurants";
+import type { Restaurant } from "../types/restaurant";
 
 export function CreateRestaurantForm() {
   const [name, setName] = useState("");

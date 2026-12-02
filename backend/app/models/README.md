@@ -23,7 +23,7 @@ is valid.
 | | `PartialUpdateRequest` | Base for PATCH bodies: at least one field, no `null`s |
 | | `DeliveryAddressId`, `DeliveryAddressFields` → `DeliveryAddress`, `CreateDeliveryAddressRequest`; `UpdateDeliveryAddressRequest` | A saved address has an 8-character `id`, unique within its customer. Create needs `label` and `address`; update sends either |
 | | `UpdateCustomerRequest` | `PATCH /customers/me` body: `full_name`, `email`, `phone`, all optional. Undeclared fields (`role`, `is_active`, `password`, `delivery_addresses`) are ignored |
-| | `AccountBase` → `CustomerAccount`, `RestaurantAccount`, `AdminAccount`; `Account` | API responses. `Account` picks the class from `role` |
+| | `AccountBase` → `CustomerAccount`, `RestaurantAccount`, `DeliveryManagerAccount`, `ReportingAccount`, `AdminAccount`; `Account` | API responses. `Account` picks the class from `role` |
 | | `StoredCredentials` → `Stored<Role>Account`; `StoredAccount` | Stored records: the public account plus `password_hash` |
 | `accounts/auth_model.py` | `AuthenticatedAccount` | The signed-in caller (`id`, `role`, `is_active`), built by authentication and read by protected routes |
 | | `Session` | A stored sign-in: `token_hash` (never the raw token), `account_id`, `created_at`, `expires_at` |
@@ -78,5 +78,7 @@ routes ──► services ──► repositories ──► data/
 checkout_model.py defines the checkout request. CartService passes the locked CheckoutCart snapshot from cart_model.py to checkout.
 
 order_model.py defines `OrderStatus` (`placed`, `preparing`, `ready`, `out_for_delivery`, `delivered`, `cancelled`); new orders start as `placed`. `OrderStatusUpdateRequest` accepts only the kitchen steps (`preparing`, `ready`), so delivery steps can't be set directly.
+
+`report_model.py` defines `OrderReports`, `RestaurantRevenue`, and `OrderedItem`, the response models for the read-only reports.
 
 delivery_model.py defines `Delivery` (what is stored: order, driver, timestamps) and `DeliveryResponse`, which adds a `status` derived from the order. A delivery stores no status of its own.
