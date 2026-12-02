@@ -52,7 +52,10 @@ main.py
 compose.yaml
 docker/
 ├── backend.Dockerfile
-└── backend.Dockerfile.dockerignore
+├── backend.Dockerfile.dockerignore
+├── frontend.Dockerfile
+├── frontend.Dockerfile.dockerignore
+└── frontend.nginx.conf
 backend/
 ├── app/
 │   ├── routes/
@@ -112,8 +115,9 @@ are available at `http://127.0.0.1:8000/docs`.
 docker compose up -d --build
 ```
 
-Same URL. The container starts from the seed data and drops anything added when it is
-removed. See [docs/DOCKER.md](docs/DOCKER.md).
+Starts the backend (same URL) and the frontend at `http://localhost:1234`. The backend
+starts from the seed data and drops anything added when it is removed. See
+[docs/DOCKER.md](docs/DOCKER.md).
 
 ## Frontend setup
 
