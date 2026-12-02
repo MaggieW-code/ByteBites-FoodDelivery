@@ -649,9 +649,9 @@ Labels: `AI-GENERATED`, `AI-ASSISTED`, `AI-REVISED`, `NO-AI`
 - AI tool: Claude (Claude Code)
 - Purpose: Implement epic #163 (order lifecycle and delivery management) for M3.
 - Influence: Claude wrote the code, tests, and docs. I chose the role and scope and agreed
-  the defaults (who can change and cancel orders, admin as delivery staff until Role D
-  adds a delivery role, delivery status derived from the order). Claude also flagged
-  gaps for other roles (menu write auth, admin demo account).
+  the defaults (who can change and cancel orders, admin as delivery staff until the
+  dedicated delivery-manager role is implemented, delivery status derived from the order).
+  Claude also flagged gaps for other roles (menu write auth, admin demo account).
 - Validation: 661 backend tests and 48 frontend tests passed; ruff lint and format clean on
   all changed files. The end-to-end test runs register → checkout → kitchen → delivery →
   delivered through the real API.
@@ -660,7 +660,7 @@ Labels: `AI-GENERATED`, `AI-ASSISTED`, `AI-REVISED`, `NO-AI`
 ### Entry 37
 
 - Student(s): Guransh Sandhu
-- Artifact: M3 Role D reporting API and page, role enforcement, full fulfillment test,
+- Artifact: M3 order reporting API and page, role-based access, full fulfillment test,
   authorization regression tests, and integration documentation.
 - Label: AI-GENERATED
 - AI tool: Codex
