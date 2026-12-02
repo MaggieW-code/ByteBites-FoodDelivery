@@ -1,45 +1,57 @@
-# Docker Setup & Useage Documentation 
+# Docker
 
 ## Prerequisites
 
-## Backend 
+- Docker with the Compose plugin (`docker compose version`)
+- Port 8000 free on your machine
 
-## Frontend 
+## Run from the release (Teaching Team)
 
-## Running 
-**Build the image in the background**
-```
-docker compose up -d --build
-```
-**Follow the backends logs while it runs detatched**
-```
-docker compose logs -f backend
-```
-**Stop and remove containers** (add `-v` to also delete volumes which resets the data inputed into the seeded files)
-```
-docker compose down
+From the release folder (the `.tar` image and `compose.yaml`):
+
+```bash
+docker load -i bytebites-backend-m3.tar   # load the image, no build needed
+docker compose up -d                      # start it
+docker compose down                       # stop and remove it
 ```
 
-# Engineering Decisions & Notes
-- [AI Useage](docs/PROVENANCE.md)
+The API is at `http://localhost:8000` (docs at `/docs`).
 
-**Why Use `.dockerignore` files**
-`.dockerignore` is like `.gitignore`, but for `docker build`. It decides which files the build is allowed to see. Each of our `Dockerfiles` has its own ignore file, so local junk, test data and secrets can't get into the image. That keeps the image clean and makes it the same no matter whose machine builds it.
+## Demo accounts
 
+| Email | Password | Role |
+|---|---|---|
+| `customer@example.com` | `demo-password-123` | customer |
+| `owner@example.com` | `owner-password-1234` | restaurant_owner |
 
-**Repository Volumes**
-By using Dockers volume system for our data we can keep changes to data out of our working tree and have the ability to update, delete, and create new entries. The beauty of this is that data persists image builds, crashes, and restarts unless explicitely told to drop volumes. It is worth noting that whenever working on a updated branch developers need to wipe their container volume and rebuild in order to keep data from becoming obsolete. 
+## Data
 
-**Dockerfile Notes**
-```mermaid
-graph LR
-    A[Starting Image] --> B[Environment Variables]
-    B --> C[Working Directory & Install Dependencies]
-    C --> D[Copy Code Needed]
-    D --> E[Create User & Drop Root User]
-    E --> F[Running Commands]
+The container starts with the seed data in `backend/app/data/`. Anything you add while it
+runs is lost when the container is removed. That's on purpose: every `down` + `up` starts
+fresh.
+
+## Develop (team)
+
+From the repo root:
+
+```bash
+docker compose up -d --build     # rebuild from source and start
+docker compose logs -f backend   # follow the logs
 ```
 
-`DONTWRITEBYTECODE`: Stops container from storing Python cache files.
-`UNBUFFERED`: Makes log output show up immediately in docker logs. 
+Make the release `.tar` from a clean checkout (`git status` shows nothing), because the
+build copies your local data files into the image:
 
+```bash
+docker compose build
+docker save -o bytebites-backend-m3.tar bytebites-backend:m3
+```
+
+## Notes
+
+- `docker/backend.Dockerfile.dockerignore` lets only `main.py`, `requirements.txt` and
+  `backend/` into the build, minus tests and runtime data.
+- `PYTHONDONTWRITEBYTECODE=1` skips `.pyc` files; `PYTHONUNBUFFERED=1` makes logs show
+  up right away.
+- The container runs as the non-root `bytebites` user.
+- AI use is recorded in [PROVENANCE.md](PROVENANCE.md).

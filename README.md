@@ -49,6 +49,10 @@ the layer responsibilities.
 
 ```text
 main.py
+compose.yaml
+docker/
+├── backend.Dockerfile
+└── backend.Dockerfile.dockerignore
 backend/
 ├── app/
 │   ├── routes/
@@ -72,6 +76,7 @@ frontend/
     └── types/
 docs/
 ├── README.md
+├── DOCKER.md
 ├── agent_usage.md
 ├── architecture.md
 ├── architecture_improvements.md
@@ -100,6 +105,15 @@ uvicorn main:app --reload
 
 The API will be available at `http://127.0.0.1:8000`. Interactive API docs
 are available at `http://127.0.0.1:8000/docs`.
+
+### Or run with Docker
+
+```bash
+docker compose up -d --build
+```
+
+Same URL. The container starts from the seed data and drops anything added when it is
+removed. See [docs/DOCKER.md](docs/DOCKER.md).
 
 ## Frontend setup
 

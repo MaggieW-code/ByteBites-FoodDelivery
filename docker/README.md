@@ -17,7 +17,8 @@ ignore file, so every image is built the same way on any machine.
 - `compose.yaml` (repo root) builds the backend image with the repo root as the build context,
   so paths in the Dockerfiles and ignore files are relative to the repo root, not this folder.
 - The backend writes its JSON data to `/app/backend/app/data` inside the container. No volume
-  is mounted yet, so that data is lost whenever the container is recreated.
+  is mounted on purpose: each new container starts from the seed data, and anything added
+  is lost when it is removed.
 - Setup and usage: `docs/DOCKER.md`.
 
 ## Conventions
