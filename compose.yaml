@@ -2,13 +2,17 @@
 services:
   backend:
     image: bytebites-backend:m3
-    ports: 
-      - "8000:8000"
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
     build:
       context: .
       dockerfile: docker/backend.Dockerfile
-#  frontend:
-#    image: bytebites-frontend:m3
-#    build:
-#      context: .
-#      dockerfile: docker/frontend.Dockerfile
+  frontend:
+    image: bytebites-frontend:m3
+    ports:
+      - "${FRONTEND_PORT:-1234}:8080"
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+    depends_on:
+      - backend

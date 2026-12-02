@@ -1,8 +1,9 @@
 import type { Menu } from "../types/menu";
+import { API_BASE_URL } from "./client";
 
 export async function fetchMenu(restaurantId: string, signal?: AbortSignal): Promise<Menu> {
   const response = await fetch(
-    `http://127.0.0.1:8000/restaurants/${encodeURIComponent(restaurantId)}/menu`,
+    `${API_BASE_URL}/restaurants/${encodeURIComponent(restaurantId)}/menu`,
     { signal },
   );
   if (response.status === 404) throw new Error("This restaurant is no longer available.");
