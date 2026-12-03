@@ -603,6 +603,38 @@ Labels: `AI-GENERATED`, `AI-ASSISTED`, `AI-REVISED`, `NO-AI`
 
 ### Entry 36
 
+- Student(s): Maison Gulyas
+- Artifact: docker/backend.Dockerfile (new), docker/backend.Dockerfile.dockerignore (new),
+  docker/frontend.Dockerfile (new), docker/frontend.Dockerfile.dockerignore (new),
+  docker/frontend.nginx.conf (new), compose.yaml (new), compose.override.yaml (new),
+  frontend/src/api/menus.ts, frontend/src/api/restaurants.ts,
+  frontend/src/api/tests/client.test.ts (new), .gitignore, README.md, docker/README.md,
+  docs/DOCKER.md, docs/README.md, frontend/README.md, frontend/src/api/README.md
+- Label: AI-ASSISTED
+- AI tool: Claude Code (Claude Opus 5.5)
+- Purpose: Implement Docker for backend and frontend
+- Influence: Assisted in checking my dockerfiles and making the dockerignore suggestions, implemented the compose split.
+- Validation: I tested frontend and backend seperately, validated the health status check, and ran the tar files after as well. 
+- PR: 178, 179, #
+
+### Entry 37
+
+- Student(s): Maison Gulyas
+- Artifact: .github/workflows/docker.yml (new), docs/milestone3/ (new: README.md, release
+  compose.yaml with the bytebites-data named volume, Dockerfiles and their .dockerignore files and frontend.nginx.conf moved from
+  docker/, seed data copies), compose.yaml (moved from the repo root), compose.dev.yaml (was
+  compose.override.yaml), docker/ (deleted), backend/app/routes/restaurant_routes.py,
+  backend/tests/test_restaurant_routes.py, docs/DOCKER.md, docs/README.md, README.md,
+  frontend/README.md
+- Label: AI-ASSISTED 
+- AI tool: Claude Code (Claude Opus 5.5)
+- Purpose: After second revision of the M3 requirements I realised I needed to move dockerization related artifacts to `docs/milestone3/`, I also used AI to help make it as redundent as possible when it comes to running the containers
+- Influence: Moving files, and assistance setting up redundancy. 
+- Validation: Manually testing from dev pov and TA pov. 
+- PR: #
+
+### Entry 38
+
 - Student(s): Junho Kim
 - Artifact: backend/app/models/order_model.py, backend/app/models/delivery_model.py (new),
   backend/app/repositories/order_repository.py, backend/app/repositories/delivery_repository.py (new),

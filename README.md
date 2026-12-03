@@ -72,6 +72,8 @@ frontend/
     └── types/
 docs/
 ├── README.md
+├── DOCKER.md
+├── milestone3/          # Docker: release compose + compose.dev.yaml, Dockerfiles, nginx config, seed data copies
 ├── agent_usage.md
 ├── architecture.md
 ├── architecture_improvements.md
@@ -100,6 +102,24 @@ uvicorn main:app --reload
 
 The API will be available at `http://127.0.0.1:8000`. Interactive API docs
 are available at `http://127.0.0.1:8000/docs`.
+
+### Or run with Docker
+
+All Docker files live in `docs/milestone3/`; run compose from there (the repo root has no
+compose file):
+
+```bash
+cd docs/milestone3
+docker compose -f compose.yaml -f compose.dev.yaml up -d --build
+```
+
+Starts the backend (same URL) and the frontend at `http://localhost:1234`. The backend
+keeps its data across `docker compose down`; `docker compose down -v` resets it to the seed
+data. See [docs/DOCKER.md](docs/DOCKER.md).
+
+**Teaching Team:** deploy the Milestone 3 release from the prebuilt images with
+[docs/milestone3/README.md](docs/milestone3/README.md): `docker load` both `.tar` files, then
+`docker compose up -d` in `docs/milestone3/`.
 
 ## Frontend setup
 

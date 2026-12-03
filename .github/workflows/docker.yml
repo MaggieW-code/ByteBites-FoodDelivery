@@ -1,0 +1,44 @@
+name: Docker
+
+on:
+  pull_request:
+    branches: [main, "*/epic-*/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Seed data copies in docs/milestone3 match backend/app/data
+        run: |
+          for file in accounts.json menus.json restaurants.json; do
+            diff "backend/app/data/$file" "docs/milestone3/$file"
+          done
+
+      - name: Build both images
+        working-directory: docs/milestone3
+        run: docker compose -f compose.yaml -f compose.dev.yaml build
+
+      - name: Start exactly as the Teaching Team does and wait until healthy
+        working-directory: docs/milestone3
+        run: docker compose up -d --wait --wait-timeout 120
+
+      - name: Frontend, proxy, and backend answer
+        run: |
+          curl -fsS http://localhost:1234/ > /dev/null
+          curl -fsS http://localhost:1234/api/health
+          curl -fsS http://localhost:8000/health
+
+      - name: Container logs
+        if: failure()
+        working-directory: docs/milestone3
+        run: docker compose logs
+
+      - name: Stop
+        if: always()
+        working-directory: docs/milestone3
+        run: docker compose down -v

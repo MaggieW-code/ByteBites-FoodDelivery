@@ -1,9 +1,9 @@
-from pathlib import Path
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, status
 from fastapi import Path as PathParameter
 
+from backend.app.config import get_restaurant_data_path
 from backend.app.models.restaurant_model import (
     CreateRestaurantRequest,
     Restaurant,
@@ -15,9 +15,7 @@ from backend.app.services.restaurant_service import RestaurantNotFoundError, Res
 
 router = APIRouter()
 
-restaurant_repository = RestaurantRepository(
-    Path("backend/app/data/restaurants.json")
-)
+restaurant_repository = RestaurantRepository(get_restaurant_data_path())
 
 restaurant_service = RestaurantService(
     restaurant_repository

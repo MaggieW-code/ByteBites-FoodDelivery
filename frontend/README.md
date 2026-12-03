@@ -19,8 +19,10 @@ Stack: React 19, React Router 7, TypeScript, Parcel (dev server and bundler), Vi
 
 ## How it connects
 
-- Talks to the backend at `http://127.0.0.1:8000` through `src/api/`. The backend allows
-  this origin through CORS in `main.py` (port 1234).
+- Talks to the backend through `src/api/`, at `API_BASE_URL` (`src/api/client.ts`). Parcel
+  bakes it in at build time; the default `http://127.0.0.1:8000` is for `npm start`, and the
+  backend allows that origin (port 1234) through CORS in `main.py`. The Docker image builds
+  with `/api` and nginx proxies it to the backend (`docs/milestone3/README.md`).
 - `src/types/` mirrors the backend Pydantic models by hand, so the two change together.
 - Run (backend running separately from the repo root):
   - `npm install`, then `npm start` → http://localhost:1234
@@ -42,8 +44,7 @@ Stack: React 19, React Router 7, TypeScript, Parcel (dev server and bundler), Vi
     types without checking them (F29).
   - No linter, and CI never runs frontend tests, builds, or checks, so the architecture
     rules here are not enforced by any tool (F34).
-  - The backend URL is hardcoded in several files, and `routes/CustomerRouter.ts` calls
-    `fetch` outside `api/` (F15).
+  - `routes/CustomerRouter.ts` hardcodes the backend URL and calls `fetch` outside `api/` (F15).
   - Pages fetch data in `useEffect` themselves instead of through hooks, and `api/` builds
     user-facing error text.
   - Unused code: `RestaurantCard`, `CustomerRouter.ts`, the `express` dependencies (F28).
