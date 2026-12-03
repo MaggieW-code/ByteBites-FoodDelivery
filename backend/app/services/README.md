@@ -38,8 +38,18 @@ workflow. Services can be tested without HTTP or real files.
 - Not yet true: services convert repository dicts with `Model(**record)`;
   `update_restaurant` raises `ValueError` and returns `None` for not-found.
 
-CheckoutService reads current menu prices, handles menu read errors, and saves the order before closing the cart. It checks that the restaurant exists and is active through `MenuService.get_menu(..., require_active=True)`, not the restaurant repository.
+CheckoutService gets current menu prices and validated restaurant details from
+`MenuService.get_checkout_menu`. The active-status check and order snapshot use
+the same restaurant record. Checkout saves the order before closing the cart.
 
-OrderService holds the order state machine in `ALLOWED_ORDER_TRANSITIONS`; any move not in that table raises `InvalidOrderTransitionError`. `update_kitchen_status` and `cancel_order` check who is asking: admins manage every order, a restaurant owner only orders whose `restaurant_id` is in their `owned_restaurant_ids` (read through `AccountService`), and a customer only their own order while `placed`. A foreign order raises `OrderNotFoundError`. Each check and its write use the same order snapshot, and the write is conditional on that snapshot's status, so a concurrent change makes the request fail instead of slipping through. `change_status` has no requester check and is for other services (DeliveryService).
+OrderService defines valid transitions in `ALLOWED_ORDER_TRANSITIONS`.
+Admins can manage any order, restaurant owners can manage orders for restaurants
+they own, and customers can cancel their own `placed` orders. Invalid transitions
+raise `InvalidOrderTransitionError`, and orders outside the requester's scope
+raise `OrderNotFoundError`. Writes check the expected status under the file lock.
+`change_status` is for internal callers such as DeliveryService.
 
-DeliveryService enforces the delivery rules: a delivery only for `ready` orders, at most one per order, a driver before `out_for_delivery`, and completion marks the order `delivered`. It changes order status only through `OrderService`, and derives the delivery's status from the order, so the two can't disagree.
+DeliveryService creates at most one delivery per `ready` order and requires a
+driver before moving the order to `out_for_delivery`. Completion moves the order
+to `delivered`. DeliveryService updates order status through OrderService and
+derives delivery status from the order.
