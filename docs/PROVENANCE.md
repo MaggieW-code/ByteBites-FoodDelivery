@@ -621,7 +621,7 @@ Labels: `AI-GENERATED`, `AI-ASSISTED`, `AI-REVISED`, `NO-AI`
 
 - Student(s): Maison Gulyas
 - Artifact: .github/workflows/docker.yml (new), docs/milestone3/ (new: README.md, release
-  compose.yaml, Dockerfiles and their .dockerignore files and frontend.nginx.conf moved from
+  compose.yaml with the bytebites-data named volume, Dockerfiles and their .dockerignore files and frontend.nginx.conf moved from
   docker/, seed data copies), compose.yaml (moved from the repo root), compose.dev.yaml (was
   compose.override.yaml), docker/ (deleted), backend/app/routes/restaurant_routes.py,
   backend/tests/test_restaurant_routes.py, docs/DOCKER.md, docs/README.md, README.md,

@@ -114,8 +114,8 @@ docker compose -f compose.yaml -f compose.dev.yaml up -d --build
 ```
 
 Starts the backend (same URL) and the frontend at `http://localhost:1234`. The backend
-starts from the seed data and drops anything added when it is removed. See
-[docs/DOCKER.md](docs/DOCKER.md).
+keeps its data across `docker compose down`; `docker compose down -v` resets it to the seed
+data. See [docs/DOCKER.md](docs/DOCKER.md).
 
 **Teaching Team:** deploy the Milestone 3 release from the prebuilt images with
 [docs/milestone3/README.md](docs/milestone3/README.md): `docker load` both `.tar` files, then

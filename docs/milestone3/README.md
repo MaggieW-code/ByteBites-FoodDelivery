@@ -24,7 +24,8 @@ docker compose up -d     # the frontend starts once the backend passes its healt
 docker compose ps        # both Up, backend (healthy)
 ```
 
-3. Stop and remove: `docker compose down`. The next `up` starts again from the seed data.
+3. Stop: `docker compose down`. Orders, sign-ups and sessions are kept for the next `up`.
+   To start over from the seed data: `docker compose down -v`.
 
 `compose.yaml` runs the loaded images only; it never pulls or builds, in either folder. If it
 says `No such image`, a `docker load` step was skipped. If a port is taken:
@@ -75,8 +76,10 @@ address change, and cancellation / invalid state transition.
 - The seed data stays in `backend/app/data/` because the app reads it there. The Docker CI
   workflow (`.github/workflows/docker.yml`) fails if a copy here differs, so copy it here in
   the same change.
-- The backend writes its data inside the container with no volume: every new container starts
-  from the seed data. nginx reaches the backend by its compose service name, so it must stay
+- The backend's data folder (`/app/backend/app/data`) is the named volume `bytebites-data`.
+  On the first `up`, Docker fills the empty volume from the seed data baked into the image; after
+  that, data survives `down` until `down -v` removes the volume. The repositories don't change:
+  they read and write the same paths, which now live on the volume. nginx reaches the backend by its compose service name, so it must stay
   `backend`.
 - Development and building the release `.tar` files: `docs/DOCKER.md`.
 

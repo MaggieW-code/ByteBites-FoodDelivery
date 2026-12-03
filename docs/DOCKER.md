@@ -29,9 +29,13 @@ Demo accounts: [milestone3/README.md](milestone3/README.md#demo-accounts).
 
 ## Data
 
-The container starts with the seed data in `backend/app/data/`. Anything you add while it
-runs is lost when the container is removed. That's on purpose: every `down` + `up` starts
-fresh.
+The backend's data folder is the named volume `bytebites-data`. On the first `up`, Docker
+fills it from the seed data baked into the image (`backend/app/data/`); after that, orders,
+sign-ups and sessions survive `docker compose down`.
+
+- Reset to the seed data: `docker compose down -v` (removes the volume).
+- After changing seed data and rebuilding, run `down -v` first: an existing volume keeps its
+  old data and never picks up the new seed files.
 
 ## Develop (team)
 
