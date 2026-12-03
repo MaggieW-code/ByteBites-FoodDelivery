@@ -41,9 +41,19 @@ def api(tmp_path, monkeypatch, write_json, password_hash):
             "items": [{"id": "item_001", "name": "Burger", "description": "", "price": "12.50", "is_available": True}],
         }
     ]
+    restaurants = [
+        {
+            "id": "rest_001",
+            "name": "Burger Shop",
+            "cuisine": "Burgers",
+            "rating": 4.0,
+            "address": "10 Main Street",
+            "is_active": True,
+        }
+    ]
     monkeypatch.setenv("ACCOUNTS_PATH", str(write_json("accounts.json", accounts)))
     monkeypatch.setenv("SESSIONS_PATH", str(tmp_path / "sessions.json"))
-    monkeypatch.setenv("RESTAURANT_TRIAL_PATH", str(write_json("restaurants.json", [{"id": "rest_001", "is_active": True}])))
+    monkeypatch.setenv("RESTAURANT_TRIAL_PATH", str(write_json("restaurants.json", restaurants)))
     monkeypatch.setenv("MENUS_PATH", str(write_json("menus.json", menus)))
     monkeypatch.setenv("CARTS_PATH", str(tmp_path / "carts.json"))
     monkeypatch.setenv("ORDERS_PATH", str(tmp_path / "orders.json"))
@@ -64,7 +74,7 @@ def place_order(client, customer):
     )
     assert added.status_code == 200
     checkout = client.post("/checkout", headers=customer, json={"cart_id": added.json()["id"]})
-    assert checkout.status_code == 201
+    assert checkout.status_code == 201, checkout.json()
     return checkout.json()["order_id"]
 
 
