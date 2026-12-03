@@ -1,0 +1,110 @@
+.card {
+  display: flex;
+  padding: 0;
+  border-radius: var(--radius-card);
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.card:hover {
+  border-color: var(--color-field-line);
+  box-shadow: var(--shadow-raised);
+}
+
+.link {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border-radius: var(--radius-card);
+  color: var(--color-ink);
+  font-weight: var(--weight-regular);
+  text-decoration: none;
+}
+
+.link:hover {
+  color: var(--color-ink);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.tile {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-card);
+  font-family: var(--font-heading);
+  font-size: 24px;
+  font-weight: var(--weight-bold);
+}
+
+.tone0 { background: var(--color-tile-0-bg); color: var(--color-tile-0-ink); }
+.tone1 { background: var(--color-tile-1-bg); color: var(--color-tile-1-ink); }
+.tone2 { background: var(--color-tile-2-bg); color: var(--color-tile-2-ink); }
+.tone3 { background: var(--color-tile-3-bg); color: var(--color-tile-3-ink); }
+
+.titleBlock {
+  min-width: 0;
+}
+
+.name {
+  margin: 0;
+  font-size: var(--text-h3);
+  font-weight: var(--weight-semibold);
+}
+
+.meta,
+.address {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 15px;
+}
+
+.address {
+  align-items: flex-start;
+}
+
+.star {
+  fill: var(--color-rating);
+}
+
+.pin {
+  flex: none;
+  margin-top: 3px;
+  fill: none;
+  stroke: var(--color-muted);
+  stroke-width: 2;
+}
+
+.rating {
+  color: var(--color-ink);
+  font-weight: var(--weight-semibold);
+}
+
+.footer {
+  margin-top: auto;
+}
+
+.cta {
+  color: var(--color-primary);
+  font-weight: var(--weight-semibold);
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
