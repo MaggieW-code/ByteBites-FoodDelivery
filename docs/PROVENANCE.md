@@ -600,3 +600,19 @@ Labels: `AI-GENERATED`, `AI-ASSISTED`, `AI-REVISED`, `NO-AI`
 - Influence:
 - Validation:
 - PR: 133, 143
+
+### Entry 36
+
+- Student(s): Maison Gulyas
+- Artifact: docker/backend.Dockerfile (new), docker/backend.Dockerfile.dockerignore (new),
+  docker/frontend.Dockerfile (new), docker/frontend.Dockerfile.dockerignore (new),
+  docker/frontend.nginx.conf (new), compose.yaml (new), compose.override.yaml (new),
+  frontend/src/api/menus.ts, frontend/src/api/restaurants.ts,
+  frontend/src/api/tests/client.test.ts (new), .gitignore, README.md, docker/README.md,
+  docs/DOCKER.md, docs/README.md, frontend/README.md, frontend/src/api/README.md
+- Label: AI-ASSISTED
+- AI tool: Claude Code (Claude Opus 5.5)
+- Purpose: Implement Docker for backend and frontend
+- Influence: Assisted in checking my dockerfiles and making the dockerignore suggestions, implemented the compose split.
+- Validation: I tested frontend and backend seperately, validated the health status check, and ran the tar files after as well. 
+- PR: 178, 179, #
