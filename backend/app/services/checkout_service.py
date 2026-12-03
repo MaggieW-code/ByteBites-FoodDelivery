@@ -3,9 +3,10 @@ from decimal import Decimal
 from typing import Protocol
 from uuid import NAMESPACE_URL, uuid5
 
-from pydantic import ValidationError
+from pydantic import TypeAdapter, ValidationError
 
 from backend.app.models.cart_model import CheckoutCart
+from backend.app.models.menu_model import Price
 from backend.app.models.order_model import Order, OrderItem
 from backend.app.repositories.order_repository import OrderRepository
 from backend.app.services.menu_service import (
@@ -14,6 +15,8 @@ from backend.app.services.menu_service import (
     MenuRestaurantNotFoundError,
     MenuService,
 )
+
+menu_price_adapter = TypeAdapter(Price)
 
 
 class CheckoutUnavailableError(Exception):
@@ -118,15 +121,16 @@ class CheckoutService:
             item = menu_items.get(item_id)
             if item is None or not item.is_available:
                 raise CheckoutUnavailableError(f"Menu item '{item_id}' is unavailable")
-            if not item.price.is_finite() or item.price < 0 or not item.name.strip():
+            if not item.name.strip():
                 raise CheckoutUnavailableError(f"Menu item '{item_id}' has invalid purchase details")
             try:
+                unit_price = menu_price_adapter.validate_python(item.price)
                 order_item = OrderItem(
                     item_id=item.id,
                     name=item.name,
                     quantity=quantity,
-                    unit_price=item.price,
-                    line_total=item.price * quantity,
+                    unit_price=unit_price,
+                    line_total=unit_price * quantity,
                 )
             except ValidationError as error:
                 raise CheckoutUnavailableError(f"Menu item '{item_id}' has invalid purchase details") from error
