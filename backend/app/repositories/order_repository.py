@@ -29,6 +29,17 @@ class StaleOrderError(Exception):
     """The stored order changed status after the caller read it."""
 
 
+# Orders saved before the order lifecycle (#163) used status "created", which is now "placed".
+LEGACY_ORDER_STATUSES = {"created": "placed"}
+
+
+def upgrade_legacy_order_record(record):
+    """Map a stored record's legacy status to its current name. Anything else is returned unchanged."""
+    if isinstance(record, dict) and record.get("status") in LEGACY_ORDER_STATUSES:
+        return record | {"status": LEGACY_ORDER_STATUSES[record["status"]]}
+    return record
+
+
 class OrderRepository:
     def __init__(self, data_path: Path):
         self.data_path = Path(data_path)
@@ -46,7 +57,7 @@ class OrderRepository:
             raise OrderDataError("Order storage must contain a list")
 
         try:
-            return [Order.model_validate(record) for record in data]
+            return [Order.model_validate(upgrade_legacy_order_record(record)) for record in data]
         except ValidationError as error:
             raise OrderDataError("Order storage contains an invalid order") from error
 

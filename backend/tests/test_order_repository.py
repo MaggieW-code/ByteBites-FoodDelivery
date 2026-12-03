@@ -273,3 +273,34 @@ def test_update_rejects_a_stale_status_and_keeps_the_file(tmp_path):
 def test_update_of_missing_order_raises(tmp_path):
     with pytest.raises(OrderNotStoredError):
         OrderRepository(tmp_path / "orders.json").update(make_order(), expected_status="placed")
+
+
+def test_legacy_created_status_loads_as_placed(tmp_path):
+    """Orders saved before the lifecycle (#163) stored status "created"; they must still load."""
+    path = tmp_path / "orders.json"
+    legacy_record = make_order().model_dump(mode="json") | {"status": "created"}
+    path.write_text(json.dumps([legacy_record]), encoding="utf-8")
+
+    repo = OrderRepository(path)
+
+    assert repo.get_by_id("order_001").status == "placed"
+    assert [order.status for order in repo.get_by_customer_id("customer_001")] == ["placed"]
+
+
+def test_legacy_created_order_can_move_through_the_lifecycle(tmp_path):
+    path = tmp_path / "orders.json"
+    legacy_record = make_order().model_dump(mode="json") | {"status": "created"}
+    path.write_text(json.dumps([legacy_record]), encoding="utf-8")
+    repo = OrderRepository(path)
+
+    repo.update(repo.get_by_id("order_001").model_copy(update={"status": "preparing"}), expected_status="placed")
+
+    assert json.loads(path.read_text(encoding="utf-8"))[0]["status"] == "preparing"
+
+
+def test_unknown_stored_status_is_still_rejected(tmp_path):
+    path = tmp_path / "orders.json"
+    path.write_text(json.dumps([make_order().model_dump(mode="json") | {"status": "teleported"}]), encoding="utf-8")
+
+    with pytest.raises(OrderDataError):
+        OrderRepository(path).get_all()
