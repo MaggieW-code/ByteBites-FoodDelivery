@@ -55,8 +55,9 @@ in one file.
 
 test_order_auth_flow.py exercises sign-in, order ownership, and token revocation against the configured stores.
 
-test_order_checkout_flow.py covers signed-in checkout, order access, menu read errors, persistence failure, and concurrent retries.
+`test_order_checkout_flow.py` covers checkout, repricing, historical snapshots,
+invalid states, storage failures, and retries using isolated test data.
 
-test_order_delivery_flow.py is the end-to-end test: register → cart → checkout → kitchen steps → delivery → delivered, plus 401/403/409/422 checks for the order status, cancel, and delivery endpoints.
-
-test_delivery_service.py and test_delivery_repository.py cover the delivery rules and storage. test_order_service.py checks every pair of statuses against the state machine.
+`test_order_delivery_flow.py` covers registration through delivery and API errors.
+`test_delivery_service.py` and `test_delivery_repository.py` cover delivery rules
+and storage. `test_order_service.py` covers order status transitions.
