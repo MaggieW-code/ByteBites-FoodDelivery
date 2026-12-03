@@ -1,0 +1,214 @@
+/* Shared by RestaurantPage and its components/ */
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--touch-target);
+  margin-bottom: var(--space-4);
+  color: var(--color-muted);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+}
+
+.back:hover {
+  color: var(--color-ink);
+}
+
+.icon {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.article {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+/* Banner: no photos in the data, so a cuisine colour with a large faint initial */
+.banner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 240px;
+  padding: var(--space-6);
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+}
+
+.tone0 { background: var(--color-tile-0-bg); color: var(--color-tile-0-ink); }
+.tone1 { background: var(--color-tile-1-bg); color: var(--color-tile-1-ink); }
+.tone2 { background: var(--color-tile-2-bg); color: var(--color-tile-2-ink); }
+.tone3 { background: var(--color-tile-3-bg); color: var(--color-tile-3-ink); }
+
+.bannerInitial {
+  position: absolute;
+  top: 50%;
+  right: var(--space-8);
+  transform: translateY(-50%);
+  font-family: var(--font-heading);
+  font-size: 220px;
+  font-weight: var(--weight-bold);
+  line-height: 1;
+  opacity: 0.18;
+}
+
+.cuisine {
+  position: relative;
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+}
+
+.name {
+  position: relative;
+  margin: 0;
+  color: var(--color-ink);
+  font-size: var(--text-display);
+  letter-spacing: -1px;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-6);
+  padding: var(--space-5) 0;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.metaItem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.star {
+  fill: var(--color-rating);
+}
+
+.muted {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.menuHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.menuTitle {
+  margin: 0;
+  font-size: var(--text-h2);
+}
+
+.items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-6);
+  padding: var(--space-5);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.unavailable .itemName,
+.unavailable .itemDescription,
+.unavailable .price {
+  color: var(--color-muted);
+}
+
+.itemText {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.itemName {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: var(--text-lead);
+  font-weight: var(--weight-semibold);
+}
+
+.itemDescription {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 15px;
+}
+
+.price {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 20px;
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+
+.empty {
+  margin: 0;
+  padding: var(--space-5);
+  border: 1px dashed var(--color-field-line);
+  border-radius: var(--radius-card);
+  color: var(--color-muted);
+}
+
+.alert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-error-soft-line);
+  border-radius: var(--radius-input);
+  background: var(--color-error-soft);
+}
+
+.alert p {
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  .banner {
+    min-height: 180px;
+  }
+
+  .bannerInitial {
+    font-size: 140px;
+  }
+
+  .name {
+    font-size: var(--text-h1);
+  }
+}
