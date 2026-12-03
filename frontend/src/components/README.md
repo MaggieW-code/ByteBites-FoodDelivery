@@ -9,6 +9,12 @@ dropped into any page.
 
 | File | What it renders | Used by |
 |---|---|---|
+| `Button.tsx` | `<button>` in variants `primary`, `secondary`, `ghost`, `danger`, plus text-only `link`, `linkMuted`, `linkDanger` for small inline actions. Defaults to `type="button"` | `AccountPage`, `ProfilePage` |
+| `Field.tsx` | Label + input; an `error` sets `aria-invalid` and links the message with `aria-describedby` | `AccountPage`, `ProfilePage` |
+| `Card.tsx` | White bordered box; `as` picks `div`, `section`, `article` or `li` | `DiscoverPage` (`RestaurantCard`) |
+| `Badge.tsx` | Pill label in `success` (with dot), `neutral` or `primary` tone | `DiscoverPage` (`RestaurantCard`, "Closed") |
+| `*.module.css` | Each component's styles, built only from `styles/tokens.css` | Its component |
+| `tests/` | Vitest cases for Button, Field, Card, Badge | |
 | `CreateRestaurantForm.tsx` | Name / cuisine / address form → `createRestaurant`, then shows the created restaurant | `/manage/restaurants` (inline in `App.tsx`) |
 | `UpdateRestaurantForm.tsx` | Restaurant ID + optional new fields → `updateRestaurant`, then shows the result | `/manage/restaurants` |
 | `RestaurantCard.tsx` | Clickable card with image, rating, wait time, delivery price | Nothing (unused, F28) |
@@ -25,6 +31,11 @@ dropped into any page.
 - One component per file; PascalCase file and export name (`RestaurantCard.tsx` exports
   `RestaurantCard`). Named exports, no default exports.
 - A component's props type lives in the same file, not in `types/`.
+- Styles live in a CSS Module next to the component (`Button.module.css`, imported as
+  `* as styles`, which lets Parcel drop unused classes). Parcel scopes each class to its file, so names never clash. Use tokens
+  (`var(--color-primary)`), never raw values. Combine classes with `lib/joinClassNames`.
+- Generic components accept `className` (and pass other HTML attributes through) so a page
+  can adjust layout without copying the component.
 - Accessible by default: every input has a `<label htmlFor>`, errors use `role="alert"`,
   status messages use `role="status"`.
 - Not yet true:
