@@ -22,7 +22,7 @@ Stack: React 19, React Router 7, TypeScript, Parcel (dev server and bundler), Vi
 - Talks to the backend through `src/api/`, at `API_BASE_URL` (`src/api/client.ts`). Parcel
   bakes it in at build time; the default `http://127.0.0.1:8000` is for `npm start`, and the
   backend allows that origin (port 1234) through CORS in `main.py`. The Docker image builds
-  with `/api` and nginx proxies it to the backend (`docker/README.md`).
+  with `/api` and nginx proxies it to the backend (`docs/milestone3/README.md`).
 - `src/types/` mirrors the backend Pydantic models by hand, so the two change together.
 - Run (backend running separately from the repo root):
   - `npm install`, then `npm start` → http://localhost:1234

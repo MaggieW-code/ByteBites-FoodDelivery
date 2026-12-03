@@ -49,14 +49,6 @@ the layer responsibilities.
 
 ```text
 main.py
-compose.yaml
-compose.override.yaml
-docker/
-├── backend.Dockerfile
-├── backend.Dockerfile.dockerignore
-├── frontend.Dockerfile
-├── frontend.Dockerfile.dockerignore
-└── frontend.nginx.conf
 backend/
 ├── app/
 │   ├── routes/
@@ -81,6 +73,7 @@ frontend/
 docs/
 ├── README.md
 ├── DOCKER.md
+├── milestone3/          # Docker: release compose + compose.dev.yaml, Dockerfiles, nginx config, seed data copies
 ├── agent_usage.md
 ├── architecture.md
 ├── architecture_improvements.md
@@ -112,13 +105,21 @@ are available at `http://127.0.0.1:8000/docs`.
 
 ### Or run with Docker
 
+All Docker files live in `docs/milestone3/`; run compose from there (the repo root has no
+compose file):
+
 ```bash
-docker compose up -d --build
+cd docs/milestone3
+docker compose -f compose.yaml -f compose.dev.yaml up -d --build
 ```
 
 Starts the backend (same URL) and the frontend at `http://localhost:1234`. The backend
 starts from the seed data and drops anything added when it is removed. See
 [docs/DOCKER.md](docs/DOCKER.md).
+
+**Teaching Team:** deploy the Milestone 3 release from the prebuilt images with
+[docs/milestone3/README.md](docs/milestone3/README.md): `docker load` both `.tar` files, then
+`docker compose up -d` in `docs/milestone3/`.
 
 ## Frontend setup
 

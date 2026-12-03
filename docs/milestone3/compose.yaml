@@ -1,5 +1,5 @@
-# Release file: runs the prebuilt images only, never builds. Load the .tar images first.
-# Development adds the build steps from compose.override.yaml (see docs/DOCKER.md).
+# Release: runs the loaded .tar images only, never pulls or builds: `docker compose up -d`.
+# Development adds the builds explicitly: `docker compose -f compose.yaml -f compose.dev.yaml up -d --build`.
 services:
   backend:
     image: bytebites-backend:m3

@@ -4,6 +4,6 @@
 !frontend/index.html
 !frontend/tsconfig.json
 !frontend/src/
-!docker/frontend.nginx.conf
+!docs/milestone3/frontend.nginx.conf
 
 **/tests
