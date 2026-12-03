@@ -30,6 +30,7 @@ def api(tmp_path, monkeypatch, write_json, password_hash):
             "role": role,
             "is_active": True,
             "password_hash": password_hash,
+            **({"owned_restaurant_ids": ["rest_001"]} if role == "restaurant_owner" else {}),
         }
         for account_id, name, email, role in staff
     ]
