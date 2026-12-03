@@ -2,6 +2,7 @@ import uuid
 from decimal import Decimal
 
 from backend.app.models.menu_model import CreateMenuItem, Menu, MenuItem, UpdateMenuItem
+from backend.app.models.restaurant_model import Restaurant
 from backend.app.repositories.menu_repository import DuplicateMenuItemIdError, MenuRepository
 from backend.app.repositories.restaurant_repository import (
     RestaurantDataError,
@@ -38,6 +39,14 @@ class MenuService:
         self.restaurant_repository = restaurant_repository
 
     def get_menu(self, restaurant_id: str, *, require_active: bool = False) -> Menu:
+        menu, _ = self._read_menu(restaurant_id, require_active=require_active)
+        return menu
+
+    def get_checkout_menu(self, restaurant_id: str) -> tuple[Menu, Restaurant]:
+        menu, restaurant = self._read_menu(restaurant_id, require_active=True)
+        return menu, Restaurant.model_validate(restaurant)
+
+    def _read_menu(self, restaurant_id: str, *, require_active: bool) -> tuple[Menu, dict]:
         try:
             restaurant = self.restaurant_repository.get_by_id(restaurant_id)
             if restaurant is None:
@@ -46,8 +55,8 @@ class MenuService:
                 raise MenuRestaurantInactiveError(f"Restaurant '{restaurant_id}' is inactive")
             menu = self.menu_repository.get_by_restaurant_id(restaurant_id)
             if menu is None:
-                return Menu(restaurant_id=restaurant_id, currency="CAD", items=[])
-            return Menu(**menu)
+                return Menu(restaurant_id=restaurant_id, currency="CAD", items=[]), restaurant
+            return Menu(**menu), restaurant
         except (
             RestaurantDataError,
             RestaurantDataMalformedError,

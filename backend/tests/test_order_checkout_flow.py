@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 from backend.app.models.cart_model import CartStatus
 from backend.app.repositories.cart_repository import CartRepository
 from backend.app.repositories.order_repository import OrderRepository
+from backend.app.repositories.restaurant_repository import RestaurantRepository
 from backend.app.services.accounts.password_hashing import hash_password
 from backend.tests.auth.auth_helpers import TEST_PASSWORD
 from main import app
@@ -200,7 +201,7 @@ def test_checkout_rejects_item_that_became_unpurchasable(order_flow, tmp_path, i
     assert orders.get_all() == []
 
 
-def test_order_keeps_purchase_details_after_sources_change(order_flow, tmp_path):
+def test_order_keeps_purchase_details_after_sources_change(order_flow, tmp_path, monkeypatch):
     client, _, _ = order_flow
     headers = sign_in(client)
     cart_id = fill_cart(client, headers)
@@ -209,9 +210,19 @@ def test_order_keeps_purchase_details_after_sources_change(order_flow, tmp_path)
     )
     assert address_response.status_code == 201
     address = address_response.json()
-    checkout = client.post("/checkout", headers=headers, json={"cart_id": cart_id, "delivery_address_id": address["id"]})
+    get_restaurant = RestaurantRepository.get_by_id
+    restaurant_reads = []
+
+    def track_restaurant_read(repository, restaurant_id):
+        restaurant_reads.append(restaurant_id)
+        return get_restaurant(repository, restaurant_id)
+
+    with monkeypatch.context() as checkout_dependencies:
+        checkout_dependencies.setattr(RestaurantRepository, "get_by_id", track_restaurant_read)
+        checkout = client.post("/checkout", headers=headers, json={"cart_id": cart_id, "delivery_address_id": address["id"]})
 
     assert checkout.status_code == 201
+    assert restaurant_reads == ["rest_001"]
     order = checkout.json()
     assert order["restaurant_snapshot"] == {"name": "Burger Shop", "address": "10 Main Street"}
     assert order["delivery_address"] == address

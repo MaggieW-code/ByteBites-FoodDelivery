@@ -3,7 +3,6 @@ from decimal import Decimal
 from typing import Protocol
 from uuid import NAMESPACE_URL, uuid5
 
-from filelock import Timeout
 from pydantic import TypeAdapter, ValidationError
 
 from backend.app.models.accounts.account_model import CustomerAccount
@@ -19,7 +18,6 @@ from backend.app.services.menu_service import (
     MenuRestaurantNotFoundError,
     MenuService,
 )
-from backend.app.services.restaurant_service import RestaurantNotFoundError, RestaurantService
 
 menu_price_adapter = TypeAdapter(Price)
 
@@ -61,20 +59,18 @@ class CheckoutService:
         carts: CheckoutCarts,
         menus: MenuService,
         orders: OrderRepository,
-        restaurants: RestaurantService,
         accounts: AccountService,
     ):
         self.carts = carts
         self.menus = menus
         self.orders = orders
-        self.restaurants = restaurants
         self.accounts = accounts
 
     def checkout(self, *, customer_id: str, cart_id: str, delivery_address_id: str | None = None) -> Order:
         """Check out a cart for the verified customer supplied by the caller."""
         try:
             return self._checkout(customer_id, cart_id, delivery_address_id)
-        except (OSError, Timeout, CartStorageError, OrderDataError) as error:
+        except (OSError, CartStorageError, OrderDataError) as error:
             raise CheckoutPersistenceError("Checkout storage is unavailable. Retry with the same cart and address.") from error
 
     def _checkout(self, customer_id: str, cart_id: str, delivery_address_id: str | None) -> Order:
@@ -127,9 +123,8 @@ class CheckoutService:
         restaurant_id = cart.restaurant_id
         if restaurant_id is None:
             raise CheckoutConflictError("Cart has no restaurant")
-        # The menu feature owns the restaurant rules: it raises if the restaurant is missing or inactive
         try:
-            menu = self.menus.get_menu(restaurant_id, require_active=True)
+            menu, restaurant = self.menus.get_checkout_menu(restaurant_id)
         except (MenuRestaurantNotFoundError, MenuRestaurantInactiveError) as error:
             raise CheckoutUnavailableError("Restaurant is unavailable") from error
         except (MenuReadError, ValidationError) as error:
@@ -157,19 +152,11 @@ class CheckoutService:
             except ValidationError as error:
                 raise CheckoutUnavailableError(f"Menu item '{item_id}' has invalid purchase details") from error
             items.append(order_item)
-        try:
-            restaurant = self.restaurants.get_restaurant_by_id(restaurant_id)
-            restaurant_snapshot = OrderRestaurantSnapshot(name=restaurant.name, address=restaurant.address)
-        except (RestaurantNotFoundError, ValidationError) as error:
-            raise CheckoutUnavailableError("Restaurant is unavailable") from error
-        if not restaurant.is_active:
-            raise CheckoutUnavailableError("Restaurant is unavailable")
-
         return Order(
             order_id=order_id,
             customer_id=cart.customer_id,
             restaurant_id=restaurant_id,
-            restaurant_snapshot=restaurant_snapshot,
+            restaurant_snapshot=OrderRestaurantSnapshot(name=restaurant.name, address=restaurant.address),
             delivery_address=self._delivery_address(cart.customer_id, delivery_address_id),
             currency=menu.currency,
             items=items,
