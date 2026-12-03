@@ -1,0 +1,29 @@
+# Release: runs the loaded .tar images only, never pulls or builds: `docker compose up -d`.
+# Development adds the builds explicitly: `docker compose -f compose.yaml -f compose.dev.yaml up -d --build`.
+services:
+  backend:
+    image: bytebites-backend:m3
+    platform: linux/amd64
+    pull_policy: never
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    volumes:
+      - bytebites-data:/app/backend/app/data
+  frontend:
+    image: bytebites-frontend:m3
+    platform: linux/amd64
+    pull_policy: never
+    ports:
+      - "${FRONTEND_PORT:-1234}:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  bytebites-data:

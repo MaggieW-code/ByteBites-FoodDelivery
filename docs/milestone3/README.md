@@ -1,0 +1,91 @@
+# milestone3
+
+## Purpose
+
+The Milestone 3 Dockerized release: everything the Teaching Team needs to deploy, access, and
+demonstrate ByteBites from the two prebuilt images, without the source code or a build.
+
+## Deploy
+
+Requirements: Docker with the Compose plugin (`docker compose version`), and ports 1234 and
+8000 free.
+
+1. Get the files, either way works:
+   - **Release download:** from the `m3-release` GitHub Release, download `backend-m3.tar`,
+     `frontend-m3.tar`, and `compose.yaml` into one empty folder.
+   - **Repository clone:** download the two `.tar` files from the same Release into
+     `docs/milestone3/` of the clone.
+2. From that folder:
+
+```bash
+docker load -i backend-m3.tar
+docker load -i frontend-m3.tar
+docker compose up -d     # the frontend starts once the backend passes its health check
+docker compose ps        # both Up, backend (healthy)
+```
+
+3. Stop: `docker compose down`. Orders, sign-ups and sessions are kept for the next `up`.
+   To start over from the seed data: `docker compose down -v`.
+
+`compose.yaml` runs the loaded images only; it never pulls or builds, in either folder. If it
+says `No such image`, a `docker load` step was skipped. If a port is taken:
+`FRONTEND_PORT=1235 BACKEND_PORT=8001 docker compose up -d`. No other
+environment variables or configuration are required. The images are `linux/amd64`; on Apple
+Silicon, Docker Desktop runs them under emulation.
+
+## Access
+
+| What | URL |
+|---|---|
+| App | http://localhost:1234 |
+| API | http://localhost:8000 |
+| API docs (OpenAPI) | http://localhost:8000/docs |
+
+## Demo accounts
+
+| Email | Password | Role |
+|---|---|---|
+| `customer@example.com` | `demo-password-123` | customer |
+| `owner@example.com` | `owner-password-1234` | restaurant_owner |
+
+## Demonstration scenarios
+
+To be written against the final `main` once order lifecycle, delivery, and reporting are
+merged: standard fulfilment, unavailable item at checkout, menu price change, delivery
+address change, and cancellation / invalid state transition.
+
+## Contents
+
+| File | What it is |
+|---|---|
+| `compose.yaml` | Release file: runs the loaded images only (`pull_policy: never`, no `build:`). The frontend starts once the backend's `/health` check passes |
+| `compose.dev.yaml` | Development only: adds `build:` to both services. Never loaded unless named: `docker compose -f compose.yaml -f compose.dev.yaml up -d --build` |
+| `backend.Dockerfile` | Backend image on `python:3.13-slim`: installs `requirements.txt`, copies `main.py` and `backend/`, runs uvicorn on port 8000 as the non-root `bytebites` user |
+| `backend.Dockerfile.dockerignore` | Allowlist for the backend build: only `main.py`, `requirements.txt` and `backend/`, minus tests, bytecode, lock files and runtime data (`sessions.json`, `orders.json`, `carts.json`, `deliveries.json`) |
+| `frontend.Dockerfile` | Two stages: `node:24-slim` runs `npm ci` and the Parcel build with `API_BASE_URL=/api`; `nginx-unprivileged` (non-root, port 8080) serves only `dist/` |
+| `frontend.Dockerfile.dockerignore` | Allowlist for the frontend build: `package*.json`, `index.html`, `tsconfig.json`, `src/` (minus tests) and the nginx config |
+| `frontend.nginx.conf` | Serves the app, sends unknown paths to `index.html` for React Router, and proxies `/api/*` to `backend:8000` so the page and API share one origin (no CORS) |
+| `accounts.json`, `menus.json`, `restaurants.json` | Copies of the seed data in `backend/app/data/`, which is what the image actually contains |
+
+## How it connects
+
+- `compose.dev.yaml` builds with the repo root (`../..`) as the context, so paths in the
+  Dockerfiles and ignore files are relative to the repo root, not this folder.
+- BuildKit picks up each `.dockerignore` because it sits next to its Dockerfile with the same
+  name.
+- The seed data stays in `backend/app/data/` because the app reads it there. The Docker CI
+  workflow (`.github/workflows/docker.yml`) fails if a copy here differs, so copy it here in
+  the same change.
+- The backend's data folder (`/app/backend/app/data`) is the named volume `bytebites-data`.
+  On the first `up`, Docker fills the empty volume from the seed data baked into the image; after
+  that, data survives `down` until `down -v` removes the volume. The repositories don't change:
+  they read and write the same paths, which now live on the volume. nginx reaches the backend by its compose service name, so it must stay
+  `backend`.
+- Development and building the release `.tar` files: `docs/DOCKER.md`.
+
+## Conventions
+
+- Name files `<service>.Dockerfile` and `<service>.Dockerfile.dockerignore`.
+- Order instructions from least to most often changed (dependencies before code) to keep the
+  layer cache useful.
+- Images run as a non-root user and start with the exec (JSON array) form of `CMD`.

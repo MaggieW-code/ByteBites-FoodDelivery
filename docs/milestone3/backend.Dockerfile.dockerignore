@@ -1,0 +1,14 @@
+*
+!main.py
+!requirements.txt
+!backend/
+
+backend/tests
+**/__pycache__
+**/*.py[cod]
+
+backend/app/data/sessions.json
+backend/app/data/orders.json
+backend/app/data/carts.json
+backend/app/data/deliveries.json
+**/*.lock
