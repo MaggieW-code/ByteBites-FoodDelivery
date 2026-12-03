@@ -6,12 +6,15 @@ from unittest.mock import Mock
 import pytest
 
 from backend.app.models.menu_model import Menu, MenuListItem
+from backend.app.models.restaurant_model import Restaurant
 from backend.app.repositories.order_repository import OrderRepository
+from backend.app.services.accounts.account_service import AccountService
 from backend.app.services.checkout_service import (
     CheckoutCart,
     CheckoutCartNotFoundError,
     CheckoutCarts,
     CheckoutConflictError,
+    CheckoutPersistenceError,
     CheckoutService,
     CheckoutSession,
     CheckoutUnavailableError,
@@ -21,6 +24,7 @@ from backend.app.services.menu_service import (
     MenuRestaurantNotFoundError,
     MenuService,
 )
+from backend.app.services.restaurant_service import RestaurantService
 
 
 @pytest.fixture
@@ -44,7 +48,11 @@ def checkout(tmp_path):
         ],
     )
     orders = OrderRepository(tmp_path / "orders.json")
-    return CheckoutService(carts, menus, orders), session
+    restaurants = Mock(spec=RestaurantService)
+    restaurants.get_restaurant_by_id.return_value = Restaurant(
+        id="rest_001", name="Burger Shop", address="10 Main Street", cuisine="Burgers", rating=4.0, is_active=True
+    )
+    return CheckoutService(carts, menus, orders, restaurants, Mock(spec=AccountService)), session
 
 
 def place_order(service, cart_id="cart_001"):
@@ -146,7 +154,7 @@ def test_failed_order_persistence_leaves_cart_open(checkout, monkeypatch):
     save = Mock(side_effect=OSError("disk unavailable"))
     monkeypatch.setattr(service.orders, "save", save)
 
-    with pytest.raises(OSError, match="disk unavailable"):
+    with pytest.raises(CheckoutPersistenceError):
         place_order(service)
 
     assert service.orders.get_all() == []
@@ -157,7 +165,7 @@ def test_retries_reuse_order_after_cart_close_failure_or_success(checkout):
     service, session = checkout
     session.close_cart.side_effect = [OSError("cart unavailable"), None]
 
-    with pytest.raises(OSError, match="cart unavailable"):
+    with pytest.raises(CheckoutPersistenceError):
         place_order(service)
 
     (saved,) = service.orders.get_all()
@@ -172,7 +180,7 @@ def test_retries_reuse_order_after_cart_close_failure_or_success(checkout):
 def test_retry_does_not_close_a_cart_changed_since_persistence(checkout):
     service, session = checkout
     session.close_cart.side_effect = OSError("cart unavailable")
-    with pytest.raises(OSError):
+    with pytest.raises(CheckoutPersistenceError):
         place_order(service)
     (saved,) = service.orders.get_all()
     session.close_cart.reset_mock()

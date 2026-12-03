@@ -26,6 +26,20 @@ def make_order():
     )
 
 
+def test_legacy_order_loads_without_snapshots_and_keeps_transaction_fields_frozen():
+    record = make_order().model_dump(mode="json", exclude={"restaurant_snapshot", "delivery_address", "currency"})
+    order = Order.model_validate(record)
+
+    assert order.restaurant_snapshot is None
+    assert order.delivery_address is None
+    assert order.currency is None
+    assert isinstance(order.items, tuple)
+    with pytest.raises(ValidationError, match="Field is frozen"):
+        order.total = Decimal("1")
+    with pytest.raises(ValidationError, match="Instance is frozen"):
+        order.items[0].name = "Updated menu name"
+
+
 def test_valid_order_item():
     item = make_item()
 

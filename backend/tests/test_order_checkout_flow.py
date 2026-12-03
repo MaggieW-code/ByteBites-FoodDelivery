@@ -35,7 +35,16 @@ def order_flow(tmp_path, monkeypatch, write_json, account_password_hash):
             ("owner001", "Restaurant Owner", "owner@example.com", "restaurant_owner"),
         )
     ]
-    restaurants = [{"id": "rest_001", "is_active": True}]
+    restaurants = [
+        {
+            "id": "rest_001",
+            "name": "Burger Shop",
+            "address": "10 Main Street",
+            "cuisine": "Burgers",
+            "rating": 4.0,
+            "is_active": True,
+        },
+    ]
     menus = [
         {
             "restaurant_id": "rest_001",
@@ -125,6 +134,7 @@ def test_checkout_persistence_failure_leaves_cart_active(order_flow, monkeypatch
     client, carts, orders = order_flow
     headers = sign_in(client)
     cart_id = fill_cart(client, headers)
+    original_cart = carts.get_by_id(cart_id)
 
     def fail_save(_repository, _order):
         raise OSError("Order storage is unavailable")
@@ -133,8 +143,8 @@ def test_checkout_persistence_failure_leaves_cart_active(order_flow, monkeypatch
         storage_failure.setattr(OrderRepository, "save", fail_save)
         response = client.post("/checkout", headers=headers, json={"cart_id": cart_id})
 
-    assert response.status_code == 500
-    assert carts.get_by_id(cart_id).status == CartStatus.ACTIVE
+    assert response.status_code == 503
+    assert carts.get_by_id(cart_id) == original_cart
     assert orders.get_all() == []
     assert client.post("/checkout", headers=headers, json={"cart_id": cart_id}).status_code == 201
 
@@ -188,3 +198,75 @@ def test_checkout_rejects_item_that_became_unpurchasable(order_flow, tmp_path, i
     assert response.status_code == 409
     assert carts.get_by_id(cart_id) == original_cart
     assert orders.get_all() == []
+
+
+def test_order_keeps_purchase_details_after_sources_change(order_flow, tmp_path):
+    client, _, _ = order_flow
+    headers = sign_in(client)
+    cart_id = fill_cart(client, headers)
+    address_response = client.post(
+        "/customers/me/addresses", headers=headers, json={"label": "Home", "address": "100 First Street"}
+    )
+    assert address_response.status_code == 201
+    address = address_response.json()
+    checkout = client.post("/checkout", headers=headers, json={"cart_id": cart_id, "delivery_address_id": address["id"]})
+
+    assert checkout.status_code == 201
+    order = checkout.json()
+    assert order["restaurant_snapshot"] == {"name": "Burger Shop", "address": "10 Main Street"}
+    assert order["delivery_address"] == address
+    assert order["currency"] == "CAD"
+
+    assert (
+        client.patch(
+            f"/customers/me/addresses/{address['id']}", headers=headers, json={"address": "200 Second Street"}
+        ).status_code
+        == 200
+    )
+    for filename in ("menus.json", "restaurants.json"):
+        (tmp_path / filename).write_text("[]", encoding="utf-8")
+
+    assert client.get(f"/orders/{order['order_id']}", headers=headers).json() == order
+    assert client.get("/customers/alice001/orders", headers=headers).json() == [order]
+
+
+def test_checkout_cannot_snapshot_another_customers_address(order_flow):
+    client, carts, orders = order_flow
+    alice = sign_in(client)
+    bob = sign_in(client, "bob@example.com")
+    address_response = client.post(
+        "/customers/me/addresses", headers=bob, json={"label": "Home", "address": "100 First Street"}
+    )
+    assert address_response.status_code == 201
+    cart_id = fill_cart(client, alice)
+    original_cart = carts.get_by_id(cart_id)
+
+    response = client.post(
+        "/checkout", headers=alice, json={"cart_id": cart_id, "delivery_address_id": address_response.json()["id"]}
+    )
+
+    assert response.status_code == 409
+    assert carts.get_by_id(cart_id) == original_cart
+    assert orders.get_all() == []
+
+
+def test_retry_finalizes_cart_and_returns_the_order_saved_before_failure(order_flow, monkeypatch):
+    client, carts, orders = order_flow
+    headers = sign_in(client)
+    cart_id = fill_cart(client, headers)
+    original_cart = carts.get_by_id(cart_id)
+
+    def fail_update(_repository, _cart):
+        raise OSError("Cart storage is unavailable")
+
+    with monkeypatch.context() as storage_failure:
+        storage_failure.setattr(CartRepository, "update", fail_update)
+        assert client.post("/checkout", headers=headers, json={"cart_id": cart_id}).status_code == 503
+
+    (saved_order,) = orders.get_all()
+    assert carts.get_by_id(cart_id) == original_cart
+    retry = client.post("/checkout", headers=headers, json={"cart_id": cart_id})
+    assert retry.status_code == 201
+    assert retry.json() == saved_order.model_dump(mode="json")
+    assert orders.get_all() == [saved_order]
+    assert carts.get_by_id(cart_id).status == CartStatus.CHECKED_OUT
