@@ -2,12 +2,12 @@ import json
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
-from tempfile import NamedTemporaryFile
 
 from filelock import FileLock
 from pydantic import ValidationError
 
 from backend.app.models.cart_model import Cart, CartStatus
+from backend.app.repositories.json_list_store import JsonListStore
 
 
 class CartDataError(Exception):
@@ -98,21 +98,4 @@ class CartRepository:
 
     def _save(self, carts: list[Cart]) -> None:
         records = [cart.model_dump(mode="json") for cart in carts]
-
-        temporary_path = None
-
-        try:
-            with NamedTemporaryFile(
-                mode="w",
-                encoding="utf-8",
-                dir=self.data_path.parent,
-                delete=False,
-            ) as file:
-                temporary_path = Path(file.name)
-                json.dump(records, file, indent=2)
-
-            temporary_path.replace(self.data_path)
-
-        finally:
-            if temporary_path is not None:
-                temporary_path.unlink(missing_ok=True)
+        JsonListStore(self.data_path).save(records)

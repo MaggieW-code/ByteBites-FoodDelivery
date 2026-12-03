@@ -64,4 +64,6 @@ order_routes.py uses the shared CurrentCustomer dependency for order details and
 
 delivery_routes.py manages deliveries under `/deliveries` (create, get, assign driver, start, complete). Every route requires a role in `DELIVERY_STAFF_ROLES` (currently `admin`). Rule violations return 409.
 
-POST /checkout saves an order for the signed-in customer, then closes the cart. It returns 201 with the saved order, 404 for an inaccessible cart, or 409 for an invalid purchase.
+POST /checkout accepts a cart ID and an optional saved delivery address ID. The route
+passes the authenticated customer ID to CheckoutService and translates checkout
+errors into 404, 409, or 503. Successful requests return 201 with the saved order.
