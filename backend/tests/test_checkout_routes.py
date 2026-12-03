@@ -54,7 +54,9 @@ def test_checkout_uses_authenticated_customer_id(signed_in_customer, checkout_se
 
     assert response.status_code == 201
     assert response.json() == order.model_dump(mode="json")
-    checkout_service.checkout.assert_called_once_with(customer_id=signed_in_customer.customer_id, cart_id="cart_001")
+    checkout_service.checkout.assert_called_once_with(
+        customer_id=signed_in_customer.customer_id, cart_id="cart_001", delivery_address_id=None
+    )
 
 
 def test_checkout_rejects_identity_in_request_body(signed_in_customer, checkout_service):
