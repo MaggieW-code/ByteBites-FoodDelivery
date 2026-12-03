@@ -28,7 +28,7 @@ can change without coupling services to file formats or file operations.
 | Restaurants | `routes/restaurant_routes.py` | `services/restaurant_service.py` | `repositories/restaurant_repository.py` | `data/restaurants.json` |
 | Menus | `routes/menu_routes.py` | `services/menu_service.py` | `repositories/menu_repository.py` | `data/menus.json` |
 | Shopping cart | `routes/cart_routes.py`, `routes/cart_auth.py` (+ `dependencies/commerce.py`) | `services/cart_service.py` | `repositories/cart_repository.py` | `data/carts.json` |
-| Checkout | `routes/checkout_routes.py` (+ `dependencies/commerce.py`, `routes/auth_dependencies.py`) | `services/checkout_service.py` (uses cart, menu, restaurant, and account services) | `repositories/order_repository.py` | `data/orders.json` |
+| Checkout | `routes/checkout_routes.py` (+ `dependencies/commerce.py`, `routes/auth_dependencies.py`) | `services/checkout_service.py` (uses cart, menu, and account services) | `repositories/order_repository.py` | `data/orders.json` |
 | Orders | `routes/order_routes.py` (+ `dependencies/orders.py`, `routes/auth_dependencies.py`) | `services/order_service.py` | `repositories/order_repository.py` | `data/orders.json` |
 | Deliveries | `routes/delivery_routes.py` (+ `dependencies/deliveries.py`) | `services/delivery_service.py` (uses `OrderService`) | `repositories/delivery_repository.py` | `data/deliveries.json` |
 | Auth | `routes/accounts/auth_routes.py` (+ `dependencies/auth.py`) | `services/accounts/auth_service.py` | `repositories/accounts/account_repository.py`, `repositories/accounts/session_repository.py` | `data/accounts.json`, `data/sessions.json` |
@@ -48,25 +48,15 @@ restaurant exists before returning its menu.
 
 ### Checkout history and recovery
 
-Checkout accepts an optional `delivery_address_id` belonging to the signed-in customer.
-A new order records the selected address, restaurant name and address, currency, and
-item and total values at checkout. Requests without a delivery address continue to
-work. Old orders can have missing snapshot fields. Order history and reporting should
-read the order's stored transaction fields and treat missing snapshots as unknown.
-Lifecycle code should update status separately from the immutable transaction fields.
+Orders store an immutable snapshot of the restaurant, items, prices, totals, currency,
+and optional delivery address. Order history and reporting use the stored snapshot.
+Older orders can have missing snapshot fields. Order status is tracked separately.
 
-Checkout holds the cart lock while saving the order and then closing the cart. Each file
-is replaced atomically. The order repository flushes and syncs its temporary file before
-replacement. The order and cart remain separate files with no shared atomic commit or
-power-loss durability guarantee across both replacements.
-
-If order storage fails, checkout returns 503 and leaves the cart unchanged. If order
-storage succeeds but closing the cart fails, the order is already visible in order
-history. Retry checkout with the same cart and address IDs after storage recovers.
-Checkout uses a deterministic order ID for that customer and cart, returns the saved
-snapshot, and closes the cart if its restaurant and item quantities still match. If the
-cart was edited or a different address ID is supplied, checkout returns 409. Reconcile
-the existing order and pending cart before submitting a new purchase.
+Checkout holds the cart lock and saves the order before closing the cart. Each JSON
+file is replaced atomically, and the two files have no shared atomic commit. If order
+saving fails, the cart stays unchanged. If cart closure fails, retry with the same
+cart and address IDs to reuse the saved order and close the matching cart. A changed
+cart or address ID returns 409 and requires reconciliation before a new purchase.
 
 ## Frontend structure
 

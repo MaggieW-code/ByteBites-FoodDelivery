@@ -24,7 +24,6 @@ from backend.app.services.menu_service import (
     MenuRestaurantNotFoundError,
     MenuService,
 )
-from backend.app.services.restaurant_service import RestaurantService
 
 
 @pytest.fixture
@@ -34,7 +33,7 @@ def checkout(tmp_path):
     carts = Mock(spec=CheckoutCarts)
     carts.checkout_session.return_value = nullcontext(session)
     menus = Mock(spec=MenuService)
-    menus.get_menu.return_value = Menu(
+    menu = Menu(
         restaurant_id="rest_001",
         currency="CAD",
         items=[
@@ -48,11 +47,11 @@ def checkout(tmp_path):
         ],
     )
     orders = OrderRepository(tmp_path / "orders.json")
-    restaurants = Mock(spec=RestaurantService)
-    restaurants.get_restaurant_by_id.return_value = Restaurant(
+    restaurant = Restaurant(
         id="rest_001", name="Burger Shop", address="10 Main Street", cuisine="Burgers", rating=4.0, is_active=True
     )
-    return CheckoutService(carts, menus, orders, restaurants, Mock(spec=AccountService)), session
+    menus.get_checkout_menu.return_value = (menu, restaurant)
+    return CheckoutService(carts, menus, orders, Mock(spec=AccountService)), session
 
 
 def place_order(service, cart_id="cart_001"):
@@ -62,7 +61,7 @@ def place_order(service, cart_id="cart_001"):
 def test_checkout_prices_current_menu_and_persists_before_closing(checkout):
     service, session = checkout
     session.cart = replace(session.cart, items=(("item_001", 2), ("item_002", 1)))
-    service.menus.get_menu.return_value.items.append(
+    service.menus.get_checkout_menu.return_value[0].items.append(
         MenuListItem(id="item_002", name="Free sample", description="", price="0", is_available=True)
     )
     session.close_cart.side_effect = lambda: assert_order_persisted(service.orders)
@@ -76,7 +75,7 @@ def test_checkout_prices_current_menu_and_persists_before_closing(checkout):
     assert order.items[0].quantity == 2
     assert order.items[0].unit_price == Decimal("13.75")
     assert order.items[1].line_total == Decimal("0")
-    service.menus.get_menu.return_value.items[0].price = Decimal("20.00")
+    service.menus.get_checkout_menu.return_value[0].items[0].price = Decimal("20.00")
     assert service.orders.get_by_id(order.order_id) == order
 
 
@@ -120,7 +119,7 @@ def test_missing_or_foreign_cart_is_rejected(checkout, customer_id):
 @pytest.mark.parametrize("error", [MenuRestaurantNotFoundError("gone"), MenuRestaurantInactiveError("closed")])
 def test_missing_or_inactive_restaurant_is_rejected(checkout, error):
     service, session = checkout
-    service.menus.get_menu.side_effect = error
+    service.menus.get_checkout_menu.side_effect = error
 
     with pytest.raises(CheckoutUnavailableError, match="Restaurant is unavailable"):
         place_order(service)
@@ -132,7 +131,7 @@ def test_missing_or_inactive_restaurant_is_rejected(checkout, error):
 @pytest.mark.parametrize("problem", ["missing", "unavailable", "negative_price", "fractional_cent_price"])
 def test_invalid_menu_item_leaves_cart_open(checkout, problem):
     service, session = checkout
-    menu = service.menus.get_menu.return_value
+    menu = service.menus.get_checkout_menu.return_value[0]
     if problem == "missing":
         menu.items.clear()
     elif problem == "unavailable":
@@ -169,7 +168,7 @@ def test_retries_reuse_order_after_cart_close_failure_or_success(checkout):
         place_order(service)
 
     (saved,) = service.orders.get_all()
-    service.menus.get_menu.return_value.items[0].price = Decimal("20.00")
+    service.menus.get_checkout_menu.return_value[0].items[0].price = Decimal("20.00")
     assert place_order(service) == saved
     session.cart = None
     assert place_order(service) == saved
@@ -198,4 +197,4 @@ def test_checkout_asks_the_menu_feature_for_an_active_restaurant(checkout):
 
     place_order(service)
 
-    service.menus.get_menu.assert_called_once_with("rest_001", require_active=True)
+    service.menus.get_checkout_menu.assert_called_once_with("rest_001")
