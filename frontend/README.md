@@ -72,7 +72,7 @@ src/
   - TypeScript is not installed, so nothing type-checks the code (F29).
   - No linter, and CI never runs the frontend tests or build (F34).
   - Unused code: `routes/CustomerRouter.ts` (also hardcodes the backend URL, F15),
-    `components/RestaurantCard.tsx`, `pages/LandingView.tsx`, the `express` dependencies (F28).
+    `pages/LandingView.tsx`, the `express` dependencies (F28).
   - `api/restaurants.ts` and `api/menus.ts` write user-facing error text; pages should.
   - Not redesigned yet: Manage restaurants and the 404 page (both in `App.tsx`).
   - Some names break the conventions (`layouts/generic_layout/`, `test_*.test.ts`).
