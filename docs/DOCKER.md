@@ -8,16 +8,33 @@
 
 ## Run from the release (Teaching Team)
 
-From the release folder (the `.tar` image and `compose.yaml`):
+From the release folder (`frontend-m3.tar`, `backend-m3.tar` and `compose.yaml`):
 
 ```bash
-docker load -i bytebites-m3.tar   # load both images, no build needed
-docker compose up -d              # start them
-docker compose down               # stop and remove them
+docker load -i backend-m3.tar    # load the images, no build needed
+docker load -i frontend-m3.tar
+docker compose up -d             # start them; the frontend waits until the backend is healthy
+docker compose down              # stop and remove them
 ```
 
 The app is at `http://localhost:1234`. The API is at `http://localhost:8000` (docs at
 `/docs`).
+
+`compose.yaml` only runs the loaded images: it never pulls or builds. If `up` says an image
+is missing, a `docker load` step was skipped.
+
+## Configuration
+
+No environment variables or config files are required; every setting has a default.
+Optional overrides, set in the shell or a `.env` file next to `compose.yaml`:
+
+| Variable | Default | What it does |
+|---|---|---|
+| `FRONTEND_PORT` | `1234` | Host port for the app |
+| `BACKEND_PORT` | `8000` | Host port for the API and its `/docs` |
+
+The images are built for `linux/amd64`. On Apple Silicon, Docker Desktop runs them under
+emulation (slower start, same behaviour).
 
 ## Demo accounts
 
@@ -34,20 +51,25 @@ fresh.
 
 ## Develop (team)
 
-From the repo root:
+From the repo root. `docker compose` merges `compose.override.yaml` automatically, which
+adds the build steps to the release file:
 
 ```bash
 docker compose up -d --build     # rebuild from source and start
 docker compose logs -f backend   # follow the logs (or: frontend)
 ```
 
-Make the release `.tar` from a clean checkout (`git status` shows nothing), because the
-build copies your local data files into the image:
+Make the release `.tar` files from a clean checkout of the release commit (`git status`
+shows nothing), because the build copies your local data files into the image:
 
 ```bash
 docker compose build
-docker save -o bytebites-m3.tar bytebites-backend:m3 bytebites-frontend:m3
+docker save -o backend-m3.tar bytebites-backend:m3
+docker save -o frontend-m3.tar bytebites-frontend:m3
 ```
+
+Share them as GitHub Release assets, never in the repo (`*.tar` is git-ignored). The release
+folder holds the two `.tar` files and `compose.yaml` only, without `compose.override.yaml`.
 
 ## Notes
 

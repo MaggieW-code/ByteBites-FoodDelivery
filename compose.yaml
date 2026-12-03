@@ -1,18 +1,24 @@
-# Byte Bites Docker Compose File
+# Release file: runs the prebuilt images only, never builds. Load the .tar images first.
+# Development adds the build steps from compose.override.yaml (see docs/DOCKER.md).
 services:
   backend:
     image: bytebites-backend:m3
+    platform: linux/amd64
+    pull_policy: never
     ports:
       - "${BACKEND_PORT:-8000}:8000"
-    build:
-      context: .
-      dockerfile: docker/backend.Dockerfile
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
   frontend:
     image: bytebites-frontend:m3
+    platform: linux/amd64
+    pull_policy: never
     ports:
       - "${FRONTEND_PORT:-1234}:8080"
-    build:
-      context: .
-      dockerfile: docker/frontend.Dockerfile
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy

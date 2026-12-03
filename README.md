@@ -50,6 +50,7 @@ the layer responsibilities.
 ```text
 main.py
 compose.yaml
+compose.override.yaml
 docker/
 ├── backend.Dockerfile
 ├── backend.Dockerfile.dockerignore
