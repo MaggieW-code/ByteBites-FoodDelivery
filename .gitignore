@@ -45,3 +45,6 @@ backend/app/data/sessions.json
 # Local cart storage
 /backend/app/data/carts.json
 /backend/app/data/carts.json.lock
+
+# Docker image archives (build with docker save, share via Releases)
+*.tar
