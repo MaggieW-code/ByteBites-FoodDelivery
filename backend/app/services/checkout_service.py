@@ -1,17 +1,14 @@
-from contextlib import AbstractContextManager
 from decimal import Decimal
-from typing import Protocol
 from uuid import NAMESPACE_URL, uuid5
 
 from pydantic import TypeAdapter, ValidationError
 
-from backend.app.models.accounts.account_model import CustomerAccount
 from backend.app.models.cart_model import CheckoutCart
 from backend.app.models.menu_model import Price
 from backend.app.models.order_model import Order, OrderDeliveryAddressSnapshot, OrderItem, OrderRestaurantSnapshot
 from backend.app.repositories.order_repository import OrderDataError, OrderRepository
-from backend.app.services.accounts.account_service import AccountNotFoundError, AccountService
-from backend.app.services.cart_service import CartStorageError
+from backend.app.services.accounts.account_service import AccountNotFoundError, AccountService, DeliveryAddressNotFoundError
+from backend.app.services.cart_service import CartService, CartStorageError
 from backend.app.services.menu_service import (
     MenuReadError,
     MenuRestaurantInactiveError,
@@ -38,25 +35,10 @@ class CheckoutPersistenceError(Exception):
     """Checkout could not read or update an order or cart store."""
 
 
-class CheckoutSession(Protocol):
-    @property
-    def cart(self) -> CheckoutCart | None: ...
-
-    def close_cart(self) -> None:
-        """Close the exact cart held by this session."""
-        ...
-
-
-class CheckoutCarts(Protocol):
-    def checkout_session(self, customer_id: str, cart_id: str) -> AbstractContextManager[CheckoutSession]:
-        """Hold the selected active cart stable through order save and closure."""
-        ...
-
-
 class CheckoutService:
     def __init__(
         self,
-        carts: CheckoutCarts,
+        carts: CartService,
         menus: MenuService,
         orders: OrderRepository,
         accounts: AccountService,
@@ -85,27 +67,28 @@ class CheckoutService:
             if cart is not None and cart.customer_id != customer_id:
                 raise CheckoutCartNotFoundError("Cart not found")
 
-            existing = self.orders.get_by_id(order_id)
-            if existing is not None:
-                if existing.customer_id != customer_id:
+            order = self.orders.get_by_id(order_id)
+            if order is None:
+                if cart is None:
                     raise CheckoutCartNotFoundError("Cart not found")
-                saved_address_id = existing.delivery_address.id if existing.delivery_address else None
-                if saved_address_id != delivery_address_id:
-                    raise CheckoutConflictError("Delivery address differs from the saved order")
-                if cart is not None:
-                    purchased_items = {item.item_id: item.quantity for item in existing.items}
-                    if cart.restaurant_id != existing.restaurant_id or self._quantities(cart) != purchased_items:
-                        raise CheckoutConflictError("Cart changed after its order was saved")
-                    session.close_cart()
-                return existing
+                order = self.orders.save(self._create_order(order_id, cart, delivery_address_id))
+            else:
+                self._validate_retry(order, cart, customer_id, delivery_address_id)
 
-            if cart is None:
-                raise CheckoutCartNotFoundError("Cart not found")
+            if cart is not None:
+                session.close_cart()
+            return order
 
-            order = self._create_order(order_id, cart, delivery_address_id)
-            saved = self.orders.save(order)
-            session.close_cart()
-            return saved
+    def _validate_retry(self, order: Order, cart: CheckoutCart | None, customer_id: str, address_id: str | None) -> None:
+        if order.customer_id != customer_id:
+            raise CheckoutCartNotFoundError("Cart not found")
+        saved_address_id = order.delivery_address.id if order.delivery_address else None
+        if saved_address_id != address_id:
+            raise CheckoutConflictError("Delivery address differs from the saved order")
+        if cart is not None:
+            purchased_items = {item.item_id: item.quantity for item in order.items}
+            if cart.restaurant_id != order.restaurant_id or self._quantities(cart) != purchased_items:
+                raise CheckoutConflictError("Cart changed after its order was saved")
 
     @staticmethod
     def _quantities(cart: CheckoutCart) -> dict[str, int]:
@@ -167,11 +150,7 @@ class CheckoutService:
         if delivery_address_id is None:
             return None
         try:
-            customer = self.accounts.get_account(customer_id)
-        except AccountNotFoundError as error:
+            address = self.accounts.get_delivery_address(customer_id, delivery_address_id)
+        except (AccountNotFoundError, DeliveryAddressNotFoundError) as error:
             raise CheckoutUnavailableError("Delivery address is unavailable") from error
-        if isinstance(customer, CustomerAccount) and customer.is_active:
-            for address in customer.delivery_addresses:
-                if address.id == delivery_address_id:
-                    return OrderDeliveryAddressSnapshot(**address.model_dump())
-        raise CheckoutUnavailableError("Delivery address is unavailable")
+        return OrderDeliveryAddressSnapshot(**address.model_dump())

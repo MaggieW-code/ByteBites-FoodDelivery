@@ -9,14 +9,13 @@ from backend.app.models.menu_model import Menu, MenuListItem
 from backend.app.models.restaurant_model import Restaurant
 from backend.app.repositories.order_repository import OrderRepository
 from backend.app.services.accounts.account_service import AccountService
+from backend.app.services.cart_service import CartCheckoutSession, CartService
 from backend.app.services.checkout_service import (
     CheckoutCart,
     CheckoutCartNotFoundError,
-    CheckoutCarts,
     CheckoutConflictError,
     CheckoutPersistenceError,
     CheckoutService,
-    CheckoutSession,
     CheckoutUnavailableError,
 )
 from backend.app.services.menu_service import (
@@ -28,9 +27,9 @@ from backend.app.services.menu_service import (
 
 @pytest.fixture
 def checkout(tmp_path):
-    session = Mock(spec=CheckoutSession)
+    session = Mock(spec=CartCheckoutSession)
     session.cart = CheckoutCart("customer_001", "rest_001", (("item_001", 2),))
-    carts = Mock(spec=CheckoutCarts)
+    carts = Mock(spec=CartService)
     carts.checkout_session.return_value = nullcontext(session)
     menus = Mock(spec=MenuService)
     menu = Menu(

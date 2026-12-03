@@ -48,15 +48,17 @@ restaurant exists before returning its menu.
 
 ### Checkout history and recovery
 
-Orders store an immutable snapshot of the restaurant, items, prices, totals, currency,
-and optional delivery address. Order history and reporting use the stored snapshot.
-Older orders can have missing snapshot fields. Order status is tracked separately.
+The checkout route supplies the authenticated customer and maps service errors to
+HTTP responses. CheckoutService coordinates the cart, menu, account, and order
+operations. Order history reads immutable purchase details from the saved order.
+Older orders can have missing snapshot fields, and status is tracked separately.
 
-Checkout holds the cart lock and saves the order before closing the cart. Each JSON
-file is replaced atomically, and the two files have no shared atomic commit. If order
-saving fails, the cart stays unchanged. If cart closure fails, retry with the same
-cart and address IDs to reuse the saved order and close the matching cart. A changed
-cart or address ID returns 409 and requires reconciliation before a new purchase.
+Checkout holds the cart lock while it saves the order and closes the cart. Both
+repositories share an atomic JSON writer. The order writer syncs its temporary
+file before replacement, and the two files have no shared atomic commit. Failed
+order saves leave the cart intact. After a cart closure failure, retry with the
+same cart and address IDs to reuse the saved order. A mismatch returns 409 and
+requires reconciliation before a new purchase.
 
 ## Frontend structure
 
