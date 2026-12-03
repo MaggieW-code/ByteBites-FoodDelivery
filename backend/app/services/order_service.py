@@ -1,6 +1,7 @@
-from backend.app.models.accounts.account_model import Role
-from backend.app.models.order_model import Order, OrderStatus
+from backend.app.models.accounts.account_model import RestaurantAccount, Role
+from backend.app.models.order_model import KitchenStatus, Order, OrderStatus
 from backend.app.repositories.order_repository import OrderRepository, StaleOrderError
+from backend.app.services.accounts.account_service import AccountService
 
 
 class OrderNotFoundError(Exception):
@@ -28,8 +29,9 @@ ALLOWED_ORDER_TRANSITIONS: dict[OrderStatus, frozenset[OrderStatus]] = {
 
 
 class OrderService:
-    def __init__(self, repository: OrderRepository):
+    def __init__(self, repository: OrderRepository, accounts: AccountService):
         self.repository = repository
+        self.accounts = accounts
 
     def get_order(self, order_id: str, *, requester_id: str) -> Order:
         order = self.repository.get_by_id(order_id)
@@ -49,19 +51,51 @@ class OrderService:
             raise OrderNotFoundError
         return order
 
+    def update_kitchen_status(
+        self, order_id: str, new_status: KitchenStatus, *, requester_id: str, requester_role: Role
+    ) -> Order:
+        """Move an order to a kitchen step. Owners may only touch orders from restaurants they own."""
+        order = self.get_order_by_id(order_id)
+        self._ensure_staff_manages(order, requester_id=requester_id, requester_role=requester_role)
+        return self._transition(order, new_status)
+
     def cancel_order(self, order_id: str, *, requester_id: str, requester_role: Role) -> Order:
-        """Cancel an order. Customers may cancel only their own orders, and only while `placed`."""
+        """Cancel an order. Customers may cancel only their own orders, and only while `placed`.
+
+        The check and the conditional write use the same snapshot, so if the kitchen moves the
+        order on in between, the write sees a stale status and the cancel is rejected.
+        """
         order = self.repository.get_by_id(order_id)
         if requester_role == "customer":
             if order is None or order.customer_id != requester_id:
                 raise OrderNotFoundError
             if order.status != "placed":
                 raise InvalidOrderTransitionError("Customers can cancel an order only while it is 'placed'")
-        return self.change_status(order_id, "cancelled")
+        else:
+            if order is None:
+                raise OrderNotFoundError
+            self._ensure_staff_manages(order, requester_id=requester_id, requester_role=requester_role)
+        return self._transition(order, "cancelled")
 
     def change_status(self, order_id: str, new_status: OrderStatus) -> Order:
-        """Move an order to `new_status` if the state machine allows it."""
-        order = self.get_order_by_id(order_id)
+        """Move an order to `new_status` with no requester check. For other services (deliveries)."""
+        return self._transition(self.get_order_by_id(order_id), new_status)
+
+    def _ensure_staff_manages(self, order: Order, *, requester_id: str, requester_role: Role) -> None:
+        """Admins manage every order; an owner only orders from restaurants they own.
+
+        A foreign order raises `OrderNotFoundError`, so owners can't probe other restaurants' orders.
+        """
+        if requester_role == "admin":
+            return
+        if requester_role != "restaurant_owner":
+            raise OrderNotFoundError
+        account = self.accounts.get_account(requester_id)
+        if not isinstance(account, RestaurantAccount) or order.restaurant_id not in account.owned_restaurant_ids:
+            raise OrderNotFoundError
+
+    def _transition(self, order: Order, new_status: OrderStatus) -> Order:
+        """Write `new_status` only if the stored order still has the status of this snapshot."""
         if new_status not in ALLOWED_ORDER_TRANSITIONS[order.status]:
             raise InvalidOrderTransitionError(f"Cannot change order status from '{order.status}' to '{new_status}'")
         updated = order.model_copy(update={"status": new_status})

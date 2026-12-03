@@ -1,9 +1,11 @@
 from datetime import datetime, timezone
+from unittest.mock import Mock
 
 import pytest
 
 from backend.app.repositories.delivery_repository import DeliveryRepository
 from backend.app.repositories.order_repository import OrderRepository
+from backend.app.services.accounts.account_service import AccountService
 from backend.app.services.delivery_service import (
     DeliveryConflictError,
     DeliveryNotFoundError,
@@ -20,7 +22,7 @@ def delivery_setup(tmp_path):
     """An order store and a delivery store in tmp_path, plus a helper to add an order with a status."""
     orders = OrderRepository(tmp_path / "orders.json")
     deliveries = DeliveryRepository(tmp_path / "deliveries.json")
-    service = DeliveryService(deliveries, OrderService(orders), clock=lambda: FIXED_TIME)
+    service = DeliveryService(deliveries, OrderService(orders, Mock(spec=AccountService)), clock=lambda: FIXED_TIME)
 
     def add_order(status="ready", order_id="order_001"):
         orders.save(make_order(order_id).model_copy(update={"status": status}))
