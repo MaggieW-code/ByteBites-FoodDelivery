@@ -1,3 +1,4 @@
+import json
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
@@ -73,17 +74,24 @@ def fill_cart(client, headers):
     return response.json()["id"]
 
 
-def test_signed_in_customer_can_check_out_and_retrieve_order(order_flow):
+def test_signed_in_customer_can_check_out_and_retrieve_order_at_updated_price(order_flow, tmp_path):
     client, carts, orders = order_flow
     headers = sign_in(client)
     cart_id = fill_cart(client, headers)
+    menu_path = tmp_path / "menus.json"
+    menus = json.loads(menu_path.read_text(encoding="utf-8"))
+    menus[0]["items"][0]["price"] = "15.29"
+    menu_path.write_text(json.dumps(menus), encoding="utf-8")
 
     response = client.post("/checkout", headers=headers, json={"cart_id": cart_id})
 
     assert response.status_code == 201
     order = response.json()
     assert order["customer_id"] == "alice001"
-    assert order["total"] == "27.50"
+    assert order["items"] == [
+        {"item_id": "item_001", "name": "Burger", "quantity": 2, "unit_price": "15.29", "line_total": "30.58"},
+    ]
+    assert order["total"] == "30.58"
     assert carts.get_by_id(cart_id).status == CartStatus.CHECKED_OUT
     assert orders.get_by_id(order["order_id"]).model_dump(mode="json") == order
     assert client.get(f"/orders/{order['order_id']}", headers=headers).json() == order
@@ -161,4 +169,22 @@ def test_checkout_menu_read_error_leaves_cart_active(order_flow, tmp_path):
     assert response.status_code == 409
     assert response.json() == {"detail": "Restaurant menu is invalid"}
     assert carts.get_by_id(cart_id).status == CartStatus.ACTIVE
+    assert orders.get_all() == []
+
+
+@pytest.mark.parametrize("item_update", [{"is_available": False}, {"price": "1000000.00"}])
+def test_checkout_rejects_item_that_became_unpurchasable(order_flow, tmp_path, item_update):
+    client, carts, orders = order_flow
+    headers = sign_in(client)
+    cart_id = fill_cart(client, headers)
+    original_cart = carts.get_by_id(cart_id)
+    menu_path = tmp_path / "menus.json"
+    menus = json.loads(menu_path.read_text(encoding="utf-8"))
+    menus[0]["items"][0].update(item_update)
+    menu_path.write_text(json.dumps(menus), encoding="utf-8")
+
+    response = client.post("/checkout", headers=headers, json={"cart_id": cart_id})
+
+    assert response.status_code == 409
+    assert carts.get_by_id(cart_id) == original_cart
     assert orders.get_all() == []
