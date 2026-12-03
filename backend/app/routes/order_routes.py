@@ -17,7 +17,7 @@ from backend.app.services.order_service import (
 router = APIRouter(tags=["orders"])
 Service = Annotated[OrderService, Depends(get_order_service)]
 
-# Who runs the kitchen steps. Role D may narrow this to the restaurant that owns the order.
+# Who runs the kitchen steps. OrderService further limits owners to orders from restaurants they own.
 KITCHEN_ROLES = ("restaurant_owner", "admin")
 
 
@@ -66,18 +66,18 @@ def get_customer_orders(customer_id: str, customer: CurrentCustomer, service: Se
     responses={
         401: {"description": "Authentication required"},
         403: {"description": "Requires role: restaurant_owner or admin"},
-        404: {"description": "Order not found"},
+        404: {"description": "No order with that ID is visible to the caller (owners see only their restaurants)"},
         409: {"description": "The order cannot move to that status from its current one"},
     },
 )
 def update_order_status(
     order_id: str,
     data: OrderStatusUpdateRequest,
-    _staff: Annotated[AuthenticatedAccount, Depends(require_role(*KITCHEN_ROLES))],
+    staff: Annotated[AuthenticatedAccount, Depends(require_role(*KITCHEN_ROLES))],
     service: Service,
 ) -> Order:
     try:
-        return service.change_status(order_id, data.status)
+        return service.update_kitchen_status(order_id, data.status, requester_id=staff.id, requester_role=staff.role)
     except OrderNotFoundError as error:
         raise HTTPException(status_code=404, detail="Order not found") from error
     except InvalidOrderTransitionError as error:
@@ -89,8 +89,9 @@ def update_order_status(
     response_model=Order,
     summary="Cancel an order",
     description=(
-        "Customers can cancel their own orders while `placed`. Restaurant staff can cancel while "
-        "`placed` or `preparing`. Orders that are ready or later cannot be cancelled."
+        "Customers can cancel their own orders while `placed`. Restaurant owners can cancel orders "
+        "from restaurants they own, and admins any order, while `placed` or `preparing`. "
+        "Orders that are ready or later cannot be cancelled."
     ),
     responses={
         401: {"description": "Authentication required"},
