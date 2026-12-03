@@ -1,0 +1,162 @@
+/* Base styles for plain HTML elements. Uses tokens only; component styles override these. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-heading);
+  font-weight: var(--weight-bold);
+  line-height: 1.15;
+}
+
+h1 {
+  font-size: var(--text-h1);
+  letter-spacing: -0.5px;
+}
+
+h2 {
+  font-size: var(--text-h2);
+}
+
+h3 {
+  font-size: var(--text-h3);
+  font-weight: var(--weight-semibold);
+}
+
+p {
+  margin: 0 0 var(--space-3);
+}
+
+a {
+  color: var(--color-primary);
+  font-weight: var(--weight-semibold);
+}
+
+a:hover {
+  color: var(--color-primary-dark);
+}
+
+main {
+  max-width: var(--page-max-width);
+  margin: 0 auto;
+  padding: var(--space-12) var(--page-padding) var(--space-16);
+}
+
+label {
+  display: block;
+  margin-bottom: var(--space-1);
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
+}
+
+input,
+select,
+textarea,
+button {
+  font: inherit;
+  color: inherit;
+}
+
+input,
+select,
+textarea {
+  min-height: var(--control-height);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-field-line);
+  border-radius: var(--radius-input);
+  background: var(--color-surface);
+}
+
+input[aria-invalid="true"] {
+  border: 2px solid var(--color-error-line);
+}
+
+button {
+  min-height: var(--touch-target);
+  padding: 0 var(--space-5);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+
+button:hover {
+  background: var(--color-primary-dark);
+}
+
+button:disabled {
+  border-color: var(--color-disabled-bg);
+  background: var(--color-disabled-bg);
+  color: var(--color-muted);
+  cursor: not-allowed;
+}
+
+/* Default spacing for forms, sections and buttons that have no class of their own.
+   Components that set a class control their own spacing, so these never stack with it. */
+form:not([class]) {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+form:not([class]) > label {
+  margin-bottom: calc(-1 * var(--space-2));
+}
+
+form:not([class]) > button,
+section:not([class]) > button {
+  margin-top: var(--space-2);
+}
+
+li > button:not([class]) {
+  margin-left: var(--space-2);
+}
+
+button:not([class]) + button:not([class]) {
+  margin-left: var(--space-2);
+}
+
+form:not([class]) > button + button:not([class]) {
+  margin-left: 0;
+}
+
+section:not([class]) + section:not([class]) {
+  margin-top: var(--space-8);
+}
+
+section:not([class]) > ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
+  padding-left: var(--space-5);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+[role="alert"] {
+  color: var(--color-error);
+  font-weight: var(--weight-medium);
+}
