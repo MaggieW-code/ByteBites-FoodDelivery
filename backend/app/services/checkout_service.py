@@ -3,18 +3,23 @@ from decimal import Decimal
 from typing import Protocol
 from uuid import NAMESPACE_URL, uuid5
 
+from filelock import Timeout
 from pydantic import TypeAdapter, ValidationError
 
+from backend.app.models.accounts.account_model import CustomerAccount
 from backend.app.models.cart_model import CheckoutCart
 from backend.app.models.menu_model import Price
-from backend.app.models.order_model import Order, OrderItem
-from backend.app.repositories.order_repository import OrderRepository
+from backend.app.models.order_model import Order, OrderDeliveryAddressSnapshot, OrderItem, OrderRestaurantSnapshot
+from backend.app.repositories.order_repository import OrderDataError, OrderRepository
+from backend.app.services.accounts.account_service import AccountNotFoundError, AccountService
+from backend.app.services.cart_service import CartStorageError
 from backend.app.services.menu_service import (
     MenuReadError,
     MenuRestaurantInactiveError,
     MenuRestaurantNotFoundError,
     MenuService,
 )
+from backend.app.services.restaurant_service import RestaurantNotFoundError, RestaurantService
 
 menu_price_adapter = TypeAdapter(Price)
 
@@ -29,6 +34,10 @@ class CheckoutCartNotFoundError(CheckoutUnavailableError):
 
 class CheckoutConflictError(Exception):
     """The cart is invalid or has changed since its order was saved."""
+
+
+class CheckoutPersistenceError(Exception):
+    """Checkout could not read or update an order or cart store."""
 
 
 class CheckoutSession(Protocol):
@@ -52,13 +61,23 @@ class CheckoutService:
         carts: CheckoutCarts,
         menus: MenuService,
         orders: OrderRepository,
+        restaurants: RestaurantService,
+        accounts: AccountService,
     ):
         self.carts = carts
         self.menus = menus
         self.orders = orders
+        self.restaurants = restaurants
+        self.accounts = accounts
 
-    def checkout(self, *, customer_id: str, cart_id: str) -> Order:
+    def checkout(self, *, customer_id: str, cart_id: str, delivery_address_id: str | None = None) -> Order:
         """Check out a cart for the verified customer supplied by the caller."""
+        try:
+            return self._checkout(customer_id, cart_id, delivery_address_id)
+        except (OSError, Timeout, CartStorageError, OrderDataError) as error:
+            raise CheckoutPersistenceError("Checkout storage is unavailable. Retry with the same cart and address.") from error
+
+    def _checkout(self, customer_id: str, cart_id: str, delivery_address_id: str | None) -> Order:
         if not customer_id.strip() or not cart_id.strip():
             raise CheckoutConflictError("Customer and cart IDs are required")
 
@@ -74,6 +93,9 @@ class CheckoutService:
             if existing is not None:
                 if existing.customer_id != customer_id:
                     raise CheckoutCartNotFoundError("Cart not found")
+                saved_address_id = existing.delivery_address.id if existing.delivery_address else None
+                if saved_address_id != delivery_address_id:
+                    raise CheckoutConflictError("Delivery address differs from the saved order")
                 if cart is not None:
                     purchased_items = {item.item_id: item.quantity for item in existing.items}
                     if cart.restaurant_id != existing.restaurant_id or self._quantities(cart) != purchased_items:
@@ -84,7 +106,7 @@ class CheckoutService:
             if cart is None:
                 raise CheckoutCartNotFoundError("Cart not found")
 
-            order = self._create_order(order_id, cart)
+            order = self._create_order(order_id, cart, delivery_address_id)
             saved = self.orders.save(order)
             session.close_cart()
             return saved
@@ -100,7 +122,7 @@ class CheckoutService:
             raise CheckoutConflictError("Cart must contain distinct items with positive quantities")
         return quantities
 
-    def _create_order(self, order_id: str, cart: CheckoutCart) -> Order:
+    def _create_order(self, order_id: str, cart: CheckoutCart, delivery_address_id: str | None) -> Order:
         quantities = self._quantities(cart)
         restaurant_id = cart.restaurant_id
         if restaurant_id is None:
@@ -135,10 +157,34 @@ class CheckoutService:
             except ValidationError as error:
                 raise CheckoutUnavailableError(f"Menu item '{item_id}' has invalid purchase details") from error
             items.append(order_item)
+        try:
+            restaurant = self.restaurants.get_restaurant_by_id(restaurant_id)
+            restaurant_snapshot = OrderRestaurantSnapshot(name=restaurant.name, address=restaurant.address)
+        except (RestaurantNotFoundError, ValidationError) as error:
+            raise CheckoutUnavailableError("Restaurant is unavailable") from error
+        if not restaurant.is_active:
+            raise CheckoutUnavailableError("Restaurant is unavailable")
+
         return Order(
             order_id=order_id,
             customer_id=cart.customer_id,
             restaurant_id=restaurant_id,
+            restaurant_snapshot=restaurant_snapshot,
+            delivery_address=self._delivery_address(cart.customer_id, delivery_address_id),
+            currency=menu.currency,
             items=items,
             total=sum((item.line_total for item in items), Decimal("0")),
         )
+
+    def _delivery_address(self, customer_id: str, delivery_address_id: str | None) -> OrderDeliveryAddressSnapshot | None:
+        if delivery_address_id is None:
+            return None
+        try:
+            customer = self.accounts.get_account(customer_id)
+        except AccountNotFoundError as error:
+            raise CheckoutUnavailableError("Delivery address is unavailable") from error
+        if isinstance(customer, CustomerAccount) and customer.is_active:
+            for address in customer.delivery_addresses:
+                if address.id == delivery_address_id:
+                    return OrderDeliveryAddressSnapshot(**address.model_dump())
+        raise CheckoutUnavailableError("Delivery address is unavailable")

@@ -229,8 +229,9 @@ def test_mutated_order_is_rejected_without_changing_storage(tmp_path):
     repo = OrderRepository(path)
     original = repo.save(make_order())
     before = path.read_bytes()
-    invalid = make_order("order_002")
-    invalid.items[0].quantity += 1
+    candidate = make_order("order_002")
+    item = candidate.items[0]
+    invalid = candidate.model_copy(update={"items": (item.model_copy(update={"quantity": item.quantity + 1}),)})
 
     with pytest.raises(OrderDataError, match="Cannot save an invalid order"):
         repo.save(invalid)

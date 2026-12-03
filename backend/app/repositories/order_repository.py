@@ -128,6 +128,8 @@ class OrderRepository:
             ) as file:
                 temporary_path = Path(file.name)
                 json.dump(records, file, indent=2)
+                file.flush()
+                os.fsync(file.fileno())
 
             os.replace(temporary_path, path)
 
