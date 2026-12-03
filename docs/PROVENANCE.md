@@ -635,7 +635,7 @@ Labels: `AI-GENERATED`, `AI-ASSISTED`, `AI-REVISED`, `NO-AI`
 
 ### Entry 39
 
-- Student(s):
+- Student(s): Maison Gulyas
 - Artifact: frontend/src/styles/ (new: tokens.css, global.css, README.md), frontend/index.html,
   frontend/src/index.tsx, frontend/src/App.tsx, frontend/src/components/Button.tsx (new),
   frontend/src/components/Field.tsx (new), frontend/src/components/Card.tsx (new),
@@ -652,9 +652,9 @@ Labels: `AI-GENERATED`, `AI-ASSISTED`, `AI-REVISED`, `NO-AI`
   RestaurantMenuView.tsx and their tests in frontend/src/pages/tests/ (deleted, replaced by the
   page folders), frontend/README.md, frontend/src/*/README.md, docs/PROVENANCE.md; design
   mockups in a Claude design canvas (not in the repo)
-- Label: <!-- AI-GENERATED | AI-ASSISTED | AI-REVISED | NO-AI -->
+- Label: AI-GENERATED
 - AI tool: Claude (Claude Code)
-- Purpose:
-- Influence:
-- Validation:
+- Purpose: Frontend refactor and UI overhaul
+- Influence: Refactored on my prompts to get our UI to look a bit better.
+- Validation: Tested and ran
 - PR:
