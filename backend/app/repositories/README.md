@@ -41,3 +41,7 @@ record also counts as malformed.
   `get_all`'s error handling.
 
 The cart checkout session holds the cart file lock through order persistence. Normal cart mutations acquire the same lock.
+
+Cart and order repositories use `JsonListStore.save` to replace their JSON files
+atomically. The order repository syncs its temporary file before replacement.
+Each repository owns its validation and locking.
