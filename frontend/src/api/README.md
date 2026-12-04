@@ -39,3 +39,5 @@ pages and components call a typed function instead of `fetch`.
   the words, which is also what localization needs.
 
 reports.ts reads authenticated order metrics using the shared API client.
+
+`staffFulfillment.ts` uses the shared authenticated client for `GET /orders` and `GET /deliveries`.

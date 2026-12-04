@@ -34,3 +34,5 @@ one component or page can share, kept out of the JSX.
   `useRestaurant`, `useMenu`) built on TanStack Query's `useQuery` / `useMutation`, so pages
   only render. After a feature-first move, feature-specific hooks move into their feature folder; this
   folder keeps only generic ones like `useDebounce`.
+
+`useStaffFulfillment.ts` loads the owner's orders and deliveries, aborting stale requests.

@@ -1,7 +1,7 @@
 from backend.app.models.accounts.account_model import RestaurantAccount, Role
 from backend.app.models.order_model import KitchenStatus, Order, OrderStatus
 from backend.app.repositories.order_repository import OrderRepository, StaleOrderError
-from backend.app.services.accounts.account_service import AccountService
+from backend.app.services.accounts.account_service import AccountNotFoundError, AccountService
 
 
 class OrderNotFoundError(Exception):
@@ -54,6 +54,22 @@ class OrderService:
         if order is None:
             raise OrderNotFoundError
         return order
+
+    def list_staff_orders(self, *, requester_id: str, requester_role: Role, status: OrderStatus | None = None) -> list[Order]:
+        owned_ids = None
+        if requester_role == "restaurant_owner":
+            try:
+                owner = self.accounts.get_restaurant_owner(requester_id)
+            except AccountNotFoundError as error:
+                raise OrderAccessDeniedError("An active restaurant owner is required") from error
+            owned_ids = set(owner.owned_restaurant_ids)
+        elif requester_role != "admin":
+            raise OrderAccessDeniedError("Staff order access is required")
+        return [
+            order
+            for order in self.get_order_snapshots()
+            if (owned_ids is None or order.restaurant_id in owned_ids) and (status is None or order.status == status)
+        ]
 
     def get_order_for_staff(self, order_id: str, *, requester_id: str, requester_role: Role) -> Order:
         order = self.get_order_by_id(order_id)

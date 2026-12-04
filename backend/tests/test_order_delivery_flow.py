@@ -73,9 +73,9 @@ def sign_in(client, email):
     return {"Authorization": f"Bearer {response.json()['access_token']}"}
 
 
-def place_order(client, customer, menu_item_id="item_001"):
+def place_order(client, customer, menu_item_id="item_001", restaurant_id="rest_001"):
     added = client.post(
-        "/cart/items?restaurant_id=rest_001", headers=customer, json={"menu_item_id": menu_item_id, "quantity": 2}
+        f"/cart/items?restaurant_id={restaurant_id}", headers=customer, json={"menu_item_id": menu_item_id, "quantity": 2}
     )
     assert added.status_code == 200
     checkout = client.post("/checkout", headers=customer, json={"cart_id": added.json()["id"]})
@@ -246,12 +246,15 @@ ROLE_OPERATIONS = {
         ("patch", "/orders/{order_id}/status"),
         ("post", "/orders/{order_id}/cancel"),
         ("post", "/deliveries"),
+        ("get", "/deliveries"),
+        ("get", "/orders"),
         ("get", "/deliveries/{delivery_id}"),
         ("patch", "/deliveries/{delivery_id}/driver"),
         ("post", "/deliveries/{delivery_id}/start"),
         ("post", "/deliveries/{delivery_id}/complete"),
     },
     "admin": {
+        ("get", "/orders"),
         ("get", "/reports"),
         ("patch", "/orders/{order_id}/status"),
         ("post", "/orders/{order_id}/cancel"),
@@ -366,3 +369,39 @@ def test_failed_restaurant_creation_removes_new_ownership(api, monkeypatch):
         with pytest.raises(OSError, match="restaurant storage unavailable"):
             api.post("/restaurants", headers=owner, json={"name": "Cafe", "cuisine": "Canadian", "address": "25 Main St"})
     assert api.get("/auth/me", headers=owner).json()["owned_restaurant_ids"] == initial
+
+
+def test_staff_lists_are_restaurant_scoped_and_filter_status(api):
+    owner = sign_in(api, "owner@example.com")
+    other = sign_in(api, "other-owner@example.com")
+    customer = sign_in(api, "carol@example.com")
+    admin = sign_in(api, "admin@example.com")
+    other_menu = api.post(
+        "/restaurants/rest_002/menu",
+        headers=other,
+        json={
+            "name": "Soup",
+            "category": "Mains",
+            "price": "8.00",
+            "is_available": True,
+        },
+    )
+    assert other_menu.status_code == 201
+    own_order = place_order(api, customer)
+    other_order = place_order(api, customer, other_menu.json()["id"], "rest_002")
+    move_to_ready(api, owner, own_order)
+
+    first = api.get("/orders?status=ready", headers=owner)
+    assert first.status_code == 200
+    assert [order["order_id"] for order in first.json()] == [own_order]
+    assert api.get("/orders?status=ready", headers=other).json() == []
+    assert {order["order_id"] for order in api.get("/orders", headers=admin).json()} == {own_order, other_order}
+    assert api.get("/orders?status=unknown", headers=owner).status_code == 422
+
+    move_to_ready(api, other, other_order)
+    first_delivery = api.post("/deliveries", headers=owner, json={"order_id": own_order})
+    second_delivery = api.post("/deliveries", headers=other, json={"order_id": other_order})
+    assert first_delivery.status_code == second_delivery.status_code == 201
+    assert api.get("/deliveries", headers=owner).json() == [first_delivery.json()]
+    assert api.get("/deliveries", headers=other).json() == [second_delivery.json()]
+    assert api.get("/deliveries", headers=admin).status_code == 403

@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from backend.app.dependencies.auth import require_role
 from backend.app.dependencies.orders import get_order_service
 from backend.app.models.accounts.auth_model import AuthenticatedAccount
-from backend.app.models.order_model import Order, OrderStatusUpdateRequest
+from backend.app.models.order_model import Order, OrderStatus, OrderStatusUpdateRequest
 from backend.app.routes.auth_dependencies import CurrentCustomer
 from backend.app.services.order_service import (
     InvalidOrderTransitionError,
@@ -19,6 +19,26 @@ Service = Annotated[OrderService, Depends(get_order_service)]
 
 # Who runs the kitchen steps. OrderService further limits owners to orders from restaurants they own.
 KITCHEN_ROLES = ("restaurant_owner", "admin")
+
+
+@router.get(
+    "/orders",
+    response_model=list[Order],
+    description="List staff orders, optionally filtered by status. Owners see orders for their own restaurants.",
+    responses={
+        401: {"description": "Authentication required"},
+        403: {"description": "Requires a restaurant owner or administrator account"},
+    },
+)
+def list_staff_orders(
+    staff: Annotated[AuthenticatedAccount, Depends(require_role(*KITCHEN_ROLES))],
+    service: Service,
+    status: OrderStatus | None = None,
+) -> list[Order]:
+    try:
+        return service.list_staff_orders(requester_id=staff.id, requester_role=staff.role, status=status)
+    except OrderAccessDeniedError as error:
+        raise HTTPException(status_code=403, detail=str(error)) from error
 
 
 @router.get(

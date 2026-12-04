@@ -42,3 +42,6 @@ The 404 page is inline JSX in `App.tsx`.
   `features/<feature>/pages/`.
 
 `ReportsPage/` displays the administrator's order summary, restaurant revenue, statuses and item rankings. `RestaurantManagementPage/` uses shared cards and fields for the signed-in owner's restaurant forms.
+
+`StaffFulfillmentPanel.tsx` appears on the restaurant management page and shows orders
+by status and the owner's deliveries.
