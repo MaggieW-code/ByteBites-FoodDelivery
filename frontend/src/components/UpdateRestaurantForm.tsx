@@ -67,7 +67,7 @@ export function UpdateRestaurantForm({ ownedRestaurantIds }: { ownedRestaurantId
         <Field id="update-name" label="New restaurant name" value={name} onChange={(event) => setName(event.target.value)} />
         <Field id="update-cuisine" label="New cuisine" value={cuisine} onChange={(event) => setCuisine(event.target.value)} />
         <Field id="update-address" label="New address" value={address} onChange={(event) => setAddress(event.target.value)} />
-        <Button type="submit" disabled={isSaving || !hasRestaurants}>{isSaving ? "Saving?" : "Save changes"}</Button>
+        <Button type="submit" disabled={isSaving || !hasRestaurants}>{isSaving ? "Saving..." : "Save changes"}</Button>
       </form>
       {error && <p role="alert" className={styles.alert}>{error}</p>}
       {updatedRestaurant && <RestaurantSaveSummary restaurant={updatedRestaurant} message="Changes saved." />}

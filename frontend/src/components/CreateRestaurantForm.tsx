@@ -51,7 +51,7 @@ export function CreateRestaurantForm({ onCreated }: { onCreated: (restaurant: Re
         <Field id="create-name" label="Restaurant name" value={name} onChange={(event) => setName(event.target.value)} required />
         <Field id="create-cuisine" label="Cuisine" value={cuisine} onChange={(event) => setCuisine(event.target.value)} required />
         <Field id="create-address" label="Address" value={address} onChange={(event) => setAddress(event.target.value)} required />
-        <Button type="submit" disabled={isSaving}>{isSaving ? "Creating?" : "Create restaurant"}</Button>
+        <Button type="submit" disabled={isSaving}>{isSaving ? "Creating..." : "Create restaurant"}</Button>
       </form>
       {error && <p role="alert" className={styles.alert}>{error}</p>}
       {createdRestaurant && (
