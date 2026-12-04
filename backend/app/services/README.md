@@ -42,4 +42,6 @@ CheckoutService reads current menu prices, handles menu read errors, and saves t
 
 OrderService holds the order state machine in `ALLOWED_ORDER_TRANSITIONS`; any move not in that table raises `InvalidOrderTransitionError`. `update_kitchen_status` and `cancel_order` check who is asking: admins manage every order, a restaurant owner only orders whose `restaurant_id` is in their `owned_restaurant_ids` (read through `AccountService`), and a customer only their own order while `placed`. A foreign order raises `OrderNotFoundError`. Each check and its write use the same order snapshot, and the write is conditional on that snapshot's status, so a concurrent change makes the request fail instead of slipping through. `change_status` has no requester check and is for other services (DeliveryService).
 
+`report_service.py` calculates revenue, item rankings, and status counts using one set of order snapshots from `OrderService.get_order_snapshots`.
+
 DeliveryService enforces the delivery rules: a delivery only for `ready` orders, at most one per order, a driver before `out_for_delivery`, and completion marks the order `delivered`. It changes order status only through `OrderService`, and derives the delivery's status from the order, so the two can't disagree.

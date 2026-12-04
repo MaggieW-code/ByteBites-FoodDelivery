@@ -8,6 +8,8 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from backend.app.dependencies.auth import get_current_account
+from backend.app.models.accounts.auth_model import AuthenticatedAccount
 from backend.app.repositories.menu_repository import MenuRepository
 from backend.app.repositories.restaurant_repository import RestaurantRepository
 from backend.app.routes import menu_routes, restaurant_routes
@@ -84,10 +86,31 @@ def client(
     monkeypatch: pytest.MonkeyPatch,
     restaurant_service: RestaurantService,
     menu_service: MenuService,
+    restaurants_file: Path,
+    menus_file: Path,
 ) -> TestClient:
+    monkeypatch.setenv("RESTAURANT_TRIAL_PATH", str(restaurants_file))
+    monkeypatch.setenv("MENUS_PATH", str(menus_file))
     # Point both routers at this test's services; monkeypatch undoes it after the test
     monkeypatch.setattr(restaurant_routes, "restaurant_service", restaurant_service)
     monkeypatch.setattr(menu_routes, "menu_service", menu_service)
     # Cookies would otherwise carry over between tests on the shared client
     session_client.cookies.clear()
     return session_client
+
+
+@pytest.fixture
+def allow_restaurant_manager(monkeypatch: pytest.MonkeyPatch, write_json, tmp_path, restaurant_records) -> None:
+    # The restaurant/menu behavior tests assume a signed-in manager. API workflow tests use real sign-in.
+    account = AuthenticatedAccount(id="owner001", role="restaurant_owner", is_active=True)
+    stored = {
+        **account.model_dump(),
+        "full_name": "Restaurant Owner",
+        "email": "owner@example.com",
+        "phone": "250-555-0100",
+        "password_hash": "unused-for-fixture",
+        "owned_restaurant_ids": [record["id"] for record in restaurant_records],
+    }
+    monkeypatch.setenv("ACCOUNTS_PATH", str(write_json("accounts.json", [stored])))
+    monkeypatch.setenv("SESSIONS_PATH", str(tmp_path / "sessions.json"))
+    monkeypatch.setitem(app.dependency_overrides, get_current_account, lambda: account)

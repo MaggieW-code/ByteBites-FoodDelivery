@@ -94,4 +94,4 @@ def test_seeded_accounts_file_still_loads() -> None:
     """Guards the demo data: a model rule that the seed file breaks fails here, not when the app starts."""
     accounts = AccountRepository(DATA_DIRECTORY / "accounts.json").load_all()
 
-    assert {account.role for account in accounts} == {"customer", "restaurant_owner"}
+    assert {account.role for account in accounts} == {"customer", "restaurant_owner", "admin"}

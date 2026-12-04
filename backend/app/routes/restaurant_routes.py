@@ -1,9 +1,15 @@
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi import Path as PathParameter
 
 from backend.app.config import get_restaurant_data_path
+from backend.app.dependencies.auth import (
+    CurrentRestaurantOwner,
+    RestaurantOwnerProfile,
+    get_account_service,
+    restaurant_manager_responses,
+)
 from backend.app.models.restaurant_model import (
     CreateRestaurantRequest,
     Restaurant,
@@ -11,6 +17,7 @@ from backend.app.models.restaurant_model import (
     UpdateRestaurantRequest,
 )
 from backend.app.repositories.restaurant_repository import RestaurantRepository
+from backend.app.services.accounts.account_service import AccountNotFoundError, AccountService
 from backend.app.services.restaurant_service import RestaurantNotFoundError, RestaurantService
 
 router = APIRouter()
@@ -65,26 +72,43 @@ def restaurant_details(
     "/restaurants",
     response_model=Restaurant,
     status_code=status.HTTP_201_CREATED,
+    description="Create a restaurant and assign it to the signed-in restaurant owner.",
+    responses=restaurant_manager_responses,
 )
 def create_restaurant(
     request: CreateRestaurantRequest,
+    owner: CurrentRestaurantOwner,
+    accounts: Annotated[AccountService, Depends(get_account_service)],
 ) -> Restaurant:
-    return restaurant_service.create_restaurant(request)
+    try:
+        return restaurant_service.create_owned_restaurant(request, owner.id, accounts)
+    except AccountNotFoundError as error:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "An active restaurant owner account is required") from error
 
 
 @router.patch(
     "/restaurants/{restaurant_id}",
     response_model=Restaurant,
+    description="Update a restaurant owned by the signed-in restaurant owner.",
+    responses={
+        **restaurant_manager_responses,
+        400: {"description": "Invalid update"},
+        404: {"description": "Restaurant not visible"},
+    },
 )
 def update_restaurant(
     restaurant_id: str,
     request: UpdateRestaurantRequest,
+    owner: RestaurantOwnerProfile,
 ) -> Restaurant:
     try:
         updated = restaurant_service.update_restaurant(
             restaurant_id,
             request,
+            owner=owner,
         )
+    except RestaurantNotFoundError as error:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Restaurant not found") from error
     except ValueError as error:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

@@ -123,4 +123,7 @@ StoredAccount: TypeAlias = Annotated[
     Field(discriminator="role"),
 ]
 
-Account: TypeAlias = Annotated[CustomerAccount | RestaurantAccount | AdminAccount, Field(discriminator="role")]
+Account: TypeAlias = Annotated[
+    CustomerAccount | RestaurantAccount | AdminAccount,
+    Field(discriminator="role"),
+]

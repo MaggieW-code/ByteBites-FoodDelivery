@@ -33,6 +33,10 @@ class OrderService:
         self.repository = repository
         self.accounts = accounts
 
+    def get_order_snapshots(self) -> list[Order]:
+        """Read the persisted orders for reporting."""
+        return self.repository.get_all()
+
     def get_order(self, order_id: str, *, requester_id: str) -> Order:
         order = self.repository.get_by_id(order_id)
         if order is None or order.customer_id != requester_id:
@@ -49,6 +53,11 @@ class OrderService:
         order = self.repository.get_by_id(order_id)
         if order is None:
             raise OrderNotFoundError
+        return order
+
+    def get_order_for_staff(self, order_id: str, *, requester_id: str, requester_role: Role) -> Order:
+        order = self.get_order_by_id(order_id)
+        self._ensure_staff_manages(order, requester_id=requester_id, requester_role=requester_role)
         return order
 
     def update_kitchen_status(
