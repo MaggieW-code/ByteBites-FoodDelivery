@@ -46,16 +46,27 @@ export function StaffFulfillmentPanel() {
         {state.status === "error" && <p role="alert" className={styles.alert}>Unable to load orders and deliveries.</p>}
         {state.status === "loaded" && (state.orders.length ? (
           <div className={styles.tableScroll} role="region" aria-label="Orders table" tabIndex={0}>
-            <table className={styles.table}>
-              <thead>
-                <tr><th scope="col">Order</th><th scope="col">Restaurant</th><th scope="col">Status</th></tr>
+            <table role="table" className={`${styles.table} ${styles.stackedTable}`}>
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th scope="col" role="columnheader">Order</th>
+                  <th scope="col" role="columnheader">Restaurant</th>
+                  <th scope="col" role="columnheader">Status</th>
+                </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup">
                 {state.orders.map((order) => (
-                  <tr key={order.order_id}>
-                    <th scope="row" className={styles.identifier}>{order.order_id}</th>
-                    <td className={styles.identifier}>{order.restaurant_id}</td>
-                    <td><FulfillmentStatus status={order.status} /></td>
+                  <tr key={order.order_id} role="row">
+                    <th scope="row" role="rowheader" className={styles.identifier}>
+                      <span className={styles.mobileLabel} aria-hidden="true">Order</span>{order.order_id}
+                    </th>
+                    <td role="cell" className={styles.identifier}>
+                      <span className={styles.mobileLabel} aria-hidden="true">Restaurant</span>{order.restaurant_id}
+                    </td>
+                    <td role="cell">
+                      <span className={styles.mobileLabel} aria-hidden="true">Status</span>
+                      <FulfillmentStatus status={order.status} />
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -67,17 +78,31 @@ export function StaffFulfillmentPanel() {
         <h3 id="deliveries-heading" className={styles.sectionTitle}>Delivery management</h3>
         {state.status === "loaded" && (state.deliveries.length ? (
           <div className={styles.tableScroll} role="region" aria-label="Deliveries table" tabIndex={0}>
-            <table className={styles.table}>
-              <thead>
-                <tr><th scope="col">Delivery</th><th scope="col">Order</th><th scope="col">Driver</th><th scope="col">Status</th></tr>
+            <table role="table" className={`${styles.table} ${styles.stackedTable}`}>
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th scope="col" role="columnheader">Delivery</th>
+                  <th scope="col" role="columnheader">Order</th>
+                  <th scope="col" role="columnheader">Driver</th>
+                  <th scope="col" role="columnheader">Status</th>
+                </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup">
                 {state.deliveries.map((delivery) => (
-                  <tr key={delivery.delivery_id}>
-                    <th scope="row" className={styles.identifier}>{delivery.delivery_id}</th>
-                    <td className={styles.identifier}>{delivery.order_id}</td>
-                    <td className={styles.identifier}>{delivery.driver_id ?? "Unassigned"}</td>
-                    <td><FulfillmentStatus status={delivery.status} /></td>
+                  <tr key={delivery.delivery_id} role="row">
+                    <th scope="row" role="rowheader" className={styles.identifier}>
+                      <span className={styles.mobileLabel} aria-hidden="true">Delivery</span>{delivery.delivery_id}
+                    </th>
+                    <td role="cell" className={styles.identifier}>
+                      <span className={styles.mobileLabel} aria-hidden="true">Order</span>{delivery.order_id}
+                    </td>
+                    <td role="cell" className={styles.identifier}>
+                      <span className={styles.mobileLabel} aria-hidden="true">Driver</span>{delivery.driver_id ?? "Unassigned"}
+                    </td>
+                    <td role="cell">
+                      <span className={styles.mobileLabel} aria-hidden="true">Status</span>
+                      <FulfillmentStatus status={delivery.status} />
+                    </td>
                   </tr>
                 ))}
               </tbody>
