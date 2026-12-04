@@ -9,6 +9,7 @@ from backend.app.routes.auth_dependencies import CurrentCustomer
 from backend.app.services.checkout_service import (
     CheckoutCartNotFoundError,
     CheckoutConflictError,
+    CheckoutPersistenceError,
     CheckoutService,
     CheckoutUnavailableError,
 )
@@ -27,6 +28,7 @@ router = APIRouter(tags=["checkout"])
         403: {"description": "An active customer account is required"},
         404: {"description": "The selected cart is not visible to the customer"},
         409: {"description": "The cart or its items cannot be checked out"},
+        503: {"description": "Checkout storage is unavailable"},
     },
 )
 def checkout(
@@ -35,8 +37,12 @@ def checkout(
     service: Annotated[CheckoutService, Depends(get_checkout_service)],
 ) -> Order:
     try:
-        return service.checkout(customer_id=customer.customer_id, cart_id=data.cart_id)
+        return service.checkout(
+            customer_id=customer.customer_id, cart_id=data.cart_id, delivery_address_id=data.delivery_address_id
+        )
     except CheckoutCartNotFoundError as error:
         raise HTTPException(status.HTTP_404_NOT_FOUND, str(error)) from error
     except (CheckoutConflictError, CheckoutUnavailableError) as error:
         raise HTTPException(status.HTTP_409_CONFLICT, str(error)) from error
+    except CheckoutPersistenceError as error:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(error)) from error

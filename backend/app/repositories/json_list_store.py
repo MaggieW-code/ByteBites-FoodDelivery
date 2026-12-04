@@ -41,12 +41,15 @@ class JsonListStore:
             raise DataFileMalformedError(f"Data file must contain a list: {self.data_path}")
         return records
 
-    def save(self, records: list[dict[str, Any]]) -> None:
+    def save(self, records: list[dict[str, Any]], *, sync_before_replace: bool = False) -> None:
         self.data_path.parent.mkdir(parents=True, exist_ok=True)
         file_descriptor, temporary_name = tempfile.mkstemp(dir=self.data_path.parent, suffix=".tmp")
         try:
             with os.fdopen(file_descriptor, "w", encoding="utf-8") as temporary_file:
                 json.dump(records, temporary_file, indent=2)
+                if sync_before_replace:
+                    temporary_file.flush()
+                    os.fsync(temporary_file.fileno())
             os.replace(temporary_name, self.data_path)
         except BaseException:
             Path(temporary_name).unlink(missing_ok=True)
