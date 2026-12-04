@@ -39,3 +39,5 @@ pages and components call a typed function instead of `fetch`.
 - Proposed: one `client.ts` with the base URL and a
   fetch wrapper that throws a typed `ApiError` (status + backend error `code`). The UI picks
   the words, which is also what localization needs.
+
+`staffFulfillment.ts` uses the shared authenticated client for `GET /orders` and `GET /deliveries`.

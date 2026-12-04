@@ -671,3 +671,16 @@ Labels: `AI-GENERATED`, `AI-ASSISTED`, `AI-REVISED`, `NO-AI`
 - Validation: Backend and frontend suites, production frontend build, Ruff on changed
   Python files, and the fulfillment test from customer registration through reporting.
 - PR: #174
+
+### Entry 41
+
+- Student(s): Guransh Sandhu
+- Artifact: Staff order and delivery listings, owner page, and authorization regressions.
+- Label: AI-GENERATED
+- AI tool: Codex
+- Purpose: Implement restaurant-scoped order and delivery discovery for #184.
+- Influence: The student specified the separate feature and integration workflow. Codex
+  implemented and tested the API and frontend.
+- Validation: Scope and filter tests use two signed-in owners and isolated persistence. The
+  frontend test verifies the status filter and delivery list.
+- PR: The PR linked from #184

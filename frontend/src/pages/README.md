@@ -45,3 +45,6 @@ The `RestaurantManagementPage/` page lets owners create restaurants and select t
 - Proposed: data from TanStack Query hooks,
   folder-per-page colocation, and after the feature-first move, pages live in
   `features/<feature>/pages/`.
+
+`StaffFulfillmentPanel.tsx` appears on the restaurant management page and shows orders
+by status and the owner's deliveries.

@@ -68,3 +68,7 @@ order_routes.py uses the shared CurrentCustomer dependency for order details and
 delivery_routes.py manages deliveries under `/deliveries` (create, get, assign driver, start, complete). Every route requires a restaurant owner. The linked order's restaurant controls access. Foreign resources return 404 and rule violations return 409.
 
 POST /checkout saves an order for the signed-in customer, then closes the cart. It returns 201 with the saved order, 404 for an inaccessible cart, or 409 for an invalid purchase.
+
+`GET /orders` lists orders for staff and accepts an optional `status` filter. Owners see
+only their restaurants and administrators see all orders. `GET /deliveries` is owner-only
+and scopes results by the linked order.

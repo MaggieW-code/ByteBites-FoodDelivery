@@ -33,3 +33,5 @@ of every request and response.
   (F16, F28).
 - Proposed: generate this folder from the backend's
   OpenAPI schema with `openapi-typescript`, so nobody keeps it in sync by hand.
+
+`staffFulfillment.ts` defines the order and delivery fields shown in the owner workspace.

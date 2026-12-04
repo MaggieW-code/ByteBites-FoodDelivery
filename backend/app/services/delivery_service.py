@@ -54,6 +54,17 @@ class DeliveryService:
             raise DeliveryConflictError(f"Order '{order_id}' already has a delivery") from error
         return self._response(delivery, order)
 
+    def list_deliveries(self, *, owner_id: str) -> list[DeliveryResponse]:
+        orders = {
+            order.order_id: order
+            for order in self.orders.list_staff_orders(requester_id=owner_id, requester_role="restaurant_owner")
+        }
+        return [
+            self._response(delivery, orders[delivery.order_id])
+            for delivery in self.deliveries.get_all()
+            if delivery.order_id in orders
+        ]
+
     def get_delivery(self, delivery_id: str, *, owner_id: str | None = None) -> DeliveryResponse:
         delivery = self._get(delivery_id)
         return self._response(delivery, self._order_of(delivery, owner_id))

@@ -62,3 +62,6 @@ test_order_checkout_flow.py covers signed-in checkout, order access, menu read e
 `test_report_routes.py` covers delivered revenue, deterministic item ties, historical snapshots, empty results, and read-only behavior.
 
 test_delivery_service.py and test_delivery_repository.py cover the delivery rules and storage. test_order_service.py checks every pair of statuses against the state machine.
+
+`test_staff_lists_are_restaurant_scoped_and_filter_status` tests filter validation, owner
+isolation for both lists, and the administrator's broader order access.

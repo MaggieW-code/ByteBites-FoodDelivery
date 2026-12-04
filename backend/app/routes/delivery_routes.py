@@ -10,6 +10,7 @@ from backend.app.services.delivery_service import (
     DeliveryNotFoundError,
     DeliveryService,
 )
+from backend.app.services.order_service import OrderAccessDeniedError
 
 router = APIRouter(
     prefix="/deliveries",
@@ -27,6 +28,8 @@ def run(action):
     """Translate delivery domain errors into HTTP errors."""
     try:
         return action()
+    except OrderAccessDeniedError as error:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, str(error)) from error
     except DeliveryNotFoundError as error:
         raise HTTPException(status.HTTP_404_NOT_FOUND, str(error)) from error
     except DeliveryConflictError as error:
@@ -42,6 +45,15 @@ def run(action):
 )
 def create_delivery(data: CreateDeliveryRequest, service: Service, owner: CurrentRestaurantOwner) -> DeliveryResponse:
     return run(lambda: service.create_delivery(data.order_id, owner_id=owner.id))
+
+
+@router.get(
+    "",
+    response_model=list[DeliveryResponse],
+    description="List deliveries for orders placed with the signed-in owner's restaurants.",
+)
+def list_deliveries(service: Service, owner: CurrentRestaurantOwner) -> list[DeliveryResponse]:
+    return run(lambda: service.list_deliveries(owner_id=owner.id))
 
 
 @router.get("/{delivery_id}", response_model=DeliveryResponse, summary="Get a delivery and its current status")

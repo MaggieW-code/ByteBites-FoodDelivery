@@ -295,6 +295,10 @@ body.
 Both need a customer token (`401` without one). Orders keep the prices from the
 time of purchase, even if the menu changes later.
 
+Staff can use `GET /orders?status=ready` to find orders ready for delivery. Owners see
+only their restaurants, and administrators can see orders across restaurants. Owners
+can list their deliveries with `GET /deliveries`. The owner management page shows both lists.
+
 ### Reports
 
 `GET /reports` returns three reports from a single read of saved orders. Sign in with
