@@ -33,7 +33,7 @@ export function ReportsPage() {
       <header>
         <h1 className={styles.title}>Order reports</h1>
       </header>
-      {state.status === "loading" && <p role="status" className={styles.note}>Loading order reports?</p>}
+      {state.status === "loading" && <p role="status" className={styles.note}>Loading order reports...</p>}
       {state.status === "error" && <p role="alert" className={styles.alert}>{state.message}</p>}
       {state.status === "ready" && <ReportResults reports={state.reports} />}
     </main>
@@ -60,7 +60,7 @@ function ReportResults({ reports }: { reports: OrderReports }) {
           </Card>
           <Card className={styles.card}>
             <dt className={styles.metricLabel}>Average delivered order value</dt>
-            <dd className={styles.metricValue}>{average ? formatAmount(average) : hasMultipleCurrencies ? "?" : "0.00"}</dd>
+            <dd className={styles.metricValue}>{average ? formatAmount(average) : hasMultipleCurrencies ? "\u2014" : "0.00"}</dd>
             {hasMultipleCurrencies && <dd className={styles.note}>Multiple currencies</dd>}
           </Card>
           <Card className={styles.card}>
