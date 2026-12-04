@@ -14,7 +14,7 @@ FastAPI dependencies that run before a route's own code. They answer "who is cal
 | | `get_bearer_token` | The token from `Authorization: Bearer <token>` | Missing header, wrong scheme, or empty token → 401 |
 | | `get_current_account` | `AuthenticatedAccount` for the token | `InvalidTokenError`, `SessionExpiredError` → 401; `AccountDeactivatedError` → 403 |
 | | `require_role(*roles)` | A dependency that passes only those roles and returns the account | Wrong role → 403 |
-| | `restaurant_manager_required` | Gate shared by restaurant, menu, and kitchen writes | Authentication or role errors → 401/403 |
+| | `CurrentRestaurantOwner` / `RestaurantOwnerProfile` | Gate shared by restaurant and menu writes and delivery operations | Authentication or role errors → 401/403 |
 
 Every 401 carries `WWW-Authenticate: Bearer`. `bearer_scheme` (`HTTPBearer`) also adds the
 "Authorize" button to `/docs`.

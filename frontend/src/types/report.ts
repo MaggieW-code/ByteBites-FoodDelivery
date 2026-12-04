@@ -1,8 +1,16 @@
 export type OrderStatus = "placed" | "preparing" | "ready" | "out_for_delivery" | "delivered" | "cancelled";
 
+export type CurrencyRevenue = {
+  currency: string | null;
+  amount: string;
+};
+
 export type RestaurantRevenue = {
   restaurant_id: string;
-  revenue: string;
+  restaurant_name: string;
+  total_orders: number;
+  delivered_orders: number;
+  revenue: CurrencyRevenue[];
 };
 
 export type OrderedItem = {
@@ -10,6 +18,7 @@ export type OrderedItem = {
   item_id: string;
   name: string;
   quantity: number;
+  revenue: CurrencyRevenue[];
 };
 
 export type OrderReports = {

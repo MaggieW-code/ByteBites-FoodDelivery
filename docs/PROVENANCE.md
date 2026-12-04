@@ -657,7 +657,7 @@ Labels: `AI-GENERATED`, `AI-ASSISTED`, `AI-REVISED`, `NO-AI`
   delivered through the real API.
 - PR: #167
 
-### Entry 37
+### Entry 40
 
 - Student(s): Guransh Sandhu
 - Artifact: M3 order reporting API and page, role-based access, full fulfillment test,
@@ -666,7 +666,8 @@ Labels: `AI-GENERATED`, `AI-ASSISTED`, `AI-REVISED`, `NO-AI`
 - AI tool: Codex
 - Purpose: Complete reporting, authorization enforcement, and end-to-end QA for M3.
 - Influence: The student supplied the milestone specification and assigned role. Codex
-  implemented the changes, documented the reporting rules, and ran the tests.
+  implemented the review fixes, including scoped restaurant, menu and delivery access,
+  administrator reports, and demo seed data, and ran the tests.
 - Validation: Backend and frontend suites, production frontend build, Ruff on changed
   Python files, and the fulfillment test from customer registration through reporting.
 - PR: #174

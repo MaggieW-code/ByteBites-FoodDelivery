@@ -30,7 +30,7 @@ const renderAt = (path: string) =>
         <Route path="/account" element={<SignInPage />} />
         <Route element={<RequireSignIn />}>
           <Route path="/restaurants" element={<p>Discover page</p>} />
-          <Route element={<RequireRole role="reporting" />}>
+          <Route element={<RequireRole role="admin" />}>
             <Route path="/reports" element={<p>Reports page</p>} />
           </Route>
         </Route>
@@ -62,7 +62,7 @@ describe("RequireSignIn", () => {
     expect(mockGetCurrentAccount).toHaveBeenCalledOnce();
   });
 
-  it("shows reports only to the reporting role", async () => {
+  it("shows reports only to the administrator role", async () => {
     localStorage.setItem("bytebites.access_token", "good");
     mockGetCurrentAccount.mockResolvedValueOnce(cara);
     const customerView = renderAt("/reports");
@@ -70,7 +70,7 @@ describe("RequireSignIn", () => {
     customerView.unmount();
 
     const { delivery_addresses, ...account } = cara;
-    mockGetCurrentAccount.mockResolvedValueOnce({ ...account, role: "reporting" });
+    mockGetCurrentAccount.mockResolvedValueOnce({ ...account, role: "admin" });
     renderAt("/reports");
     expect(await screen.findByText("Reports page")).toBeTruthy();
   });

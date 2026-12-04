@@ -12,7 +12,7 @@ export function Landing() {
         <Link to="/restaurants">Discover restaurants</Link>
       </section>
       {role === "restaurant_owner" && <Link to="/manage/restaurants">Manage restaurants</Link>}
-      {role === "reporting" && <Link to="/reports">Order reports</Link>}
+      {role === "admin" && <Link to="/reports">Order reports</Link>}
     </main>
   );
 }

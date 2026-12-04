@@ -23,7 +23,7 @@ is valid.
 | | `PartialUpdateRequest` | Base for PATCH bodies: at least one field, no `null`s |
 | | `DeliveryAddressId`, `DeliveryAddressFields` → `DeliveryAddress`, `CreateDeliveryAddressRequest`; `UpdateDeliveryAddressRequest` | A saved address has an 8-character `id`, unique within its customer. Create needs `label` and `address`; update sends either |
 | | `UpdateCustomerRequest` | `PATCH /customers/me` body: `full_name`, `email`, `phone`, all optional. Undeclared fields (`role`, `is_active`, `password`, `delivery_addresses`) are ignored |
-| | `AccountBase` → `CustomerAccount`, `RestaurantAccount`, `DeliveryManagerAccount`, `ReportingAccount`, `AdminAccount`; `Account` | API responses. `Account` picks the class from `role` |
+| | `AccountBase` → `CustomerAccount`, `RestaurantAccount`, `AdminAccount`; `Account` | API responses. `Account` picks the class from `role` |
 | | `StoredCredentials` → `Stored<Role>Account`; `StoredAccount` | Stored records: the public account plus `password_hash` |
 | `accounts/auth_model.py` | `AuthenticatedAccount` | The signed-in caller (`id`, `role`, `is_active`), built by authentication and read by protected routes |
 | | `Session` | A stored sign-in: `token_hash` (never the raw token), `account_id`, `created_at`, `expires_at` |

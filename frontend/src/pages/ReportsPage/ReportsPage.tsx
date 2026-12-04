@@ -1,5 +1,5 @@
-import { useOrderReports } from "../hooks/useOrderReports";
-import type { OrderStatus } from "../types/report";
+import { useOrderReports } from "../../hooks/useOrderReports";
+import type { CurrencyRevenue, OrderStatus } from "../../types/report";
 
 const statusLabels: Record<OrderStatus, string> = {
   placed: "Placed",
@@ -9,6 +9,10 @@ const statusLabels: Record<OrderStatus, string> = {
   delivered: "Delivered",
   cancelled: "Cancelled",
 };
+
+function formatRevenue(revenue: CurrencyRevenue[]): string {
+  return revenue.map(({ amount, currency }) => currency ? amount + " " + currency : amount).join(", ");
+}
 
 export function ReportsPage() {
   const state = useOrderReports();
@@ -21,12 +25,17 @@ export function ReportsPage() {
       <h2>Order reports</h2>
       <section aria-labelledby="report-revenue">
         <h3 id="report-revenue">Delivered revenue by restaurant</h3>
-        {revenue_by_restaurant.length === 0 ? <p>No delivered orders yet.</p> : (
+        {revenue_by_restaurant.length === 0 ? <p>No restaurants or orders yet.</p> : (
           <table>
-            <thead><tr><th scope="col">Restaurant ID</th><th scope="col">Revenue</th></tr></thead>
+            <thead>
+              <tr><th scope="col">Restaurant</th><th scope="col">Orders</th><th scope="col">Delivered</th><th scope="col">Revenue</th></tr>
+            </thead>
             <tbody>
-              {revenue_by_restaurant.map(({ restaurant_id, revenue }) => (
-                <tr key={restaurant_id}><td>{restaurant_id}</td><td>{revenue}</td></tr>
+              {revenue_by_restaurant.map((restaurant) => (
+                <tr key={restaurant.restaurant_id}>
+                  <td>{restaurant.restaurant_name}</td><td>{restaurant.total_orders}</td>
+                  <td>{restaurant.delivered_orders}</td><td>{formatRevenue(restaurant.revenue)}</td>
+                </tr>
               ))}
             </tbody>
           </table>
@@ -36,10 +45,10 @@ export function ReportsPage() {
         <h3 id="report-items">Most ordered items</h3>
         {most_ordered_items.length === 0 ? <p>No items ordered yet.</p> : (
           <table>
-            <thead><tr><th scope="col">Item</th><th scope="col">Restaurant ID</th><th scope="col">Quantity</th></tr></thead>
+            <thead><tr><th scope="col">Item</th><th scope="col">Restaurant ID</th><th scope="col">Quantity</th><th scope="col">Revenue</th></tr></thead>
             <tbody>
-              {most_ordered_items.map(({ restaurant_id, item_id, name, quantity }) => (
-                <tr key={`${restaurant_id}/${item_id}`}><td>{name}</td><td>{restaurant_id}</td><td>{quantity}</td></tr>
+              {most_ordered_items.map(({ restaurant_id, item_id, name, quantity, revenue }) => (
+                <tr key={`${restaurant_id}/${item_id}`}><td>{name}</td><td>{restaurant_id}</td><td>{quantity}</td><td>{formatRevenue(revenue)}</td></tr>
               ))}
             </tbody>
           </table>

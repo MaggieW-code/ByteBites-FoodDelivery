@@ -46,13 +46,21 @@ Silicon, Docker Desktop runs them under emulation.
 | Email | Password | Role |
 |---|---|---|
 | `customer@example.com` | `demo-password-123` | customer |
-| `owner@example.com` | `owner-password-1234` | restaurant_owner |
+| `owner@example.com` | `owner-password-1234` | restaurant_owner of `rest_001` |
+| `admin@example.com` | `admin-demo-password-1234` | admin |
 
 ## Demonstration scenarios
 
-To be written against the final `main` once order lifecycle, delivery, and reporting are
-merged: standard fulfilment, unavailable item at checkout, menu price change, delivery
-address change, and cancellation / invalid state transition.
+1. In `/docs`, sign in as the customer. Browse `rest_001`, add an available menu item to the cart,
+   and check out. Record the order ID and total.
+2. Switch to the restaurant owner. Move the order to preparing and ready, create its
+   delivery, assign a demo driver ID, start the delivery, and complete it.
+3. Sign in as the administrator and open **Order reports**. Check the order and item revenue.
+   Restaurants with no delivered orders show zero revenue.
+4. Check out a second cart and cancel the order while placed. Check that the report counts
+   the cancellation and leaves delivered revenue unchanged.
+5. Confirm that a customer token receives 403 on `GET /reports` and that delivery creation
+   before an order is ready receives 409.
 
 ## Contents
 

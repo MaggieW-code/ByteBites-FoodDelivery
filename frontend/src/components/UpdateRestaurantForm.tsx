@@ -6,7 +6,7 @@ import {
 } from "../api/restaurants";
 import type { Restaurant } from "../types/restaurant";
 
-export function UpdateRestaurantForm() {
+export function UpdateRestaurantForm({ ownedRestaurantIds }: { ownedRestaurantIds: string[] }) {
   const [restaurantId, setRestaurantId] = useState("");
   const [name, setName] = useState("");
   const [cuisine, setCuisine] = useState("");
@@ -24,8 +24,8 @@ export function UpdateRestaurantForm() {
     setError("");
     setUpdatedRestaurant(null);
 
-    if (!restaurantId.trim()) {
-      setError("Restaurant ID is required.");
+    if (!ownedRestaurantIds.includes(restaurantId)) {
+      setError("Choose one of your restaurants.");
       return;
     }
 
@@ -78,15 +78,11 @@ export function UpdateRestaurantForm() {
 
       <form onSubmit={handleSubmit}>
         <div>
-          <label htmlFor="update-id">Restaurant ID</label>
-          <input
-            id="update-id"
-            type="text"
-            value={restaurantId}
-            onChange={(event) => setRestaurantId(event.target.value)}
-            placeholder="e.g. rest_001"
-            required
-          />
+          <label htmlFor="update-id">Your restaurant</label>
+          <select id="update-id" value={restaurantId} onChange={(event) => setRestaurantId(event.target.value)} required>
+            <option value="">Select a restaurant</option>
+            {ownedRestaurantIds.map((id) => <option key={id} value={id}>{id}</option>)}
+          </select>
         </div>
 
         <p>Leave any field blank to keep its current value.</p>
@@ -121,7 +117,7 @@ export function UpdateRestaurantForm() {
           />
         </div>
 
-        <button type="submit" disabled={loading}>
+        <button type="submit" disabled={loading || ownedRestaurantIds.length === 0}>
           {loading ? "Updating..." : "Update Restaurant"}
         </button>
       </form>

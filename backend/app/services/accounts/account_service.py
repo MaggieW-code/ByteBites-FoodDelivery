@@ -7,6 +7,7 @@ from backend.app.models.accounts.account_model import (
     AccountCreationRequest,
     CreateDeliveryAddressRequest,
     DeliveryAddress,
+    RestaurantAccount,
     Role,
     StoredAccount,
     StoredCustomerAccount,
@@ -59,6 +60,16 @@ class AccountService:
 
     def get_account(self, account_id: str) -> Account:
         return to_public(self.get_stored_account(account_id))
+
+    def get_restaurant_owner(self, account_id: str) -> RestaurantAccount:
+        account = self.get_account(account_id)
+        if not isinstance(account, RestaurantAccount) or not account.is_active:
+            raise AccountNotFoundError(f"Active restaurant owner '{account_id}' not found")
+        return account
+
+    def set_restaurant_ownership(self, account_id: str, restaurant_id: str, *, is_owned: bool) -> None:
+        if not self.account_repository.set_restaurant_ownership(account_id, restaurant_id, is_owned=is_owned):
+            raise AccountNotFoundError(f"Restaurant owner '{account_id}' not found")
 
     def update_customer(self, account_id: str, request: UpdateCustomerRequest) -> Account:
         stored = self.get_stored_customer(account_id)

@@ -51,9 +51,15 @@ restaurant exists before returning its menu.
 
 FastAPI dependencies resolve bearer tokens and check the caller's role before the endpoint runs.
 Missing, invalid, or expired tokens return HTTP 401 with a Bearer challenge. An inactive account
-or insufficient role returns HTTP 403. Services enforce customer ownership of carts and orders.
-The frontend uses the verified account to hide and guard restaurant management and reporting
-pages. The API makes the authorization decision for every protected request.
+or insufficient role returns HTTP 403. Services enforce customer ownership of carts and orders,
+and scope restaurant, menu, and delivery mutations by the owner's persisted restaurant IDs.
+Delivery authorization follows the linked order. Foreign resources return 404.
+Administrators read reports and retain kitchen updates and eligible cancellations. The frontend
+guards restaurant management and reporting using the verified account.
+
+Restaurant creation saves the owner's assignment before the restaurant becomes visible.
+An atomic restaurant write failure removes the assignment. A process interruption between
+the two files can leave an unused assignment, but leaves no restaurant visible or editable.
 
 ## Frontend structure
 

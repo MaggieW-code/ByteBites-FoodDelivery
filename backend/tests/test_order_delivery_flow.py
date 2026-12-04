@@ -36,9 +36,8 @@ def menu_records():
 def api(client, tmp_path, monkeypatch, write_json, password_hash, restaurants_file, menus_file):
     staff = [
         ("owner001", "Restaurant Owner", "owner@example.com", "restaurant_owner"),
-        ("driver01", "Delivery Manager", "delivery@example.com", "delivery_manager"),
-        ("report01", "Reporting Analyst", "reports@example.com", "reporting"),
-        ("admin001", "Legacy Admin", "admin@example.com", "admin"),
+        ("owner002", "Other Restaurant Owner", "other-owner@example.com", "restaurant_owner"),
+        ("admin001", "Demo Admin", "admin@example.com", "admin"),
         ("carol001", "Carol Customer", "carol@example.com", "customer"),
     ]
     accounts = [
@@ -50,7 +49,11 @@ def api(client, tmp_path, monkeypatch, write_json, password_hash, restaurants_fi
             "role": role,
             "is_active": True,
             "password_hash": password_hash,
-            **({"owned_restaurant_ids": ["rest_001"]} if role == "restaurant_owner" else {}),
+            **(
+                {"owned_restaurant_ids": ["rest_001" if account_id == "owner001" else "rest_002"]}
+                if role == "restaurant_owner"
+                else {}
+            ),
         }
         for account_id, name, email, role in staff
     ]
@@ -94,8 +97,7 @@ def test_end_to_end_register_to_reporting(api):
     assert registered.status_code == 201
     customer = sign_in(api, "dana@example.com")
     owner = sign_in(api, "owner@example.com")
-    manager = sign_in(api, "delivery@example.com")
-    reporter = sign_in(api, "reports@example.com")
+    reporter = sign_in(api, "admin@example.com")
 
     assert api.get("/restaurants/rest_001", headers=customer).status_code == 200
     available_menu = api.get("/restaurants/rest_001/menu", headers=customer)
@@ -108,17 +110,17 @@ def test_end_to_end_register_to_reporting(api):
     assert api.post(f"/orders/{cancelled_order_id}/cancel", headers=customer).status_code == 200
     before_delivery = api.get("/reports", headers=reporter)
     assert before_delivery.status_code == 200
-    assert before_delivery.json()["revenue_by_restaurant"] == []
+    assert all(row["delivered_orders"] == 0 for row in before_delivery.json()["revenue_by_restaurant"])
 
     move_to_ready(api, owner, order_id)
-    delivery = api.post("/deliveries", headers=manager, json={"order_id": order_id})
+    delivery = api.post("/deliveries", headers=owner, json={"order_id": order_id})
     assert delivery.status_code == 201
     delivery_id = delivery.json()["delivery_id"]
-    assert api.patch(f"/deliveries/{delivery_id}/driver", headers=manager, json={"driver_id": "driver_7"}).status_code == 200
-    assert api.post(f"/deliveries/{delivery_id}/start", headers=manager).json()["status"] == "out_for_delivery"
+    assert api.patch(f"/deliveries/{delivery_id}/driver", headers=owner, json={"driver_id": "driver_7"}).status_code == 200
+    assert api.post(f"/deliveries/{delivery_id}/start", headers=owner).json()["status"] == "out_for_delivery"
     assert api.get(f"/orders/{order_id}", headers=customer).json()["status"] == "out_for_delivery"
 
-    completed = api.post(f"/deliveries/{delivery_id}/complete", headers=manager)
+    completed = api.post(f"/deliveries/{delivery_id}/complete", headers=owner)
 
     assert completed.status_code == 200
     assert completed.json()["status"] == "delivered"
@@ -127,32 +129,38 @@ def test_end_to_end_register_to_reporting(api):
     assert {order["status"] for order in history} == {"delivered", "cancelled"}
     reports = api.get("/reports", headers=reporter)
     assert reports.status_code == 200
-    assert reports.json() == {
-        "revenue_by_restaurant": [{"restaurant_id": "rest_001", "revenue": "25.00"}],
-        "most_ordered_items": [{"restaurant_id": "rest_001", "item_id": "item_001", "name": "Burger", "quantity": 2}],
-        "order_counts_by_status": {
-            "placed": 0,
-            "preparing": 0,
-            "ready": 0,
-            "out_for_delivery": 0,
-            "delivered": 1,
-            "cancelled": 1,
-        },
+    results = reports.json()
+    restaurant = results["revenue_by_restaurant"][0]
+    assert restaurant["restaurant_id"] == "rest_001"
+    assert restaurant["total_orders"] == 2
+    assert restaurant["delivered_orders"] == 1
+    assert [value["amount"] for value in restaurant["revenue"]] == ["25.00"]
+    assert results["revenue_by_restaurant"][1]["revenue"] == [{"currency": None, "amount": "0.00"}]
+    item = results["most_ordered_items"][0]
+    assert item["name"] == "Burger"
+    assert item["quantity"] == 2
+    assert [value["amount"] for value in item["revenue"]] == ["25.00"]
+    assert results["order_counts_by_status"] == {
+        "placed": 0,
+        "preparing": 0,
+        "ready": 0,
+        "out_for_delivery": 0,
+        "delivered": 1,
+        "cancelled": 1,
     }
 
 
 def test_delivery_rules_return_409_over_http(api):
     customer = sign_in(api, "carol@example.com")
     owner = sign_in(api, "owner@example.com")
-    manager = sign_in(api, "delivery@example.com")
     order_id = place_order(api, customer)
 
-    assert api.post("/deliveries", headers=manager, json={"order_id": order_id}).status_code == 409  # not ready
+    assert api.post("/deliveries", headers=owner, json={"order_id": order_id}).status_code == 409  # not ready
     move_to_ready(api, owner, order_id)
-    delivery_id = api.post("/deliveries", headers=manager, json={"order_id": order_id}).json()["delivery_id"]
-    assert api.post("/deliveries", headers=manager, json={"order_id": order_id}).status_code == 409  # duplicate
-    assert api.post(f"/deliveries/{delivery_id}/start", headers=manager).status_code == 409  # no driver
-    assert api.post(f"/deliveries/{delivery_id}/complete", headers=manager).status_code == 409  # not out yet
+    delivery_id = api.post("/deliveries", headers=owner, json={"order_id": order_id}).json()["delivery_id"]
+    assert api.post("/deliveries", headers=owner, json={"order_id": order_id}).status_code == 409  # duplicate
+    assert api.post(f"/deliveries/{delivery_id}/start", headers=owner).status_code == 409  # no driver
+    assert api.post(f"/deliveries/{delivery_id}/complete", headers=owner).status_code == 409  # not out yet
     assert api.get(f"/orders/{order_id}", headers=customer).json()["status"] == "ready"
 
 
@@ -200,8 +208,6 @@ def test_new_endpoints_require_sign_in(api, method, path, body):
 ROLE_EMAILS = {
     "customer": "carol@example.com",
     "restaurant_owner": "owner@example.com",
-    "delivery_manager": "delivery@example.com",
-    "reporting": "reports@example.com",
     "admin": "admin@example.com",
 }
 PUBLIC_OPERATIONS = {
@@ -239,15 +245,17 @@ ROLE_OPERATIONS = {
         ("patch", "/restaurants/{restaurant_id}/menu/{menu_item_id}"),
         ("patch", "/orders/{order_id}/status"),
         ("post", "/orders/{order_id}/cancel"),
-    },
-    "delivery_manager": {
         ("post", "/deliveries"),
         ("get", "/deliveries/{delivery_id}"),
         ("patch", "/deliveries/{delivery_id}/driver"),
         ("post", "/deliveries/{delivery_id}/start"),
         ("post", "/deliveries/{delivery_id}/complete"),
     },
-    "reporting": {("get", "/reports")},
+    "admin": {
+        ("get", "/reports"),
+        ("patch", "/orders/{order_id}/status"),
+        ("post", "/orders/{order_id}/cancel"),
+    },
 }
 
 
@@ -304,3 +312,57 @@ def test_restaurant_manager_can_edit_restaurants_and_menus(api):
     assert menu_response.status_code == 201, menu_response.text
     item_path = f"{restaurant_path}/menu/{menu_response.json()['id']}"
     assert api.patch(item_path, headers=headers, json={"price": "3.50"}).status_code == 200
+
+
+def test_foreign_owner_cannot_manage_restaurant_menu_or_delivery(api):
+    owner = sign_in(api, "owner@example.com")
+    other_owner = sign_in(api, "other-owner@example.com")
+    customer = sign_in(api, "carol@example.com")
+    order_id = place_order(api, customer)
+    move_to_ready(api, owner, order_id)
+
+    assert api.patch("/restaurants/rest_001", headers=other_owner, json={"name": "Blocked"}).status_code == 404
+    assert (
+        api.post(
+            "/restaurants/rest_001/menu",
+            headers=other_owner,
+            json={"name": "Tea", "category": "Drinks", "price": "3.00", "is_available": True},
+        ).status_code
+        == 404
+    )
+    assert api.patch("/restaurants/rest_001/menu/item_001", headers=other_owner, json={"price": "1.00"}).status_code == 404
+    assert api.get("/restaurants/rest_001/menu").json()["items"][0]["price"] == "12.50"
+    assert api.post("/deliveries", headers=other_owner, json={"order_id": order_id}).status_code == 404
+
+    delivery = api.post("/deliveries", headers=owner, json={"order_id": order_id})
+    assert delivery.status_code == 201
+    path = f"/deliveries/{delivery.json()['delivery_id']}"
+    assert api.get(path, headers=other_owner).status_code == 404
+    assert api.patch(f"{path}/driver", headers=other_owner, json={"driver_id": "foreign"}).status_code == 404
+    assert api.post(f"{path}/start", headers=other_owner).status_code == 404
+    assert api.post(f"{path}/complete", headers=other_owner).status_code == 404
+    assert api.get(path, headers=owner).json()["status"] == "awaiting_driver"
+
+
+def test_admin_retains_kitchen_and_cancellation_permissions(api):
+    customer = sign_in(api, "carol@example.com")
+    admin = sign_in(api, "admin@example.com")
+    order_id = place_order(api, customer)
+    assert api.patch(f"/orders/{order_id}/status", headers=admin, json={"status": "preparing"}).status_code == 200
+    assert api.post(f"/orders/{order_id}/cancel", headers=admin).json()["status"] == "cancelled"
+
+
+def test_failed_restaurant_creation_removes_new_ownership(api, monkeypatch):
+    from backend.app.repositories.restaurant_repository import RestaurantRepository
+
+    owner = sign_in(api, "owner@example.com")
+    initial = api.get("/auth/me", headers=owner).json()["owned_restaurant_ids"]
+
+    def fail_create(repository, restaurant):
+        raise OSError("restaurant storage unavailable")
+
+    with monkeypatch.context() as failure:
+        failure.setattr(RestaurantRepository, "create", fail_create)
+        with pytest.raises(OSError, match="restaurant storage unavailable"):
+            api.post("/restaurants", headers=owner, json={"name": "Cafe", "cuisine": "Canadian", "address": "25 Main St"})
+    assert api.get("/auth/me", headers=owner).json()["owned_restaurant_ids"] == initial

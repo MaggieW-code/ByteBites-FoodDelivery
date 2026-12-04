@@ -1,3 +1,5 @@
+import pytest
+
 from backend.app.dependencies.auth import get_current_account
 from backend.app.models.accounts.auth_model import AuthenticatedAccount
 from main import app
@@ -25,7 +27,7 @@ def order(order_id, status, *, restaurant_id="rest_001", item_id="item_001", qua
 
 def enable_reports(monkeypatch, orders_path):
     monkeypatch.setenv("ORDERS_PATH", str(orders_path))
-    account = AuthenticatedAccount(id="report01", role="reporting", is_active=True)
+    account = AuthenticatedAccount(id="report01", role="admin", is_active=True)
     monkeypatch.setitem(app.dependency_overrides, get_current_account, lambda: account)
 
 
@@ -48,13 +50,50 @@ def test_reports_group_historical_orders_and_rank_items_deterministically(client
     assert first.status_code == 200
     assert first.json() == {
         "revenue_by_restaurant": [
-            {"restaurant_id": "rest_001", "revenue": "0.20"},
-            {"restaurant_id": "rest_002", "revenue": "0.30"},
+            {
+                "restaurant_id": "rest_001",
+                "restaurant_name": "Sushi",
+                "total_orders": 5,
+                "delivered_orders": 2,
+                "revenue": [{"currency": None, "amount": "0.20"}],
+            },
+            {
+                "restaurant_id": "rest_002",
+                "restaurant_name": "Pizza",
+                "total_orders": 1,
+                "delivered_orders": 1,
+                "revenue": [{"currency": None, "amount": "0.30"}],
+            },
+            {
+                "restaurant_id": "rest_003",
+                "restaurant_name": "Ramen",
+                "total_orders": 0,
+                "delivered_orders": 0,
+                "revenue": [{"currency": None, "amount": "0.00"}],
+            },
         ],
         "most_ordered_items": [
-            {"restaurant_id": "rest_001", "item_id": "item_001", "name": "New Burger", "quantity": 3},
-            {"restaurant_id": "rest_001", "item_id": "item_002", "name": "Fries", "quantity": 3},
-            {"restaurant_id": "rest_002", "item_id": "item_001", "name": "Taco", "quantity": 3},
+            {
+                "restaurant_id": "rest_001",
+                "item_id": "item_001",
+                "name": "New Burger",
+                "quantity": 3,
+                "revenue": [{"currency": None, "amount": "0.20"}],
+            },
+            {
+                "restaurant_id": "rest_001",
+                "item_id": "item_002",
+                "name": "Fries",
+                "quantity": 3,
+                "revenue": [{"currency": None, "amount": "0.00"}],
+            },
+            {
+                "restaurant_id": "rest_002",
+                "item_id": "item_001",
+                "name": "Taco",
+                "quantity": 3,
+                "revenue": [{"currency": None, "amount": "0.30"}],
+            },
         ],
         "order_counts_by_status": {
             "placed": 1,
@@ -70,6 +109,7 @@ def test_reports_group_historical_orders_and_rank_items_deterministically(client
     assert client.post("/reports").status_code == 405
 
 
+@pytest.mark.parametrize("restaurant_records", [[]])
 def test_reports_return_zero_counts_for_missing_store(client, monkeypatch, tmp_path):
     orders_path = tmp_path / "orders.json"
     enable_reports(monkeypatch, orders_path)

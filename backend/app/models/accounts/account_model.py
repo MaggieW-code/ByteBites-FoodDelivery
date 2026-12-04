@@ -10,7 +10,7 @@ def normalize_email(value: object) -> object:
 
 
 EightCharId: TypeAlias = Annotated[str, Field(strict=True, min_length=8, max_length=8)]
-Role: TypeAlias = Literal["customer", "restaurant_owner", "delivery_manager", "reporting", "admin"]
+Role: TypeAlias = Literal["customer", "restaurant_owner", "admin"]
 NonEmptyText: TypeAlias = Annotated[str, Field(strict=True, min_length=1)]
 Email: TypeAlias = Annotated[EmailStr, BeforeValidator(normalize_email)]
 # Parsed with libphonenumber and stored as E.164: "(250) 222-1234" becomes "+12502221234".
@@ -94,14 +94,6 @@ class RestaurantAccount(AccountBase):
     owned_restaurant_ids: list[EightCharId] = Field(default_factory=list)
 
 
-class DeliveryManagerAccount(AccountBase):
-    role: Literal["delivery_manager"] = "delivery_manager"
-
-
-class ReportingAccount(AccountBase):
-    role: Literal["reporting"] = "reporting"
-
-
 class AdminAccount(AccountBase):
     role: Literal["admin"] = "admin"
 
@@ -120,14 +112,6 @@ class StoredRestaurantAccount(RestaurantAccount, StoredCredentials):
     pass
 
 
-class StoredDeliveryManagerAccount(DeliveryManagerAccount, StoredCredentials):
-    pass
-
-
-class StoredReportingAccount(ReportingAccount, StoredCredentials):
-    pass
-
-
 class StoredAdminAccount(AdminAccount, StoredCredentials):
     pass
 
@@ -135,15 +119,11 @@ class StoredAdminAccount(AdminAccount, StoredCredentials):
 # Type Alias
 
 StoredAccount: TypeAlias = Annotated[
-    StoredCustomerAccount
-    | StoredRestaurantAccount
-    | StoredDeliveryManagerAccount
-    | StoredReportingAccount
-    | StoredAdminAccount,
+    StoredCustomerAccount | StoredRestaurantAccount | StoredAdminAccount,
     Field(discriminator="role"),
 ]
 
 Account: TypeAlias = Annotated[
-    CustomerAccount | RestaurantAccount | DeliveryManagerAccount | ReportingAccount | AdminAccount,
+    CustomerAccount | RestaurantAccount | AdminAccount,
     Field(discriminator="role"),
 ]

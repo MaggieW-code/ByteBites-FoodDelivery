@@ -3,7 +3,7 @@ import { useState, type FormEvent } from "react";
 import { createRestaurant } from "../api/restaurants";
 import type { Restaurant } from "../types/restaurant";
 
-export function CreateRestaurantForm() {
+export function CreateRestaurantForm({ onCreated }: { onCreated: (restaurant: Restaurant) => void }) {
   const [name, setName] = useState("");
   const [cuisine, setCuisine] = useState("");
   const [address, setAddress] = useState("");
@@ -35,6 +35,7 @@ export function CreateRestaurantForm() {
       });
 
       setCreatedRestaurant(restaurant);
+      onCreated(restaurant);
 
       setName("");
       setCuisine("");

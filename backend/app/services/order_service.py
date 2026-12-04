@@ -55,6 +55,11 @@ class OrderService:
             raise OrderNotFoundError
         return order
 
+    def get_order_for_staff(self, order_id: str, *, requester_id: str, requester_role: Role) -> Order:
+        order = self.get_order_by_id(order_id)
+        self._ensure_staff_manages(order, requester_id=requester_id, requester_role=requester_role)
+        return order
+
     def update_kitchen_status(
         self, order_id: str, new_status: KitchenStatus, *, requester_id: str, requester_role: Role
     ) -> Order:
