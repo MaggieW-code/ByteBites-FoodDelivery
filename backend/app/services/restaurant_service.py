@@ -2,8 +2,8 @@
 from uuid import uuid4
 
 from backend.app.models.restaurant_model import (
-    Restaurant,
     CreateRestaurantRequest,
+    Restaurant,
     UpdateRestaurantRequest,
 )
 from backend.app.repositories.restaurant_repository import RestaurantRepository
