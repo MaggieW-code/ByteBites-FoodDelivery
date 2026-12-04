@@ -657,6 +657,32 @@ Labels: `AI-GENERATED`, `AI-ASSISTED`, `AI-REVISED`, `NO-AI`
   delivered through the real API.
 - PR: #167
 
+### Entry 39
+
+- Student(s): Maison Gulyas
+- Artifact: frontend/src/styles/ (new: tokens.css, global.css, README.md), frontend/index.html,
+  frontend/src/index.tsx, frontend/src/App.tsx, frontend/src/components/Button.tsx (new),
+  frontend/src/components/Field.tsx (new), frontend/src/components/Card.tsx (new),
+  frontend/src/components/Badge.tsx (new), frontend/src/components/*.module.css (new),
+  frontend/src/components/tests/ (new), frontend/src/lib/joinClassNames.ts (new),
+  frontend/src/lib/getTileTone.ts (new), frontend/src/lib/tests/joinClassNames.test.ts (new),
+  frontend/src/lib/tests/getTileTone.test.ts (new), frontend/src/hooks/useCurrentAccount.ts,
+  frontend/src/layouts/generic_layout/GenericLayout.tsx,
+  frontend/src/layouts/generic_layout/GenericLayout.module.css (new),
+  frontend/src/layouts/generic_layout/tests/GenericLayout.test.tsx,
+  frontend/src/pages/DiscoverPage/ (new), frontend/src/pages/AccountPage/ (new),
+  frontend/src/pages/ProfilePage/ (new), frontend/src/pages/RestaurantPage/ (new),
+  frontend/src/pages/DiscoverView.tsx, AccountView.tsx, ProfileView.tsx, RestaurantDetailsView.tsx,
+  RestaurantMenuView.tsx and their tests in frontend/src/pages/tests/ (deleted, replaced by the
+  page folders), frontend/README.md, frontend/src/*/README.md, docs/PROVENANCE.md; design
+  mockups in a Claude design canvas (not in the repo)
+- Label: AI-GENERATED
+- AI tool: Claude (Claude Code)
+- Purpose: Frontend refactor and UI overhaul
+- Influence: Refactored on my prompts to get our UI to look a bit better.
+- Validation: Tested and ran
+- PR:
+
 ### Entry 40
 
 - Student(s): Guransh Sandhu

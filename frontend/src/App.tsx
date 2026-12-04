@@ -1,30 +1,24 @@
-import { BrowserRouter, Link, Route, Routes, useParams } from "react-router-dom";
+import { BrowserRouter, Link, Navigate, Route, Routes } from "react-router-dom";
 import { GenericLayout } from "./layouts/generic_layout/GenericLayout";
-import { Discover } from "./pages/DiscoverView";
-import { Landing } from "./pages/LandingView";
-import { Account } from "./pages/AccountView";
-import { Profile } from "./pages/ProfileView";
+import { DiscoverPage } from "./pages/DiscoverPage/DiscoverPage";
+import { AccountPage } from "./pages/AccountPage/AccountPage";
+import { ProfilePage } from "./pages/ProfilePage/ProfilePage";
 import { RequireRole, RequireSignIn } from "./routes/RequireSignIn";
+import { RestaurantPage } from "./pages/RestaurantPage/RestaurantPage";
 import { ReportsPage } from "./pages/ReportsPage/ReportsPage";
-import { RestaurantDetails } from "./pages/RestaurantDetailsView";
 import { RestaurantManagementPage } from "./pages/RestaurantManagementPage/RestaurantManagementPage";
-
-function RestaurantDetailsRoute() {
-  const { restaurantId } = useParams();
-  return <RestaurantDetails key={restaurantId} restaurantId={restaurantId!} />;
-}
 
 export default function App() {
   return (
     <BrowserRouter>
       <GenericLayout>
         <Routes>
-          <Route path="/account" element={<Account />} />
+          <Route path="/account" element={<AccountPage />} />
           <Route element={<RequireSignIn />}>
-            <Route path="/" element={<Landing />} />
-            <Route path="/profile" element={<Profile />} />
-            <Route path="/restaurants" element={<Discover />} />
-            <Route path="/restaurants/:restaurantId" element={<RestaurantDetailsRoute />} />
+            <Route path="/" element={<Navigate to="/restaurants" replace />} />
+            <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/restaurants" element={<DiscoverPage />} />
+            <Route path="/restaurants/:restaurantId" element={<RestaurantPage />} />
             <Route element={<RequireRole role="admin" />}>
               <Route path="/reports" element={<ReportsPage />} />
             </Route>
