@@ -683,4 +683,4 @@ Labels: `AI-GENERATED`, `AI-ASSISTED`, `AI-REVISED`, `NO-AI`
   implemented and tested the API and frontend.
 - Validation: Scope and filter tests use two signed-in owners and isolated persistence. The
   frontend test verifies the status filter and delivery list.
-- PR: The PR linked from #184
+- PR: #185
