@@ -1,0 +1,80 @@
+/* Design tokens: every colour, font, size, radius and spacing value in the app.
+   Components use var(--name), never the raw value. Source: the ByteBites style guide. */
+:root {
+  --color-bg: #fbf6f0;
+  --color-surface: #ffffff;
+  --color-surface-warm: #fffbf7;
+  --color-ink: #2b201a;
+  --color-muted: #6e5f55;
+  --color-line: #ebdfd3;
+  --color-field-line: #d9cabb;
+  --color-disabled-bg: #e9ded4;
+
+  --color-primary: #c23b1e;
+  --color-primary-dark: #9c2e16;
+  --color-primary-soft: #fbe6dd;
+  --color-on-primary: #ffffff;
+
+  --color-success: #24603c;
+  --color-success-dot: #2e7a4c;
+  --color-success-soft: #e2f0e6;
+  --color-success-line: #bfdcc8;
+
+  --color-error: #9c1f17;
+  --color-error-line: #b3261e;
+  --color-error-soft: #fdf0ec;
+  --color-error-soft-line: #f3c9bc;
+
+  --color-neutral-soft: #f2ece6;
+  --color-neutral-ink: #5e5047;
+  --color-rating: #e0a030;
+
+  /* Restaurant initial tiles; lib/getTileTone picks one per cuisine */
+  --color-tile-0-bg: #fbe6dd;
+  --color-tile-0-ink: #9c2e16;
+  --color-tile-1-bg: #e2ecf6;
+  --color-tile-1-ink: #2a5684;
+  --color-tile-2-bg: #fcefd3;
+  --color-tile-2-ink: #8a5207;
+  --color-tile-3-bg: #f1e4f4;
+  --color-tile-3-ink: #723a7d;
+
+  --font-heading: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-body: "DM Sans", system-ui, sans-serif;
+
+  --text-small: 14px;
+  --text-body: 16px;
+  --text-lead: 18px;
+  --text-h3: 21px;
+  --text-h2: 28px;
+  --text-h1: 36px;
+  --text-display: 44px;
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  --radius-input: 12px;
+  --radius-card: 16px;
+  --radius-panel: 20px;
+  --radius-pill: 999px;
+
+  --shadow-card: 0 1px 2px rgba(43, 32, 26, 0.06);
+  --shadow-raised: 0 8px 24px rgba(43, 32, 26, 0.06);
+
+  --control-height: 48px;
+  --touch-target: 44px;
+  --page-max-width: 1120px;
+  --page-padding: 24px;
+}

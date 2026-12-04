@@ -2,11 +2,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { Account } from "../AccountView";
-import { registerCustomer, signIn } from "../../api/accounts";
-import { ApiError } from "../../api/client";
+import { AccountPage } from "../AccountPage";
+import { registerCustomer, signIn } from "../../../api/accounts";
+import { ApiError } from "../../../api/client";
 
-vi.mock("../../api/accounts", () => ({ signIn: vi.fn(), registerCustomer: vi.fn() }));
+vi.mock("../../../api/accounts", () => ({ signIn: vi.fn(), registerCustomer: vi.fn() }));
 const mockSignIn = vi.mocked(signIn);
 const mockRegister = vi.mocked(registerCustomer);
 
@@ -14,7 +14,7 @@ const renderAccount = (from?: string) =>
   render(
     <MemoryRouter initialEntries={[{ pathname: "/account", state: from ? { from } : null }]}>
       <Routes>
-        <Route path="/account" element={<Account />} />
+        <Route path="/account" element={<AccountPage />} />
         <Route path="/restaurants" element={<p>Discover page</p>} />
         <Route path="/manage/restaurants" element={<p>Manage page</p>} />
       </Routes>
@@ -59,7 +59,7 @@ describe("Account page", () => {
     mockSignIn.mockResolvedValue({ access_token: "abc", token_type: "bearer", expires_at: "" });
     renderAccount();
 
-    fireEvent.click(screen.getByRole("button", { name: /Create an account/ }));
+    fireEvent.click(screen.getByRole("radio", { name: "Create account" }));
     type("Full name", "Nina New");
     type("Email", "nina@example.com");
     type("Phone", "250-555-0123");
@@ -79,7 +79,7 @@ describe("Account page", () => {
     mockRegister.mockRejectedValue(new ApiError(422, [{ loc: ["body", "phone"], msg: "value is not a valid phone number" }]));
     renderAccount();
 
-    fireEvent.click(screen.getByRole("button", { name: /Create an account/ }));
+    fireEvent.click(screen.getByRole("radio", { name: "Create account" }));
     type("Phone", "123");
     fireEvent.click(screen.getByRole("button", { name: "Create account" }));
 
@@ -92,7 +92,7 @@ describe("Account page", () => {
     mockRegister.mockRejectedValue(new ApiError(409, "Email already registered"));
     renderAccount();
 
-    fireEvent.click(screen.getByRole("button", { name: /Create an account/ }));
+    fireEvent.click(screen.getByRole("radio", { name: "Create account" }));
     fireEvent.click(screen.getByRole("button", { name: "Create account" }));
 
     expect((await screen.findByRole("alert")).textContent).toBe("That email is already registered. Sign in instead.");
@@ -107,5 +107,32 @@ describe("Account page", () => {
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
 
     expect(await screen.findByText("Manage page")).toBeTruthy();
+  });
+});
+
+describe("Account page mode switch", () => {
+  afterEach(cleanup);
+
+  it("starts on sign in with only email and password", () => {
+    renderAccount();
+
+    expect(screen.getByRole("radio", { name: "Sign in" })).toHaveProperty("checked", true);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Welcome back");
+    expect(screen.queryByLabelText("Full name")).toBeNull();
+    expect(screen.queryByLabelText("Phone")).toBeNull();
+  });
+
+  it("switching to create account adds name and phone and clears the old error", async () => {
+    mockSignIn.mockRejectedValue(new ApiError(401, "Invalid email or password"));
+    renderAccount();
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    await screen.findByRole("alert");
+
+    fireEvent.click(screen.getByRole("radio", { name: "Create account" }));
+
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Create your account");
+    expect(screen.getByLabelText("Full name")).toBeTruthy();
+    expect(screen.getByLabelText("Phone")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });

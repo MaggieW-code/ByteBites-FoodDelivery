@@ -9,13 +9,18 @@ export type CurrentAccountState =
   | { status: "signed-out" }
   | { status: "error" };
 
-// Asks the backend who the saved token belongs to. A rejected token is forgotten.
+// Asks the backend who the saved token belongs to, again whenever the token changes (sign in, sign out).
+// A rejected token is forgotten.
 export function useCurrentAccount(): CurrentAccountState {
-  const [token] = useState(getAccessToken);
+  const token = getAccessToken();
   const [state, setState] = useState<CurrentAccountState>(token ? { status: "loading" } : { status: "signed-out" });
 
   useEffect(() => {
-    if (!token) return;
+    if (!token) {
+      setState({ status: "signed-out" });
+      return;
+    }
+    setState({ status: "loading" });
     const controller = new AbortController();
     getCurrentAccount(controller.signal)
       .then((account) => setState({ status: "signed-in", account }))

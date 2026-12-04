@@ -624,3 +624,61 @@ Labels: `AI-GENERATED`, `AI-ASSISTED`, `AI-REVISED`, `NO-AI`
   all changed files. The end-to-end test runs register → checkout → kitchen → delivery →
   delivered through the real API.
 - PR: #167
+
+### Entry 37
+
+- Student(s): Maison Gulyas
+- Artifact: docker/backend.Dockerfile (new), docker/backend.Dockerfile.dockerignore (new),
+  docker/frontend.Dockerfile (new), docker/frontend.Dockerfile.dockerignore (new),
+  docker/frontend.nginx.conf (new), compose.yaml (new), compose.override.yaml (new),
+  frontend/src/api/menus.ts, frontend/src/api/restaurants.ts,
+  frontend/src/api/tests/client.test.ts (new), .gitignore, README.md, docker/README.md,
+  docs/DOCKER.md, docs/README.md, frontend/README.md, frontend/src/api/README.md
+- Label: AI-ASSISTED
+- AI tool: Claude Code (Claude Opus 5.5)
+- Purpose: Implement Docker for backend and frontend
+- Influence: Assisted in checking my dockerfiles and making the dockerignore suggestions, implemented the compose split.
+- Validation: I tested frontend and backend seperately, validated the health status check, and ran the tar files after as well. 
+- PR: 178, 179, #
+
+### Entry 38
+
+- Student(s): Maison Gulyas
+- Artifact: .github/workflows/docker.yml (new), docs/milestone3/ (new: README.md, release
+  compose.yaml with the bytebites-data named volume, Dockerfiles and their .dockerignore files and frontend.nginx.conf moved from
+  docker/, seed data copies), compose.yaml (moved from the repo root), compose.dev.yaml (was
+  compose.override.yaml), docker/ (deleted), backend/app/routes/restaurant_routes.py,
+  backend/tests/test_restaurant_routes.py, docs/DOCKER.md, docs/README.md, README.md,
+  frontend/README.md
+- Label: AI-ASSISTED 
+- AI tool: Claude Code (Claude Opus 5.5)
+- Purpose: After second revision of the M3 requirements I realised I needed to move dockerization related artifacts to `docs/milestone3/`, I also used AI to help make it as redundent as possible when it comes to running the containers
+- Influence: Moving files, and assistance setting up redundancy. 
+- Validation: Manually testing from dev pov and TA pov. 
+- PR: #
+
+### Entry 39
+
+- Student(s): Maison Gulyas
+- Artifact: frontend/src/styles/ (new: tokens.css, global.css, README.md), frontend/index.html,
+  frontend/src/index.tsx, frontend/src/App.tsx, frontend/src/components/Button.tsx (new),
+  frontend/src/components/Field.tsx (new), frontend/src/components/Card.tsx (new),
+  frontend/src/components/Badge.tsx (new), frontend/src/components/*.module.css (new),
+  frontend/src/components/tests/ (new), frontend/src/lib/joinClassNames.ts (new),
+  frontend/src/lib/getTileTone.ts (new), frontend/src/lib/tests/joinClassNames.test.ts (new),
+  frontend/src/lib/tests/getTileTone.test.ts (new), frontend/src/hooks/useCurrentAccount.ts,
+  frontend/src/layouts/generic_layout/GenericLayout.tsx,
+  frontend/src/layouts/generic_layout/GenericLayout.module.css (new),
+  frontend/src/layouts/generic_layout/tests/GenericLayout.test.tsx,
+  frontend/src/pages/DiscoverPage/ (new), frontend/src/pages/AccountPage/ (new),
+  frontend/src/pages/ProfilePage/ (new), frontend/src/pages/RestaurantPage/ (new),
+  frontend/src/pages/DiscoverView.tsx, AccountView.tsx, ProfileView.tsx, RestaurantDetailsView.tsx,
+  RestaurantMenuView.tsx and their tests in frontend/src/pages/tests/ (deleted, replaced by the
+  page folders), frontend/README.md, frontend/src/*/README.md, docs/PROVENANCE.md; design
+  mockups in a Claude design canvas (not in the repo)
+- Label: AI-GENERATED
+- AI tool: Claude (Claude Code)
+- Purpose: Frontend refactor and UI overhaul
+- Influence: Refactored on my prompts to get our UI to look a bit better.
+- Validation: Tested and ran
+- PR:
