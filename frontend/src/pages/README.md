@@ -15,7 +15,7 @@ Top-level views: one per route. A page reads the URL, gets its data through hook
 | `DiscoverPage/` | `DiscoverPage` | `/restaurants` | Cuisine chips (server-side filter), debounced name search (client-side), restaurant cards. Folder: `DiscoverPage.tsx` + `.module.css`, `useRestaurants.ts` (loads restaurants and cuisine options), `getCuisineOptions.ts`, `components/` (`CuisineFilter`, `RestaurantCard`), `tests/` |
 | `RestaurantPage/` | `RestaurantPage` | `/restaurants/:restaurantId` (reads the id itself) | Back to Discover, a cuisine-coloured banner with the name (no photos in the data), rating / address / Open or Closed, then the menu as item cards with prices and Sold out, with loading, Try again and empty states. Folder: `RestaurantPage.tsx` + `.module.css` (shared by its components), `useRestaurant.ts`, `useMenu.ts`, `formatPrice.ts`, `components/` (`RestaurantHero`, `MenuSection`), `tests/` |
 
-The management page (`/manage/restaurants`) and 404 are inline JSX in `App.tsx`.
+The 404 page is inline JSX in `App.tsx`.
 
 ## How it connects
 
@@ -36,9 +36,9 @@ The management page (`/manage/restaurants`) and 404 are inline JSX in `App.tsx`.
 - Page tests live in `tests/<file>.test.tsx` and mock `api/` with `vi.mock`.
 - Not yet true:
   - `LandingView.tsx` is still `*View.tsx` (and unused, see above).
-  - The management page and 404 live in `App.tsx`.
+  - The 404 page lives in `App.tsx`.
 - Proposed: data from TanStack Query hooks,
   folder-per-page colocation, and after the feature-first move, pages live in
   `features/<feature>/pages/`.
 
-ReportsPage displays administrator reports. RestaurantManagementPage shows the signed-in owner's restaurant forms.
+`ReportsPage/` displays the administrator's order summary, restaurant revenue, statuses and item rankings. `RestaurantManagementPage/` uses shared cards and fields for the signed-in owner's restaurant forms.
