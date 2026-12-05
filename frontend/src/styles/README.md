@@ -10,6 +10,7 @@ App-wide CSS: the design tokens every component styles itself with.
 |---|---|
 | `tokens.css` | Design tokens as CSS variables on `:root`: colours, fonts, type sizes, spacing, radii, shadows, layout widths |
 | `global.css` | Base styles for plain elements (body, headings, links, `main`, form fields, buttons, focus outline, `role="alert"`), built from the tokens. Also default spacing (8px or more) between the fields, buttons and sections of forms and sections that have no `class` |
+| `Dashboard.module.css` | Shared token-based cards, grids and scrollable tables for reporting and owner management |
 
 ## How it connects
 

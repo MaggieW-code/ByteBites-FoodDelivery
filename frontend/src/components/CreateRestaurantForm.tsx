@@ -1,22 +1,22 @@
-
 import { useState, type FormEvent } from "react";
 import { createRestaurant } from "../api/restaurants";
 import type { Restaurant } from "../types/restaurant";
+import { Button } from "./Button";
+import { Card } from "./Card";
+import { Field } from "./Field";
+import { RestaurantSaveSummary } from "./RestaurantSaveSummary";
+import * as styles from "../styles/Dashboard.module.css";
 
 export function CreateRestaurantForm({ onCreated }: { onCreated: (restaurant: Restaurant) => void }) {
   const [name, setName] = useState("");
   const [cuisine, setCuisine] = useState("");
   const [address, setAddress] = useState("");
-
-  const [createdRestaurant, setCreatedRestaurant] =
-    useState<Restaurant | null>(null);
-
+  const [createdRestaurant, setCreatedRestaurant] = useState<Restaurant | null>(null);
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-
     setError("");
     setCreatedRestaurant(null);
 
@@ -25,94 +25,38 @@ export function CreateRestaurantForm({ onCreated }: { onCreated: (restaurant: Re
       return;
     }
 
-    setLoading(true);
-
+    setIsSaving(true);
     try {
       const restaurant = await createRestaurant({
         name: name.trim(),
         cuisine: cuisine.trim(),
         address: address.trim(),
       });
-
-      setCreatedRestaurant(restaurant);
       onCreated(restaurant);
-
+      setCreatedRestaurant(restaurant);
       setName("");
       setCuisine("");
       setAddress("");
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "An unexpected error occurred."
-      );
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : "Unable to create the restaurant.");
     } finally {
-      setLoading(false);
+      setIsSaving(false);
     }
   }
 
   return (
-    <section>
-      <h2>Create Restaurant</h2>
-
-      <form onSubmit={handleSubmit}>
-        <div>
-          <label htmlFor="create-name">Restaurant Name</label>
-          <input
-            id="create-name"
-            type="text"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            required
-          />
-        </div>
-
-        <div>
-          <label htmlFor="create-cuisine">Cuisine</label>
-          <input
-            id="create-cuisine"
-            type="text"
-            value={cuisine}
-            onChange={(event) => setCuisine(event.target.value)}
-            required
-          />
-        </div>
-
-        <div>
-          <label htmlFor="create-address">Address</label>
-          <input
-            id="create-address"
-            type="text"
-            value={address}
-            onChange={(event) => setAddress(event.target.value)}
-            required
-          />
-        </div>
-
-        <button type="submit" disabled={loading}>
-          {loading ? "Creating..." : "Create Restaurant"}
-        </button>
+    <Card as="section" className={styles.card} aria-labelledby="create-restaurant-heading">
+      <h2 id="create-restaurant-heading" className={styles.sectionTitle}>Create restaurant</h2>
+      <form className={styles.form} onSubmit={handleSubmit}>
+        <Field id="create-name" label="Restaurant name" value={name} onChange={(event) => setName(event.target.value)} required />
+        <Field id="create-cuisine" label="Cuisine" value={cuisine} onChange={(event) => setCuisine(event.target.value)} required />
+        <Field id="create-address" label="Address" value={address} onChange={(event) => setAddress(event.target.value)} required />
+        <Button type="submit" disabled={isSaving}>{isSaving ? "Creating..." : "Create restaurant"}</Button>
       </form>
-
-      {error && <p role="alert">{error}</p>}
-
+      {error && <p role="alert" className={styles.alert}>{error}</p>}
       {createdRestaurant && (
-        <div role="status">
-          <h3>Restaurant created successfully!</h3>
-          <p>
-            <strong>Name:</strong> {createdRestaurant.name}
-          </p>
-          <p>
-            <strong>ID:</strong> {createdRestaurant.id}
-          </p>
-          <p>
-            <strong>Cuisine:</strong> {createdRestaurant.cuisine}
-          </p>
-          <p>
-            <strong>Address:</strong> {createdRestaurant.address}
-          </p>
-        </div>
+        <RestaurantSaveSummary restaurant={createdRestaurant} message="Restaurant created." />
       )}
-    </section>
+    </Card>
   );
 }
