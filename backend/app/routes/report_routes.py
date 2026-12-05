@@ -1,11 +1,8 @@
-from typing import Annotated
-
 from fastapi import APIRouter, Depends
 
 from backend.app.dependencies.auth import auth_responses, require_role
-from backend.app.dependencies.orders import get_report_service
+from backend.app.dependencies.reports import ReportServiceDependency
 from backend.app.models.report_model import OrderReports
-from backend.app.services.report_service import ReportService
 
 router = APIRouter(
     prefix="/reports",
@@ -25,5 +22,5 @@ router = APIRouter(
         "orders contribute revenue. Ties sort by restaurant and item ID. Amounts in different currencies are separate."
     ),
 )
-def get_reports(service: Annotated[ReportService, Depends(get_report_service)]) -> OrderReports:
+def get_reports(service: ReportServiceDependency) -> OrderReports:
     return service.get_reports()
