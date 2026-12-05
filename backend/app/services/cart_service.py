@@ -2,7 +2,6 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from decimal import Decimal
-from uuid import uuid4
 
 from pydantic import TypeAdapter, ValidationError
 
@@ -18,6 +17,7 @@ from backend.app.models.cart_model import (
 )
 from backend.app.models.menu_model import MenuItem, price_adapter
 from backend.app.repositories.cart_repository import CartDataError, CartRepository
+from backend.app.services.ids import IdGenerator, new_unique_id
 from backend.app.services.menu_service import (
     MenuReadError,
     MenuRestaurantInactiveError,
@@ -81,9 +81,10 @@ def _validated(adapter: TypeAdapter, value: object, message: str) -> None:
 
 
 class CartService:
-    def __init__(self, cart_repository: CartRepository, menu_service: MenuService):
+    def __init__(self, cart_repository: CartRepository, menu_service: MenuService, *, new_id: IdGenerator = new_unique_id):
         self.cart_repository = cart_repository
         self.menu_service = menu_service
+        self.new_id = new_id
 
     def get_or_create_cart(self, customer_id: str) -> CartResponse:
         with self._operation():
@@ -205,7 +206,8 @@ class CartService:
         _validated(_customer_id, customer_id, "Customer ID must be a nonempty string")
         cart = self.cart_repository.get_active_by_customer_id(customer_id)
         if cart is None:
-            return Cart(id=uuid4().hex, customer_id=customer_id), False
+            cart_id = self.new_id(lambda candidate: self.cart_repository.get_by_id(candidate) is not None)
+            return Cart(id=cart_id, customer_id=customer_id), False
         return cart, True
 
     def _persist(self, cart: Cart, exists: bool) -> None:

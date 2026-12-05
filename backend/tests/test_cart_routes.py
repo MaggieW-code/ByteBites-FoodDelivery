@@ -6,10 +6,10 @@ import pytest
 from fastapi.testclient import TestClient
 
 from backend.app.dependencies.accounts import get_account_service, get_auth_service
+from backend.app.dependencies.cart import get_cart_service
 from backend.app.repositories.cart_repository import CartRepository
 from backend.app.repositories.menu_repository import MenuRepository
 from backend.app.repositories.restaurant_repository import RestaurantRepository
-from backend.app.routes.cart_routes import get_cart_service
 from backend.app.services.accounts.account_service import AccountService
 from backend.app.services.accounts.password_hashing import hash_password
 from backend.app.services.cart_service import CartService, CartValidationError

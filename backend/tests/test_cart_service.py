@@ -293,3 +293,15 @@ def test_cart_rejects_a_menu_price_checkout_would_reject(service, tmp_path):
 
     with pytest.raises(CartStorageError, match="Invalid menu price"):
         service.add_item("customer", "rest_001", "item_001", 1)
+
+
+def test_new_carts_use_the_injected_id_and_skip_taken_ones(service):
+    candidates = iter(["cart_001", "cart_001", "cart_002"])
+
+    def first_free_candidate(is_taken):
+        return next(candidate for candidate in candidates if not is_taken(candidate))
+
+    carts = CartService(service.cart_repository, service.menu_service, new_id=first_free_candidate)
+
+    assert carts.get_or_create_cart("customer").id == "cart_001"
+    assert carts.get_or_create_cart("other").id == "cart_002"

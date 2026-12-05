@@ -4,9 +4,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from backend.app.dependencies.auth import get_current_account
+from backend.app.dependencies.checkout import get_checkout_service
 from backend.app.models.accounts.auth_model import AuthenticatedAccount
 from backend.app.models.order_model import Order, OrderItem
-from backend.app.routes.checkout_routes import get_checkout_service
 from backend.app.services.checkout_service import (
     CheckoutCartNotFoundError,
     CheckoutConflictError,
