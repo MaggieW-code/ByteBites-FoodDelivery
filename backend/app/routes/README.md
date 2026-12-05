@@ -14,7 +14,7 @@ business logic and no file access.
 | `restaurant_routes.py` | `GET /restaurants?cuisine=`, `GET /restaurants/{restaurant_id}`, `POST /restaurants` (201), `PATCH /restaurants/{restaurant_id}` (writes: `CurrentRestaurantOwner`, documented with `auth_responses("restaurant_owner")`) | `RestaurantServiceDependency` | `RestaurantNotFoundError` → 404 (also for restaurants the owner doesn't own), `AccountNotFoundError` on create → 403 |
 | `menu_routes.py` | `GET /restaurants/{restaurant_id}/menu`, `POST /restaurants/{restaurant_id}/menu` (201), `PATCH /restaurants/{restaurant_id}/menu/{menu_item_id}` (writes: `CurrentRestaurantOwner`) | `MenuServiceDependency` | `MenuRestaurantNotFoundError` → 404, `MenuItemNotFoundError` → 404, `MenuReadError` → 500 (`GET` menu) |
 | `report_routes.py` | `GET /reports` (admins only: `require_role("admin")` and `auth_responses("admin")` on the router) | `ReportServiceDependency` | 401 for token errors, 403 for callers without the administrator role |
-| `cart_routes.py` | `GET /cart`, `POST /cart`, `DELETE /cart`, `POST /cart/items`, `PATCH /cart/items/{item_id}`, `DELETE /cart/items/{item_id}` | `CartService` | Missing resources → 404, conflicts → 409, validation → 422, storage errors → 500. The customer comes from `CurrentCustomer` in `dependencies/auth.py`. |
+| `cart_routes.py` | `GET /cart` (read-only: 404 when there is no active cart), `POST /cart` (gets or creates the cart), `DELETE /cart`, `POST /cart/items`, `PATCH /cart/items/{item_id}`, `DELETE /cart/items/{item_id}` | `CartServiceDependency` | Missing cart or item → 404, conflicts → 409, validation → 422, storage errors → 500, mapped by one app-wide handler for `CartServiceError` registered in `main.py`. The customer comes from `CurrentCustomer`; 401/403 documented with `auth_responses("customer")` on the router. |
 | `accounts/auth_routes.py` | `POST /auth/sign-in`, `GET /auth/me`, `POST /auth/sign-out` (204, also for unknown tokens) | `AuthService`; `/auth/me` uses `AccountService` | `InvalidCredentialsError` → 401 with `WWW-Authenticate: Bearer`, `AccountDeactivatedError` → 403. Token errors come from `dependencies/auth.py` |
 | `accounts/customer_routes.py` | `POST /customers` (201, registers a customer), `GET /customers/me`, `PATCH /customers/me`, `POST /customers/me/addresses` (201), `PATCH`/`DELETE /customers/me/addresses/{address_id}` (204), `POST /customers/me/deactivate` (204) (customers only, via `CurrentCustomer` from `dependencies/auth.py`; 401/403 documented with `auth_responses("customer")`) | `AccountService` | `EmailAlreadyRegisteredError` → 409, `DeliveryAddressNotFoundError` → 404. Token and role errors (401, 403) come from `dependencies/auth.py` |
 
@@ -43,7 +43,7 @@ Each `*_routes.py` file and `health.py` exposes a `router` that `main.py` regist
 
 - One file per feature, named `<feature>_routes.py`, with one module-level `router`.
 - Every route declares `response_model`, a `description`, and its error codes in
-  `responses={...}`. Creates return 201.
+  `responses={...}`. Creates return 201. `GET` never changes stored data (RFC 9110 "safe" methods).
 - Catch only the named domain errors the service raises and re-raise as
   `HTTPException(status_code=..., detail=str(error)) from error`. Never catch `ValueError`
   or `Exception`. Storage errors from repositories are left to become a 500.
