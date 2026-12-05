@@ -1,7 +1,3 @@
-from uuid import uuid4
-
-from pydantic import TypeAdapter
-
 from backend.app.models.accounts.account_model import (
     Account,
     AccountCreationRequest,
@@ -11,15 +7,16 @@ from backend.app.models.accounts.account_model import (
     Role,
     StoredAccount,
     StoredCustomerAccount,
+    StoredRestaurantAccount,
     UpdateCustomerRequest,
     UpdateDeliveryAddressRequest,
+    account_adapter,
+    stored_account_adapter,
 )
 from backend.app.repositories.accounts.account_repository import AccountRepository
 from backend.app.repositories.accounts.session_repository import SessionRepository
 from backend.app.services.accounts.account_factory import AccountFactory
-
-account_adapter = TypeAdapter(Account)
-stored_account_adapter = TypeAdapter(StoredAccount)
+from backend.app.services.ids import IdGenerator, new_unique_id
 
 
 class AccountError(Exception):
@@ -45,10 +42,12 @@ class AccountService:
         session_repository: SessionRepository,
         *,
         account_factory: AccountFactory | None = None,
+        new_id: IdGenerator = new_unique_id,
     ) -> None:
         self.account_repository = account_repository
         self.session_repository = session_repository
         self.account_factory = account_factory or AccountFactory()
+        self.new_id = new_id
 
     def register_account(self, request: AccountCreationRequest, role: Role = "customer") -> Account:
         if self.account_repository.get_by_email(request.email) is not None:
@@ -68,8 +67,21 @@ class AccountService:
         return account
 
     def set_restaurant_ownership(self, account_id: str, restaurant_id: str, *, is_owned: bool) -> None:
-        if not self.account_repository.set_restaurant_ownership(account_id, restaurant_id, is_owned=is_owned):
-            raise AccountNotFoundError(f"Restaurant owner '{account_id}' not found")
+        """Add or remove a restaurant on an owner's list. Only an active owner can gain one."""
+        not_found = AccountNotFoundError(f"Restaurant owner '{account_id}' not found")
+
+        def change(account: StoredAccount) -> StoredAccount:
+            if not isinstance(account, StoredRestaurantAccount) or (is_owned and not account.is_active):
+                raise not_found
+            owned = dict.fromkeys(account.owned_restaurant_ids)
+            if is_owned:
+                owned[restaurant_id] = None
+            else:
+                owned.pop(restaurant_id, None)
+            return account.model_copy(update={"owned_restaurant_ids": list(owned)})
+
+        if self.account_repository.update_with(account_id, change) is None:
+            raise not_found
 
     def update_customer(self, account_id: str, request: UpdateCustomerRequest) -> Account:
         stored = self.get_stored_customer(account_id)
@@ -87,7 +99,7 @@ class AccountService:
 
     def add_address(self, account_id: str, request: CreateDeliveryAddressRequest) -> DeliveryAddress:
         customer = self.get_stored_customer(account_id)
-        address = DeliveryAddress(id=new_address_id(customer), **request.model_dump())
+        address = DeliveryAddress(id=self.new_address_id(customer), **request.model_dump())
         self.save_addresses(customer, [*customer.delivery_addresses, address])
         return address
 
@@ -133,10 +145,12 @@ class AccountService:
         return account
 
     def new_account_id(self) -> str:
-        account_id = uuid4().hex[:8]
-        while self.account_repository.get_by_id(account_id) is not None:
-            account_id = uuid4().hex[:8]
-        return account_id
+        return self.new_id(lambda account_id: self.account_repository.get_by_id(account_id) is not None)
+
+    def new_address_id(self, customer: StoredCustomerAccount) -> str:
+        """Unique within this customer only: address IDs are always looked up through their customer."""
+        taken_ids = {address.id for address in customer.delivery_addresses}
+        return self.new_id(taken_ids.__contains__)
 
 
 def find_address(customer: StoredCustomerAccount, address_id: str) -> DeliveryAddress:
@@ -146,14 +160,5 @@ def find_address(customer: StoredCustomerAccount, address_id: str) -> DeliveryAd
     return address
 
 
-def new_address_id(customer: StoredCustomerAccount) -> str:
-    """Unique within this customer only: address IDs are always looked up through their customer."""
-    taken_ids = {address.id for address in customer.delivery_addresses}
-    address_id = uuid4().hex[:8]
-    while address_id in taken_ids:
-        address_id = uuid4().hex[:8]
-    return address_id
-
-
 def to_public(stored: StoredAccount) -> Account:
-    return account_adapter.validate_python(stored.model_dump())
+    return account_adapter.validate_python(stored.model_dump(exclude={"password_hash"}))

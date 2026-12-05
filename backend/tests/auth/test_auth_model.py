@@ -9,7 +9,7 @@ from backend.app.models.accounts.auth_model import AuthenticatedAccount, Session
 
 @pytest.fixture
 def authenticated_customer() -> AuthenticatedAccount:
-    return AuthenticatedAccount(id="cust_001", role="customer", is_active=True)
+    return AuthenticatedAccount(id="cust_001", role="customer")
 
 
 @pytest.fixture
@@ -28,10 +28,10 @@ def test_authenticated_account_is_frozen(authenticated_customer: AuthenticatedAc
         authenticated_customer.role = "admin"
 
 
-@pytest.mark.parametrize("is_active", ["yes", "true", 1])
-def test_authenticated_account_is_strict(is_active: Any) -> None:
+@pytest.mark.parametrize("account_id", [12345678, b"cust_001"])
+def test_authenticated_account_is_strict(account_id: Any) -> None:
     with pytest.raises(ValidationError):
-        AuthenticatedAccount(id="cust_001", role="customer", is_active=is_active)
+        AuthenticatedAccount(id=account_id, role="customer")
 
 
 def test_sign_in_request_hides_password_and_normalizes_email() -> None:

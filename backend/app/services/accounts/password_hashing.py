@@ -5,6 +5,7 @@ import binascii
 import hashlib
 import hmac
 import secrets
+from typing import Protocol
 
 SCRYPT_COST = 2**14
 SCRYPT_BLOCK_SIZE = 8
@@ -47,3 +48,24 @@ def _encode(raw: bytes) -> str:
 
 def _decode(text: str) -> bytes:
     return base64.b64decode(text, validate=True)
+
+
+class PasswordHasher(Protocol):
+    """What account services need from a hasher. Inject a fast fake in tests."""
+
+    def hash(self, password: str) -> str: ...
+
+    def verify(self, password: str, stored_hash: str) -> bool: ...
+
+
+class ScryptPasswordHasher:
+    """The production hasher: the scrypt functions above."""
+
+    def hash(self, password: str) -> str:
+        return hash_password(password)
+
+    def verify(self, password: str, stored_hash: str) -> bool:
+        return verify_password(password, stored_hash)
+
+
+SCRYPT_HASHER = ScryptPasswordHasher()

@@ -28,7 +28,7 @@ def order(order_id, status, *, restaurant_id="rest_001", item_id="item_001", qua
 
 def enable_reports(monkeypatch, orders_path):
     monkeypatch.setenv("ORDERS_PATH", str(orders_path))
-    account = AuthenticatedAccount(id="report01", role="admin", is_active=True)
+    account = AuthenticatedAccount(id="report01", role="admin")
     monkeypatch.setitem(app.dependency_overrides, get_current_account, lambda: account)
 
 

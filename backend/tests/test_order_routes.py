@@ -7,14 +7,14 @@ from backend.app.dependencies.auth import get_current_account
 from backend.app.models.accounts.account_model import RestaurantAccount
 from backend.app.models.accounts.auth_model import AuthenticatedAccount
 from backend.app.repositories.order_repository import OrderRepository
-from backend.app.routes.auth_dependencies import AuthenticatedCustomer, get_current_active_customer
 from backend.app.routes.order_routes import get_order_service
 from backend.app.services.accounts.account_service import AccountService
 from backend.app.services.order_service import OrderService
 from backend.tests.test_order_repository import make_order
 from main import app
 
-OWNER = AuthenticatedAccount(id="ownr_00a", role="restaurant_owner", is_active=True)
+OWNER = AuthenticatedAccount(id="ownr_00a", role="restaurant_owner")
+CUSTOMER = AuthenticatedAccount(id="cust_001", role="customer")
 
 
 @pytest.fixture
@@ -36,11 +36,7 @@ def order_api(tmp_path, monkeypatch):
 
 @pytest.fixture
 def customer_api(order_api, monkeypatch):
-    monkeypatch.setitem(
-        app.dependency_overrides,
-        get_current_active_customer,
-        lambda: AuthenticatedCustomer(customer_id="customer_001"),
-    )
+    monkeypatch.setitem(app.dependency_overrides, get_current_account, lambda: CUSTOMER)
     return order_api
 
 
@@ -56,7 +52,7 @@ def test_order_endpoints_require_authentication_even_with_claimed_customer(order
 
 def test_order_detail_preserves_purchase_snapshot(customer_api):
     client, repository = customer_api
-    order = repository.save(make_order())
+    order = repository.save(make_order(customer_id=CUSTOMER.id))
 
     response = client.get(f"/orders/{order.order_id}")
 
@@ -67,10 +63,10 @@ def test_order_detail_preserves_purchase_snapshot(customer_api):
 
 def test_order_history_returns_only_owned_orders(customer_api):
     client, repository = customer_api
-    owned = [repository.save(make_order(order_id)) for order_id in ("first", "second")]
+    owned = [repository.save(make_order(order_id, CUSTOMER.id)) for order_id in ("first", "second")]
     repository.save(make_order("foreign", "customer_002"))
 
-    response = client.get("/customers/customer_001/orders")
+    response = client.get(f"/customers/{CUSTOMER.id}/orders")
 
     assert response.status_code == 200
     assert response.json() == [order.model_dump(mode="json") for order in owned]
@@ -79,7 +75,7 @@ def test_order_history_returns_only_owned_orders(customer_api):
 def test_empty_order_history_returns_empty_list(customer_api):
     client, _ = customer_api
 
-    response = client.get("/customers/customer_001/orders")
+    response = client.get(f"/customers/{CUSTOMER.id}/orders")
 
     assert response.status_code == 200
     assert response.json() == []

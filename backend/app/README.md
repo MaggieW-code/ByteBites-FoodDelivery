@@ -10,7 +10,7 @@ The backend application package. It holds every backend layer plus the app's con
 | Path | Role |
 |---|---|
 | `routes/` | HTTP layer: one router per feature |
-| `dependencies/` | FastAPI dependencies routes declare with `Depends`: authentication (401) and role checks (403) |
+| `dependencies/` | FastAPI dependencies routes declare with `Depends`: each feature's service builders, authentication (401) and role checks (403) |
 | `services/` | Business rules and domain errors |
 | `repositories/` | The only code that reads or writes `data/` |
 | `models/` | Pydantic models shared by every layer |
@@ -26,8 +26,8 @@ Each folder has its own README with the details.
   outside this package.
 - Requests flow `routes → services → repositories → data`. `models/` is imported by all of
   them and imports none of them.
-- Protected routes run `dependencies/` before their own code. The auth dependency builds
-  `AuthService` from `config.py` paths; tests swap it with `app.dependency_overrides`.
+- Protected routes run `dependencies/` before their own code. `dependencies/accounts.py` builds
+  `AuthService` and `AccountService` from `config.py` paths; tests swap them with `app.dependency_overrides`.
 - `config.py` is meant to give repositories their file paths, so tests and deployments can
   point at other files.
 - Tests live outside the package in `backend/tests/`.
@@ -41,5 +41,5 @@ Each folder has its own README with the details.
 - A new feature adds one file per layer (`<feature>_routes.py`, `<feature>_service.py`,
   `<feature>_repository.py`, `<feature>_model.py`) and registers its router in `main.py`.
 - Not yet true:
-  - Only the auth dependency calls `config.py`. Other routes hardcode their own data paths (F1, F2, F3).
+  - Restaurant routes build their repository at import time instead of through `dependencies/` (F1, F2, F3).
   - `get_restaurant_data_path()`'s `ValueError` check can never trigger (F22).

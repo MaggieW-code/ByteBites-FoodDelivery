@@ -1,38 +1,23 @@
 """FastAPI dependencies that answer "who is calling?" (401) and "may they?" (403) before a route runs."""
 
 from collections.abc import Callable
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from backend.app.config import get_accounts_data_path, get_auth_token_lifetime, get_sessions_data_path
+from backend.app.dependencies.accounts import AccountServiceDependency, AuthServiceDependency
 from backend.app.models.accounts.account_model import RestaurantAccount, Role
 from backend.app.models.accounts.auth_model import AuthenticatedAccount
-from backend.app.repositories.accounts.account_repository import AccountRepository
-from backend.app.repositories.accounts.session_repository import SessionRepository
-from backend.app.services.accounts.account_service import AccountNotFoundError, AccountService
+from backend.app.services.accounts.account_service import AccountNotFoundError
 from backend.app.services.accounts.auth_service import (
     AccountDeactivatedError,
-    AuthService,
     InvalidTokenError,
     SessionExpiredError,
 )
 
 bearer_scheme = HTTPBearer(auto_error=False, description="Token from POST /auth/sign-in")
 BEARER_CHALLENGE = {"WWW-Authenticate": "Bearer"}
-
-
-def get_auth_service() -> AuthService:
-    return AuthService(
-        AccountRepository(get_accounts_data_path()),
-        SessionRepository(get_sessions_data_path()),
-        token_lifetime=get_auth_token_lifetime(),
-    )
-
-
-def get_account_service() -> AccountService:
-    return AccountService(AccountRepository(get_accounts_data_path()), SessionRepository(get_sessions_data_path()))
 
 
 def get_bearer_token(
@@ -44,8 +29,7 @@ def get_bearer_token(
 
 
 def get_current_account(
-    token: Annotated[str, Depends(get_bearer_token)],
-    auth_service: Annotated[AuthService, Depends(get_auth_service)],
+    token: Annotated[str, Depends(get_bearer_token)], auth_service: AuthServiceDependency
 ) -> AuthenticatedAccount:
     try:
         return auth_service.resolve_token(token)
@@ -66,12 +50,11 @@ def require_role(*allowed_roles: Role) -> Callable[[AuthenticatedAccount], Authe
     return check_role
 
 
+CurrentCustomer = Annotated[AuthenticatedAccount, Depends(require_role("customer"))]
 CurrentRestaurantOwner = Annotated[AuthenticatedAccount, Depends(require_role("restaurant_owner"))]
 
 
-def get_current_restaurant_owner(
-    identity: CurrentRestaurantOwner, accounts: Annotated[AccountService, Depends(get_account_service)]
-) -> RestaurantAccount:
+def get_current_restaurant_owner(identity: CurrentRestaurantOwner, accounts: AccountServiceDependency) -> RestaurantAccount:
     try:
         return accounts.get_restaurant_owner(identity.id)
     except AccountNotFoundError as error:
@@ -79,7 +62,20 @@ def get_current_restaurant_owner(
 
 
 RestaurantOwnerProfile = Annotated[RestaurantAccount, Depends(get_current_restaurant_owner)]
-restaurant_manager_responses = {
-    401: {"description": "Missing, invalid, or expired bearer token"},
-    403: {"description": "Requires an active restaurant manager account (restaurant_owner)"},
-}
+
+
+def auth_responses(role: Role | None = None) -> dict[int | str, dict[str, Any]]:
+    """OpenAPI docs for the 401 and 403 these dependencies raise. Merge a route's own codes with `|`.
+
+    With no role, the 403 is the deactivated-account case of `get_current_account`.
+    """
+    return {
+        401: {
+            "description": "Missing, invalid, expired, or signed-out bearer token",
+            "headers": {"WWW-Authenticate": {"schema": {"type": "string", "example": "Bearer"}}},
+        },
+        403: {"description": f"Requires an active {role} account" if role else "Account is deactivated"},
+    }
+
+
+restaurant_manager_responses = auth_responses("restaurant_owner")

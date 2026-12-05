@@ -27,13 +27,13 @@ can change without coupling services to file formats or file operations.
 |---|---|---|---|---|
 | Restaurants | `routes/restaurant_routes.py` | `services/restaurant_service.py` | `repositories/restaurant_repository.py` | `data/restaurants.json` |
 | Menus | `routes/menu_routes.py` | `services/menu_service.py` | `repositories/menu_repository.py` | `data/menus.json` |
-| Shopping cart | `routes/cart_routes.py`, `routes/cart_auth.py` (+ `dependencies/commerce.py`) | `services/cart_service.py` | `repositories/cart_repository.py` | `data/carts.json` |
-| Checkout | `routes/checkout_routes.py` (+ `dependencies/commerce.py`, `routes/auth_dependencies.py`) | `services/checkout_service.py` (uses cart, menu, and account services) | `repositories/order_repository.py` | `data/orders.json` |
-| Orders | `routes/order_routes.py` (+ `dependencies/orders.py`, `routes/auth_dependencies.py`) | `services/order_service.py` | `repositories/order_repository.py` | `data/orders.json` |
+| Shopping cart | `routes/cart_routes.py` (+ `dependencies/commerce.py`, `dependencies/auth.py`) | `services/cart_service.py` | `repositories/cart_repository.py` | `data/carts.json` |
+| Checkout | `routes/checkout_routes.py` (+ `dependencies/commerce.py`, `dependencies/auth.py`) | `services/checkout_service.py` (uses cart, menu, and account services) | `repositories/order_repository.py` | `data/orders.json` |
+| Orders | `routes/order_routes.py` (+ `dependencies/orders.py`, `dependencies/auth.py`) | `services/order_service.py` | `repositories/order_repository.py` | `data/orders.json` |
 | Deliveries | `routes/delivery_routes.py` (+ `dependencies/deliveries.py`) | `services/delivery_service.py` (uses `OrderService`) | `repositories/delivery_repository.py` | `data/deliveries.json` |
 | Reports | `routes/report_routes.py` (+ `dependencies/orders.py`) | `services/report_service.py` (uses `OrderService`) | `repositories/order_repository.py` | `data/orders.json` (read only) |
-| Auth | `routes/accounts/auth_routes.py` (+ `dependencies/auth.py`) | `services/accounts/auth_service.py` | `repositories/accounts/account_repository.py`, `repositories/accounts/session_repository.py` | `data/accounts.json`, `data/sessions.json` |
-| Customer accounts | `routes/accounts/customer_routes.py` (+ `dependencies/auth.py`) | `services/accounts/account_service.py`, `services/accounts/account_factory.py` | `repositories/accounts/account_repository.py` | `data/accounts.json` |
+| Auth | `routes/accounts/auth_routes.py` (+ `dependencies/accounts.py`, `dependencies/auth.py`) | `services/accounts/auth_service.py` | `repositories/accounts/account_repository.py`, `repositories/accounts/session_repository.py` | `data/accounts.json`, `data/sessions.json` |
+| Customer accounts | `routes/accounts/customer_routes.py` (+ `dependencies/accounts.py`, `dependencies/auth.py`) | `services/accounts/account_service.py`, `services/accounts/account_factory.py` | `repositories/accounts/account_repository.py` | `data/accounts.json` |
 
 Layers stay the top-level folders. Inside a layer, a feature with several files there gets
 its own subfolder (`models/accounts/`, `repositories/accounts/`, `services/accounts/`,

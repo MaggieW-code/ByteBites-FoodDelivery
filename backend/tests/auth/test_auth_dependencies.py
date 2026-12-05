@@ -7,7 +7,8 @@ import pytest
 from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 
-from backend.app.dependencies.auth import get_auth_service, get_current_account, require_role
+from backend.app.dependencies.accounts import get_auth_service
+from backend.app.dependencies.auth import get_current_account, require_role
 from backend.app.models.accounts.auth_model import AuthenticatedAccount, SignInRequest
 from backend.app.services.accounts.auth_service import AuthService
 from backend.tests.auth.auth_helpers import TEST_PASSWORD, TOKEN_LIFETIME, FakeClock
@@ -42,7 +43,7 @@ def test_valid_token_identifies_the_account(probe_client: TestClient, auth_servi
     response = probe_client.get("/whoami", headers=bearer(auth_service, "cara@example.com"))
 
     assert response.status_code == 200
-    assert response.json() == {"id": "cust_001", "role": "customer", "is_active": True}
+    assert response.json() == {"id": "cust_001", "role": "customer"}
 
 
 @pytest.mark.parametrize(
