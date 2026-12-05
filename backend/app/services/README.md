@@ -28,7 +28,8 @@ workflow. Services can be tested without HTTP or real files.
 - Take request models from `models/` and return stored models.
 - Cross-feature access goes through the other feature's service: `MenuService` asks
   `RestaurantService` whether a restaurant exists; restaurant and menu writes check ownership with `AccountService.ensure_owns`;
-  `OrderService` loads the owner with `get_restaurant_owner` (see below).
+  `OrderService` loads the owner with `get_restaurant_owner` (see below). The one exception:
+  `CheckoutService` saves orders through `OrderRepository`.
 
 ## Conventions
 
