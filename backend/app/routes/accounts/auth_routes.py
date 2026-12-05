@@ -2,22 +2,18 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
+from backend.app.dependencies.accounts import AccountServiceDependency, AuthServiceDependency
 from backend.app.dependencies.auth import (
     BEARER_CHALLENGE,
-    get_account_service,
-    get_auth_service,
+    auth_responses,
     get_bearer_token,
     get_current_account,
 )
 from backend.app.models.accounts.account_model import Account
 from backend.app.models.accounts.auth_model import AuthenticatedAccount, SignInRequest, TokenResponse
-from backend.app.services.accounts.account_service import AccountService
-from backend.app.services.accounts.auth_service import AccountDeactivatedError, AuthService, InvalidCredentialsError
+from backend.app.services.accounts.auth_service import AccountDeactivatedError, InvalidCredentialsError
 
 router = APIRouter(prefix="/auth", tags=["auth"])
-
-AuthServiceDependency = Annotated[AuthService, Depends(get_auth_service)]
-AccountServiceDependency = Annotated[AccountService, Depends(get_account_service)]
 
 
 @router.post(
@@ -42,10 +38,7 @@ def sign_in(request: SignInRequest, auth_service: AuthServiceDependency) -> Toke
     "/me",
     response_model=Account,
     description="Return the signed-in caller's public profile. Never includes the password hash.",
-    responses={
-        401: {"description": "Missing, invalid, expired, or signed-out token"},
-        403: {"description": "Account is deactivated"},
-    },
+    responses=auth_responses(),
 )
 def me(
     account: Annotated[AuthenticatedAccount, Depends(get_current_account)], account_service: AccountServiceDependency

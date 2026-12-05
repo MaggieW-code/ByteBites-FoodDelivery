@@ -4,10 +4,10 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi import Path as PathParameter
 
 from backend.app.config import get_restaurant_data_path
+from backend.app.dependencies.accounts import get_account_service
 from backend.app.dependencies.auth import (
     CurrentRestaurantOwner,
     RestaurantOwnerProfile,
-    get_account_service,
     restaurant_manager_responses,
 )
 from backend.app.models.restaurant_model import (

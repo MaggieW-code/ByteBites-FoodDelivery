@@ -18,7 +18,6 @@ class AuthenticatedAccount(BaseModel):
 
     id: EightCharId
     role: Role
-    is_active: bool
 
 
 class Session(BaseModel):

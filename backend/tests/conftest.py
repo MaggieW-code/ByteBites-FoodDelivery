@@ -102,9 +102,10 @@ def client(
 @pytest.fixture
 def allow_restaurant_manager(monkeypatch: pytest.MonkeyPatch, write_json, tmp_path, restaurant_records) -> None:
     # The restaurant/menu behavior tests assume a signed-in manager. API workflow tests use real sign-in.
-    account = AuthenticatedAccount(id="owner001", role="restaurant_owner", is_active=True)
+    account = AuthenticatedAccount(id="owner001", role="restaurant_owner")
     stored = {
         **account.model_dump(),
+        "is_active": True,
         "full_name": "Restaurant Owner",
         "email": "owner@example.com",
         "phone": "250-555-0100",

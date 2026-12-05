@@ -25,7 +25,8 @@ is valid.
 | | `UpdateCustomerRequest` | `PATCH /customers/me` body: `full_name`, `email`, `phone`, all optional. Undeclared fields (`role`, `is_active`, `password`, `delivery_addresses`) are ignored |
 | | `AccountBase` → `CustomerAccount`, `RestaurantAccount`, `AdminAccount`; `Account` | API responses. `Account` picks the class from `role` |
 | | `StoredCredentials` → `Stored<Role>Account`; `StoredAccount` | Stored records: the public account plus `password_hash` |
-| `accounts/auth_model.py` | `AuthenticatedAccount` | The signed-in caller (`id`, `role`, `is_active`), built by authentication and read by protected routes |
+| | `account_adapter`, `stored_account_adapter` | `TypeAdapter`s for the `Account` and `StoredAccount` unions: validate a dict into the class its `role` picks. Built once here and imported by services |
+| `accounts/auth_model.py` | `AuthenticatedAccount` | The signed-in caller (`id`, `role`), built by authentication and read by protected routes. Only active accounts get one |
 | | `Session` | A stored sign-in: `token_hash` (never the raw token), `account_id`, `created_at`, `expires_at` |
 | | `LoginEmail` | Sign-in email: trimmed, lowercased, 1–254 characters, no format check, so stored addresses always look up (registration uses `Email`) |
 | | `SignInRequest` | Request body for signing in. `email` is a `LoginEmail`, password is `SecretStr` |
