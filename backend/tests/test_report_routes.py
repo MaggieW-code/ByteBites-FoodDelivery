@@ -152,3 +152,20 @@ def test_reports_use_saved_restaurant_name_and_separate_currencies(client, monke
     ]
     assert row["revenue"] == expected
     assert report["most_ordered_items"][0]["revenue"] == expected
+
+
+def test_reports_name_restaurants_from_the_newest_order_even_without_a_timezone(client, monkeypatch, write_json):
+    saved = [
+        {**order("older001", "delivered"), "restaurant_snapshot": {"name": "Old Name", "address": "1 Main St"}},
+        {
+            **order("newer001", "delivered"),
+            "created_at": "2026-11-24T12:00:00",
+            "restaurant_snapshot": {"name": "New Name", "address": "1 Main St"},
+        },
+    ]
+    enable_reports(monkeypatch, write_json("orders.json", saved))
+
+    response = client.get("/reports")
+
+    assert response.status_code == 200
+    assert response.json()["revenue_by_restaurant"][0]["restaurant_name"] == "New Name"
