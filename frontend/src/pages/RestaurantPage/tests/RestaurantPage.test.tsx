@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { CartProvider } from "../../../hooks/useCart";
 import { RestaurantPage } from "../RestaurantPage";
 import { fetchRestaurantById } from "../../../api/restaurants";
 import { fetchMenu } from "../../../api/menus";
@@ -29,9 +30,11 @@ const menu: Menu = {
 const renderPage = (restaurantId = "rest_001") =>
   render(
     <MemoryRouter initialEntries={[`/restaurants/${restaurantId}`]}>
-      <Routes>
-        <Route path="/restaurants/:restaurantId" element={<RestaurantPage />} />
-      </Routes>
+      <CartProvider token={null}>
+        <Routes>
+          <Route path="/restaurants/:restaurantId" element={<RestaurantPage />} />
+        </Routes>
+      </CartProvider>
     </MemoryRouter>,
   );
 
