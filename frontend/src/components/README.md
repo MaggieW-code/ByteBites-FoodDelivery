@@ -13,6 +13,7 @@ dropped into any page.
 | `Field.tsx` | Label + input; an `error` sets `aria-invalid` and links the message with `aria-describedby` | `AccountPage`, `ProfilePage` |
 | `Card.tsx` | White bordered box; `as` picks `div`, `section`, `article` or `li` | `DiscoverPage` (`RestaurantCard`) |
 | `Badge.tsx` | Pill label in `success` (with dot), `neutral` or `primary` tone | `DiscoverPage` (`RestaurantCard`, "Closed") |
+| `RestaurantSaveSummary.tsx` | Saved restaurant name, ID, cuisine and address | Restaurant create and update forms |
 | `*.module.css` | Each component's styles, built only from `styles/tokens.css` | Its component |
 | `tests/` | Vitest cases for Button, Field, Card, Badge | |
 | `CreateRestaurantForm.tsx` | Name / cuisine / address form → `createRestaurant`, then shows the created restaurant | `/manage/restaurants` (inline in `App.tsx`) |
@@ -38,8 +39,7 @@ dropped into any page.
 - Accessible by default: every input has a `<label htmlFor>`, errors use `role="alert"`,
   status messages use `role="status"`.
 - Not yet true:
-  - The two forms are near-copies (state, validation, submit, error handling), and the
-    update form asks the user to type a raw restaurant ID (F32).
+  - The two restaurant forms share components and styles but manage their own validation and submits.
 - Proposed: forms use React Hook Form with Zod
   schemas (starting with Customer Accounts), submit through TanStack Query mutations, and
   show `ApiError` field errors; after the move, feature components live in
