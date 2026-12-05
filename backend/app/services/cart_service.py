@@ -15,7 +15,7 @@ from backend.app.models.cart_model import (
     Identifier,
     PositiveQuantity,
 )
-from backend.app.models.menu_model import MenuItem, price_adapter
+from backend.app.models.menu_model import MenuListItem
 from backend.app.repositories.cart_repository import CartDataError, CartRepository
 from backend.app.services.ids import IdGenerator, new_unique_id
 from backend.app.services.menu_service import (
@@ -223,7 +223,7 @@ class CartService:
                 return index
         raise CartItemNotFoundError(f"Item '{menu_item_id}' is not in the cart")
 
-    def _menu_items(self, restaurant_id: str, *, require_active: bool = False) -> dict[str, MenuItem]:
+    def _menu_items(self, restaurant_id: str, *, require_active: bool = False) -> dict[str, MenuListItem]:
         try:
             menu = self.menu_service.get_menu(restaurant_id, require_active=require_active)
         except MenuRestaurantNotFoundError:
@@ -235,14 +235,15 @@ class CartService:
         return {item.id: item for item in menu.items}
 
     @staticmethod
-    def _menu_item(menu_items: dict[str, MenuItem], menu_item_id: str) -> MenuItem:
+    def _menu_item(menu_items: dict[str, MenuListItem], menu_item_id: str) -> MenuListItem:
         try:
             return menu_items[menu_item_id]
         except KeyError as error:
             raise CartMenuItemNotFoundError(f"Menu item '{menu_item_id}' was not found") from error
 
-    def _response(self, cart: Cart, menu_items: dict[str, MenuItem] | None = None) -> CartResponse:
+    def _response(self, cart: Cart, menu_items: dict[str, MenuListItem] | None = None) -> CartResponse:
         subtotal = Decimal("0.00")
+        unavailable_item_ids = []
         if cart.items:
             if cart.restaurant_id is None:
                 raise CartStorageError(f"Cart '{cart.id}' has items without a restaurant")
@@ -250,11 +251,10 @@ class CartService:
                 menu_items = self._menu_items(cart.restaurant_id)
 
             for item in cart.items:
-                menu_item = self._menu_item(menu_items, item.menu_item_id)
-                try:
-                    price = price_adapter.validate_python(menu_item.price)
-                except ValidationError as error:
-                    raise CartStorageError(f"Invalid menu price for item '{item.menu_item_id}'") from error
-                subtotal += price * item.quantity
+                menu_item = menu_items.get(item.menu_item_id)
+                if menu_item is None or not menu_item.is_available:
+                    unavailable_item_ids.append(item.menu_item_id)
+                else:
+                    subtotal += menu_item.price * item.quantity
 
-        return CartResponse(**cart.model_dump(), subtotal=subtotal, total=subtotal)
+        return CartResponse(**cart.model_dump(), subtotal=subtotal, total=subtotal, unavailable_item_ids=unavailable_item_ids)

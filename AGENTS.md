@@ -54,8 +54,8 @@ Frontend (`frontend/src/`):
 Code rules:
 - A layer calls only the layer directly below it. Routes never call repositories; components
   never call `fetch`.
-- Known exception: `MenuService` uses `RestaurantRepository` to check a restaurant exists.
-  New cross-feature access goes through the other feature's service, not its repository.
+- Cross-feature access goes through the other feature's service, not its repository
+  (e.g. `MenuService` asks `RestaurantService` whether a restaurant exists).
 - Every behaviour change ships with tests in `backend/tests/` (pytest) or the frontend
   (vitest).
 - Frontend `types/` change together with the backend models they mirror.

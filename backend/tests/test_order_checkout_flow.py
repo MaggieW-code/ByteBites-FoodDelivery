@@ -181,8 +181,7 @@ def test_checkout_rejects_a_restaurant_deactivated_after_cart_creation(order_flo
     headers = sign_in(client)
     cart_id = fill_cart(client, headers)
     original_cart = carts.get_by_id(cart_id)
-    restaurant_store = RestaurantRepository(tmp_path / "restaurants.json")
-    restaurants = restaurant_store.get_all()
+    restaurants = json.loads((tmp_path / "restaurants.json").read_text(encoding="utf-8"))
     restaurants[0]["is_active"] = False
     write_json("restaurants.json", restaurants)
 
@@ -312,8 +311,7 @@ def test_order_keeps_purchase_details_after_sources_change(order_flow, tmp_path,
     menus = json.loads((tmp_path / "menus.json").read_text(encoding="utf-8"))
     menus[0]["items"][0].update(name="New Burger", price="20.00")
     write_json("menus.json", menus)
-    restaurant_store = RestaurantRepository(tmp_path / "restaurants.json")
-    restaurants = restaurant_store.get_all()
+    restaurants = json.loads((tmp_path / "restaurants.json").read_text(encoding="utf-8"))
     restaurants[0].update(name="New Burger Shop", is_active=False)
     write_json("restaurants.json", restaurants)
 

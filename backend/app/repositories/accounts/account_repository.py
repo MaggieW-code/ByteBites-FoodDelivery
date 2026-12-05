@@ -1,7 +1,6 @@
 from collections.abc import Callable
 from pathlib import Path
 
-from filelock import FileLock
 from pydantic import TypeAdapter, ValidationError
 
 from backend.app.models.accounts.account_model import StoredAccount
@@ -22,7 +21,7 @@ class AccountRepository:
         return next((account for account in self.load_all() if account.email == email), None)
 
     def add(self, account: StoredAccount) -> StoredAccount:
-        with self._lock():
+        with self.store.lock():
             accounts = self.load_all()
             accounts.append(account)
             self.save_all(accounts)
@@ -36,7 +35,7 @@ class AccountRepository:
 
         Returns None when no account has that ID. If `change` raises, nothing is saved.
         """
-        with self._lock():
+        with self.store.lock():
             accounts = self.load_all()
             for index, existing in enumerate(accounts):
                 if existing.id == account_id:
@@ -44,11 +43,6 @@ class AccountRepository:
                     self.save_all(accounts)
                     return accounts[index]
         return None
-
-    def _lock(self) -> FileLock:
-        path = self.store.data_path.resolve()
-        path.parent.mkdir(parents=True, exist_ok=True)
-        return FileLock(path.with_name(path.name + ".lock"), timeout=10)
 
     def load_all(self) -> list[StoredAccount]:
         try:

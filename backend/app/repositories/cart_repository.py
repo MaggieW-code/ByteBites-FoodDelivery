@@ -1,6 +1,4 @@
 import json
-from collections.abc import Iterator
-from contextlib import contextmanager
 from pathlib import Path
 
 from filelock import FileLock
@@ -21,13 +19,11 @@ class CartDataMalformedError(CartDataError):
 class CartRepository:
     def __init__(self, data_path: Path):
         self.data_path = Path(data_path).resolve()
-        self._lock = FileLock(self.data_path.with_name(self.data_path.name + ".lock"), timeout=10)
+        self.store = JsonListStore(self.data_path)
 
-    @contextmanager
-    def locked(self) -> Iterator[None]:
-        self.data_path.parent.mkdir(parents=True, exist_ok=True)
-        with self._lock:
-            yield
+    def locked(self) -> FileLock:
+        """The cart file lock. CartService holds it across a whole cart operation or checkout."""
+        return self.store.lock()
 
     def get_all(self) -> list[Cart]:
         try:
@@ -98,4 +94,4 @@ class CartRepository:
 
     def _save(self, carts: list[Cart]) -> None:
         records = [cart.model_dump(mode="json") for cart in carts]
-        JsonListStore(self.data_path).save(records)
+        self.store.save(records)

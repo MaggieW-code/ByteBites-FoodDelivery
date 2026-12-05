@@ -14,6 +14,7 @@ from backend.app.services.accounts.account_service import AccountService
 from backend.app.services.accounts.password_hashing import hash_password
 from backend.app.services.cart_service import CartService, CartValidationError
 from backend.app.services.menu_service import MenuService
+from backend.app.services.restaurant_service import RestaurantService
 from main import app
 
 
@@ -22,8 +23,8 @@ def cart_api(tmp_path, monkeypatch):
     restaurant_path = tmp_path / "restaurants.json"
     restaurant_path.write_text(
         json.dumps([
-            {"id": "rest_001", "is_active": True},
-            {"id": "rest_002", "is_active": True},
+            {"id": "rest_001", "name": "Cafe A", "cuisine": "Cafe", "rating": 4.0, "address": "1 St", "is_active": True},
+            {"id": "rest_002", "name": "Cafe B", "cuisine": "Cafe", "rating": 4.0, "address": "1 St", "is_active": True},
         ]),
         encoding="utf-8",
     )
@@ -45,7 +46,11 @@ def cart_api(tmp_path, monkeypatch):
     ]), encoding="utf-8")
     repository = CartRepository(tmp_path / "carts.json")
     service = CartService(
-        repository, MenuService(MenuRepository(menu_path), RestaurantRepository(restaurant_path), Mock(spec=AccountService))
+        repository, MenuService(
+            MenuRepository(menu_path),
+            RestaurantService(RestaurantRepository(restaurant_path), Mock(spec=AccountService)),
+            Mock(spec=AccountService),
+        )
     )
     monkeypatch.setitem(app.dependency_overrides, get_cart_service, lambda: service)
     with TestClient(app) as client:
@@ -109,6 +114,7 @@ def test_cart_lifecycle_and_response_schema(authenticated_api):
         "status": "active",
         "subtotal": "0.00",
         "total": "0.00",
+        "unavailable_item_ids": [],
     }
     assert client.post("/cart").json() == empty_cart
 

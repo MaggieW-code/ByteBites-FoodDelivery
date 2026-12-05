@@ -70,8 +70,8 @@ def restaurant_service(restaurant_repository: RestaurantRepository) -> Restauran
 
 
 @pytest.fixture
-def menu_service(menu_repository: MenuRepository, restaurant_repository: RestaurantRepository) -> MenuService:
-    return MenuService(menu_repository, restaurant_repository, Mock(spec=AccountService))
+def menu_service(menu_repository: MenuRepository, restaurant_service: RestaurantService) -> MenuService:
+    return MenuService(menu_repository, restaurant_service, Mock(spec=AccountService))
 
 
 # Built once per test session; it holds no data, so sharing it is safe

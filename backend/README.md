@@ -44,13 +44,8 @@ Prices (POST and PATCH) may be a number or a decimal string, must be 0 or more
 (0 is a free item), have at most 2 decimal places and be at most 999999.99; otherwise 422.
 New item IDs are unique across all menus.
 
-`MenuService.get_menu_item(menu_item_id)` looks up a single item by ID across
-all menus for callers that need a lookup by item ID. It returns a `MenuItem` (price as `Decimal`,
-availability, restaurant ID) and raises `MenuItemNotFoundError`,
-`MenuRestaurantNotFoundError`, or `MenuRestaurantInactiveError`. If
-`menus.json` has the same item ID more than once, it raises
-`MenuDataIntegrityError` instead of guessing (the repository's
-`DuplicateMenuItemIdError` never leaves the service).
+A stored item that breaks these rules (only possible by editing `menus.json` by hand) is left
+out of the menu, the cart and checkout, and logged as a warning; the rest of the menu still loads.
 
 Run isolated menu tests with `python3 -m pytest backend/tests/test_menu.py -v`.
 

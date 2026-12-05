@@ -18,7 +18,7 @@ def restaurant_records():
 
 
 def test_repository_lookup(restaurant_repository):
-    assert restaurant_repository.get_by_id("rest_002")["name"] == "Second"
+    assert restaurant_repository.get_by_id("rest_002").name == "Second"
     assert restaurant_repository.get_by_id("rest_999") is None
 
 
@@ -37,7 +37,7 @@ def test_service_unknown_id(restaurant_repository):
 def test_details_response(client, restaurant_repository):
     response = client.get("/restaurants/rest_002")
     assert response.status_code == 200
-    assert response.json() == restaurant_repository.get_by_id("rest_002")
+    assert response.json() == restaurant_repository.get_by_id("rest_002").model_dump()
     Restaurant.model_validate(response.json())
 
 

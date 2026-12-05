@@ -5,7 +5,7 @@ from fastapi import Path as PathParameter
 
 from backend.app.dependencies.auth import CurrentRestaurantOwner, auth_responses
 from backend.app.dependencies.menus import MenuServiceDependency
-from backend.app.models.menu_model import CreateMenuItem, Menu, MenuItem, MenuItemId, UpdateMenuItem
+from backend.app.models.menu_model import CreateMenuItemRequest, Menu, MenuItem, MenuItemId, UpdateMenuItemRequest
 from backend.app.models.restaurant_model import RestaurantId
 from backend.app.services.menu_service import (
     MenuItemNotFoundError,
@@ -53,7 +53,7 @@ def restaurant_menu(
     responses=auth_responses("restaurant_owner") | {404: {"description": "Restaurant not found"}},
 )
 def add_menu(
-    data: CreateMenuItem,
+    data: CreateMenuItemRequest,
     restaurant_id: RestaurantIdPath,
     owner: CurrentRestaurantOwner,
     menu_service: MenuServiceDependency,
@@ -73,11 +73,11 @@ def add_menu(
 def update_menu(
     restaurant_id: RestaurantIdPath,
     menu_item_id: MenuItemIdPath,
-    data: UpdateMenuItem,
+    data: UpdateMenuItemRequest,
     owner: CurrentRestaurantOwner,
     menu_service: MenuServiceDependency,
 ) -> MenuItem:
     try:
         return menu_service.update_menu(restaurant_id, menu_item_id, data, owner_id=owner.id)
     except (MenuItemNotFoundError, MenuRestaurantNotFoundError) as error:
-        raise HTTPException(status_code=404, detail="Menu item not found") from error
+        raise HTTPException(status_code=404, detail=str(error)) from error
