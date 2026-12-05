@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { saveAccessToken } from "../../api/client";
@@ -34,6 +34,7 @@ const json = (body: unknown, status = 200) =>
 function stubApi(overrides: Record<string, () => Response | Promise<Response>> = {}) {
   const defaults = {
     "GET /auth/me": () => json(account),
+    "GET /customers/me": () => json(account),
     "GET /cart": () => json(cart),
     "GET /restaurants/rest_001": () => json({ name: "Burger Craft" }),
     "GET /restaurants/rest_001/menu": () => json({ currency: "CAD", items: [{ id: "item_001", name: "Classic Burger", is_available: true }] }),
@@ -126,7 +127,7 @@ describe("customer checkout and order confirmation", () => {
     expect(await screen.findByRole("link", { name: "Cart (0)" })).toBeTruthy();
     expect(screen.getByText(address.address)).toBeTruthy();
     expect(screen.getByText(/Final total.*25.00/)).toBeTruthy();
-    expect(screen.getByText("Payment status unavailable")).toBeTruthy();
+    expect(screen.queryByText(/Payment/)).toBeNull();
     fireEvent.click(screen.getByRole("link", { name: "View order" }));
     expect(await screen.findByRole("heading", { name: "Order details" })).toBeTruthy();
     expect(checkoutCalls(fetch)).toHaveLength(1);
@@ -137,8 +138,60 @@ describe("customer checkout and order confirmation", () => {
     showRoute("/orders/order_001/confirmation");
     expect(await screen.findByRole("heading", { name: "Order placed" })).toBeTruthy();
     expect(checkoutCalls(fetch)).toHaveLength(0);
-    fireEvent.click(screen.getByRole("link", { name: "Order history" }));
-    expect(await screen.findByRole("link", { name: /Burger Craft.*order_001/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("link", { name: "My orders" }));
+    const active = within(await screen.findByRole("region", { name: "Active orders" }));
+    expect(active.getByRole("link", { name: "Burger Craft" }).getAttribute("href")).toBe("/orders/order_001");
+    expect(active.getByText("2× Classic Burger")).toBeTruthy();
+    expect(active.getByText("$25.00")).toBeTruthy();
+  });
+
+  it("shows order progress and lets the customer cancel while it is placed", async () => {
+    let current = order;
+    const fetch = stubApi({
+      "GET /orders/order_001": () => json(current),
+      "POST /orders/order_001/cancel": () => json(current = { ...order, status: "cancelled" }),
+    });
+    showRoute("/orders/order_001");
+    const progress = within(await screen.findByRole("list", { name: "Order progress" }));
+    expect(progress.getByText("Placed").getAttribute("aria-current")).toBe("step");
+    fireEvent.click(screen.getByRole("button", { name: "Cancel order" }));
+    expect(await screen.findByText("Cancelled")).toBeTruthy();
+    expect(screen.queryByRole("list", { name: "Order progress" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Cancel order" })).toBeNull();
+    expect(fetch.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(1);
+  });
+
+  it("splits order history into active and past, and cancels from the list", async () => {
+    const delivered = { ...order, order_id: "order_002", status: "delivered", created_at: "2026-12-01T12:00:00Z" };
+    let current = order;
+    stubApi({
+      "GET /customers/cust_001/orders": () => json([delivered, current]),
+      "POST /orders/order_001/cancel": () => json(current = { ...order, status: "cancelled" }),
+    });
+    showRoute("/orders");
+    const active = within(await screen.findByRole("region", { name: "Active orders" }));
+    const past = within(screen.getByRole("region", { name: "Past orders" }));
+    expect(past.getByText("Delivered")).toBeTruthy();
+    expect(past.queryByRole("button", { name: "Cancel order" })).toBeNull();
+    fireEvent.click(active.getByRole("button", { name: "Cancel order" }));
+    await waitFor(() => expect(screen.queryByRole("region", { name: "Active orders" })).toBeNull());
+    expect(within(screen.getByRole("region", { name: "Past orders" })).getAllByRole("listitem")).toHaveLength(2);
+  });
+
+  it("adds a new address during checkout and selects it", async () => {
+    const work = { id: "addr_002", label: "Work", address: "9 Office Road" };
+    const fetch = stubApi({ "POST /customers/me/addresses": () => json(work, 201) });
+    showRoute();
+    fireEvent.click(await screen.findByRole("button", { name: "Use a new address" }));
+    const form = within(screen.getByRole("form", { name: "New delivery address" }));
+    expect(form.getByLabelText<HTMLInputElement>("Label").required).toBe(true);
+    fireEvent.change(form.getByLabelText("Label"), { target: { value: " Work " } });
+    fireEvent.change(form.getByLabelText("Address"), { target: { value: "9 Office Road" } });
+    fireEvent.submit(form.getByRole("button", { name: "Save address" }).closest("form")!);
+    const select = await screen.findByLabelText<HTMLSelectElement>("Delivery address");
+    await waitFor(() => expect(select.value).toBe("addr_002"));
+    const saved = fetch.mock.calls.find(([url, init]) => String(url).endsWith("/customers/me/addresses") && init?.method === "POST");
+    expect(JSON.parse(String(saved?.[1]?.body))).toEqual({ label: "Work", address: "9 Office Road" });
   });
 
   it("retries an uncertain checkout with the original cart and address IDs", async () => {
@@ -168,6 +221,14 @@ describe("customer checkout and order confirmation", () => {
     fireEvent.click(button);
     expect((await screen.findByRole("alert")).textContent).toBe("Cart contains unavailable items");
     expect((select as HTMLSelectElement).disabled).toBe(false);
+  });
+
+  it("offers an address added after sign-in without a reload", async () => {
+    stubApi({ "GET /auth/me": () => json({ ...account, delivery_addresses: [] }) });
+    showRoute();
+    const select = await screen.findByLabelText("Delivery address");
+    expect(within(select).getByRole("option", { name: "Home · 12 Main Street" })).toBeTruthy();
+    expect(screen.queryByText(/Add a delivery address/)).toBeNull();
   });
 
   it("shows loading, then the empty state for the read-only cart API", async () => {

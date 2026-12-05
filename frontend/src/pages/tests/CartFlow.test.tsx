@@ -156,7 +156,7 @@ describe("Customer cart flow", () => {
     fireEvent.click(screen.getByRole("button", { name: "Remove Classic Burger" }));
     expect(await screen.findByText("Your cart is empty.")).toBeTruthy();
     expect(removeCartItem).toHaveBeenCalledWith("item_001", expect.any(AbortSignal));
-    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Proceed to Checkout" }).disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: "Proceed to Checkout" })).toBeNull();
     expect(screen.getByRole("link", { name: "Continue Shopping" }).getAttribute("href")).toBe("/restaurants");
   });
 

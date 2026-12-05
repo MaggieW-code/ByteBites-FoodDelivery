@@ -48,6 +48,10 @@ export class ApiError extends Error {
   }
 }
 
+/** The backend's reason when it sent one as text, otherwise the fallback. */
+export const errorMessage = (failure: unknown, fallback: string): string =>
+  failure instanceof ApiError && typeof failure.detail === "string" ? failure.detail : fallback;
+
 interface RequestOptions extends RequestInit {
   // Send the saved token. A 401 then means it expired or was revoked: it is cleared and
   // SESSION_EXPIRED_EVENT fires so the app can send the user back to sign in.

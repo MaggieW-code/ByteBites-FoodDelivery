@@ -130,7 +130,6 @@ export function CartPage() {
       {hasLoadedCart && !cart?.items.length && (
         <Card className={styles.panel}>
           <p>Your cart is empty.</p>
-          <Button disabled>Proceed to Checkout</Button>
         </Card>
       )}
       <Link className={styles.continueShopping} to="/restaurants">Continue Shopping</Link>

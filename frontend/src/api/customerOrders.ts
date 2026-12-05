@@ -19,3 +19,7 @@ export function fetchCustomerOrders(customerId: string, signal: AbortSignal): Pr
     signal,
   });
 }
+
+export function cancelCustomerOrder(orderId: string): Promise<CustomerOrder> {
+  return request<CustomerOrder>(`/orders/${encodeURIComponent(orderId)}/cancel`, { method: "POST", isAuthenticated: true });
+}
