@@ -169,3 +169,20 @@ def test_orders_from_another_restaurant_look_missing(delivery_setup):
         service.create_delivery("order_009", owner_id=OWNER.id)
 
     assert deliveries.get_all() == []
+
+
+def test_new_deliveries_use_the_injected_id_and_skip_taken_ones(delivery_setup):
+    _, orders, deliveries, add_order = delivery_setup
+    candidates = iter(["dlv_0001", "dlv_0001", "dlv_0002"])
+
+    def first_free_candidate(is_taken):
+        return next(candidate for candidate in candidates if not is_taken(candidate))
+
+    service = DeliveryService(
+        deliveries, OrderService(orders, accounts_for_owner(OWNER)), clock=lambda: FIXED_TIME, new_id=first_free_candidate
+    )
+    add_order("ready", "order_001")
+    add_order("ready", "order_002")
+
+    assert service.create_delivery("order_001", owner_id=OWNER.id).delivery_id == "dlv_0001"
+    assert service.create_delivery("order_002", owner_id=OWNER.id).delivery_id == "dlv_0002"

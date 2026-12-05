@@ -20,6 +20,7 @@ from backend.app.services.cart_service import (
     CartValidationError,
 )
 from backend.app.services.menu_service import MenuService
+from backend.app.services.restaurant_service import RestaurantService
 
 
 @pytest.fixture
@@ -61,7 +62,11 @@ def service(tmp_path):
 
     return CartService(
         CartRepository(tmp_path / "carts.json"),
-        MenuService(MenuRepository(menu_path), RestaurantRepository(restaurant_path), Mock(spec=AccountService)),
+        MenuService(
+            MenuRepository(menu_path),
+            RestaurantService(RestaurantRepository(restaurant_path), Mock(spec=AccountService)),
+            Mock(spec=AccountService),
+        ),
     )
 
 

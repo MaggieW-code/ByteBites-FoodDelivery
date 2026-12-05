@@ -1,6 +1,7 @@
 import json
 from collections.abc import Callable
 from decimal import Decimal
+from unittest.mock import Mock
 
 from pytest import raises
 
@@ -8,12 +9,14 @@ from backend.app.models.accounts.account_model import RestaurantAccount
 from backend.app.models.menu_model import CreateMenuItemRequest, Menu, MenuItem, UpdateMenuItemRequest
 from backend.app.repositories.menu_repository import MenuRepository
 from backend.app.repositories.restaurant_repository import RestaurantRepository
+from backend.app.services.accounts.account_service import AccountService
 from backend.app.services.ids import IdGenerator, new_unique_id
 from backend.app.services.menu_service import (
     MenuItemNotFoundError,
     MenuRestaurantNotFoundError,
     MenuService,
 )
+from backend.app.services.restaurant_service import RestaurantNotFoundError, RestaurantService
 from backend.tests.auth.auth_helpers import accounts_for_owner
 
 # Owns every restaurant these tests use, so they test menu rules, not ownership.
@@ -68,7 +71,9 @@ def _make_service(
     )
 
     menu_repository = MenuRepository(menu_file)
-    service = MenuService(menu_repository, RestaurantRepository(restaurant_file), accounts_for_owner(owner), new_id=new_id)
+    accounts = accounts_for_owner(owner)
+    restaurants = RestaurantService(RestaurantRepository(restaurant_file), accounts)
+    service = MenuService(menu_repository, restaurants, accounts, new_id=new_id)
     return service, menu_repository, menus
 
 
@@ -299,3 +304,14 @@ def test_menu_writes_reject_a_restaurant_the_owner_does_not_own(tmp_path) -> Non
         service.update_menu("rest_001", "menu_002", UpdateMenuItemRequest(price=3.99), owner_id=other_owner.id)
 
     assert _saved(repository) == menus
+
+
+def test_menu_service_asks_the_restaurant_service_not_its_repository(tmp_path) -> None:
+    # The menu feature depends on the restaurant feature's public service only
+    restaurants = Mock(spec=RestaurantService)
+    restaurants.get_restaurant_by_id.side_effect = RestaurantNotFoundError("Restaurant 'rest_009' not found")
+    service = MenuService(MenuRepository(tmp_path / "menus.json"), restaurants, Mock(spec=AccountService))
+
+    with raises(MenuRestaurantNotFoundError, match="rest_009"):
+        service.get_menu("rest_009")
+    restaurants.get_restaurant_by_id.assert_called_once_with("rest_009")

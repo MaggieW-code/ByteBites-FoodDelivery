@@ -1,10 +1,14 @@
 import json
 import os
+import stat
 import tempfile
 from pathlib import Path
 from typing import Any
 
 from filelock import FileLock
+
+# What a new data file gets: owner read-write, everyone else read (like a file made with open()).
+NEW_FILE_MODE = 0o644
 
 
 class DataFileError(Exception):
@@ -56,8 +60,11 @@ class JsonListStore:
         self.data_path.parent.mkdir(parents=True, exist_ok=True)
         file_descriptor, temporary_name = tempfile.mkstemp(dir=self.data_path.parent, suffix=".tmp")
         try:
+            # mkstemp makes the file owner-only (0o600). Keep the data file's own mode instead.
+            os.chmod(temporary_name, self._file_mode())
             with os.fdopen(file_descriptor, "w", encoding="utf-8") as temporary_file:
                 json.dump(records, temporary_file, indent=2)
+                temporary_file.write("\n")
                 if sync_before_replace:
                     temporary_file.flush()
                     os.fsync(temporary_file.fileno())
@@ -65,3 +72,9 @@ class JsonListStore:
         except BaseException:
             Path(temporary_name).unlink(missing_ok=True)
             raise
+
+    def _file_mode(self) -> int:
+        try:
+            return stat.S_IMODE(self.data_path.stat().st_mode)
+        except FileNotFoundError:
+            return NEW_FILE_MODE

@@ -10,10 +10,10 @@ from backend.app.repositories.restaurant_repository import (
     RestaurantDataError,
     RestaurantDataMalformedError,
     RestaurantDataNotFoundError,
-    RestaurantRepository,
 )
 from backend.app.services.accounts.account_service import AccountNotFoundError, AccountService
 from backend.app.services.ids import IdGenerator, new_unique_id
+from backend.app.services.restaurant_service import RestaurantNotFoundError, RestaurantService
 
 
 class MenuRestaurantNotFoundError(Exception):
@@ -36,13 +36,13 @@ class MenuService:
     def __init__(
         self,
         menu_repository: MenuRepository,
-        restaurant_repository: RestaurantRepository,
+        restaurants: RestaurantService,
         accounts: AccountService,
         *,
         new_id: IdGenerator = new_unique_id,
     ):
         self.menu_repository = menu_repository
-        self.restaurant_repository = restaurant_repository
+        self.restaurants = restaurants
         self.accounts = accounts
         self.new_id = new_id
 
@@ -55,9 +55,7 @@ class MenuService:
 
     def _read_menu(self, restaurant_id: str, *, require_active: bool) -> tuple[Menu, Restaurant]:
         try:
-            restaurant = self.restaurant_repository.get_by_id(restaurant_id)
-            if restaurant is None:
-                raise MenuRestaurantNotFoundError(f"Restaurant '{restaurant_id}' not found")
+            restaurant = self._restaurant(restaurant_id)
             if require_active and not restaurant.is_active:
                 raise MenuRestaurantInactiveError(f"Restaurant '{restaurant_id}' is inactive")
             menu = self.menu_repository.get_by_restaurant_id(restaurant_id)
@@ -82,8 +80,7 @@ class MenuService:
 
     def add_menu(self, restaurant_id: str, data: CreateMenuItemRequest, *, owner_id: str) -> MenuItem:
         self._ensure_owns(owner_id, restaurant_id)
-        if self.restaurant_repository.get_by_id(restaurant_id) is None:
-            raise MenuRestaurantNotFoundError(f"Restaurant '{restaurant_id}' not found")
+        self._restaurant(restaurant_id)
         item = MenuItem(
             id=self._new_item_id(),
             restaurant_id=restaurant_id,
@@ -105,6 +102,12 @@ class MenuService:
         updated = MenuItem.model_validate(item.model_dump() | data.model_dump(exclude_none=True))
         self.menu_repository.update(updated)
         return updated
+
+    def _restaurant(self, restaurant_id: str) -> Restaurant:
+        try:
+            return self.restaurants.get_restaurant_by_id(restaurant_id)
+        except RestaurantNotFoundError as error:
+            raise MenuRestaurantNotFoundError(f"Restaurant '{restaurant_id}' not found") from error
 
     def _ensure_owns(self, owner_id: str, restaurant_id: str) -> None:
         try:

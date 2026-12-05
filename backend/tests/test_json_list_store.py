@@ -1,9 +1,15 @@
 import json
+import stat
 from pathlib import Path
 
 import pytest
 
-from backend.app.repositories.json_list_store import DataFileMalformedError, DataFileMissingError, JsonListStore
+from backend.app.repositories.json_list_store import (
+    NEW_FILE_MODE,
+    DataFileMalformedError,
+    DataFileMissingError,
+    JsonListStore,
+)
 
 
 def test_save_then_load_round_trips(tmp_path: Path) -> None:
@@ -56,3 +62,23 @@ def test_lock_is_one_reentrant_lock_per_store_beside_the_data_file(tmp_path: Pat
 
     assert store.lock().lock_file == str((tmp_path / "new_folder" / "records.json.lock").resolve())
     assert not store.lock().is_locked
+
+
+def test_save_keeps_the_file_mode_and_ends_with_a_newline(tmp_path: Path) -> None:
+    # Regression: mkstemp made every saved file owner-only (0o600) and json.dump left no final newline
+    data_file = tmp_path / "records.json"
+    data_file.write_text("[]\n", encoding="utf-8")
+    data_file.chmod(0o664)
+
+    JsonListStore(data_file).save([{"id": "rec_0001"}])
+
+    assert stat.S_IMODE(data_file.stat().st_mode) == 0o664
+    assert data_file.read_text(encoding="utf-8").endswith("]\n")
+
+
+def test_save_gives_a_new_file_the_usual_mode(tmp_path: Path) -> None:
+    data_file = tmp_path / "records.json"
+
+    JsonListStore(data_file).save([])
+
+    assert stat.S_IMODE(data_file.stat().st_mode) == NEW_FILE_MODE
