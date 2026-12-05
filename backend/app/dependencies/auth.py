@@ -38,12 +38,17 @@ def get_current_account(
         raise HTTPException(status.HTTP_403_FORBIDDEN, str(error)) from error
 
 
+def role_requirement(roles: tuple[Role, ...]) -> str:
+    """The 403 message for a caller without one of `roles`, shared by the error and its OpenAPI docs."""
+    return f"Requires role: {' or '.join(roles)}"
+
+
 def require_role(*allowed_roles: Role) -> Callable[[AuthenticatedAccount], AuthenticatedAccount]:
     """Build a dependency that lets only `allowed_roles` through: `Depends(require_role("restaurant_owner"))`."""
 
     def check_role(account: Annotated[AuthenticatedAccount, Depends(get_current_account)]) -> AuthenticatedAccount:
         if account.role not in allowed_roles:
-            raise HTTPException(status.HTTP_403_FORBIDDEN, f"Requires role: {', '.join(allowed_roles)}")
+            raise HTTPException(status.HTTP_403_FORBIDDEN, role_requirement(allowed_roles))
         return account
 
     return check_role
@@ -64,5 +69,5 @@ def auth_responses(*roles: Role) -> dict[int | str, dict[str, Any]]:
             "description": "Missing, invalid, expired, or signed-out bearer token",
             "headers": {"WWW-Authenticate": {"schema": {"type": "string", "example": "Bearer"}}},
         },
-        403: {"description": f"Requires role: {' or '.join(roles)}" if roles else "Account is deactivated"},
+        403: {"description": role_requirement(roles) if roles else "Account is deactivated"},
     }
