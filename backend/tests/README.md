@@ -14,7 +14,7 @@ in one file.
 |---|---|
 | Models | `test_restaurant_model.py`, `test_menu_item_model.py`, `test_update_menu_item_model.py` |
 | Repositories | `test_restaurant_repository.py`, `test_menu_repository.py`, `test_json_list_store.py` |
-| Services | `test_restaurant_service.py`, `test_menu_service.py` (ownership and injected IDs), `test_ids.py` (`new_unique_id`) |
+| Services | `test_restaurant_service.py`, `test_menu_service.py` (ownership and injected IDs), `test_ids.py` (`new_unique_id`), `test_report_service.py` (report rules on `Mock(spec=...)` order and restaurant services) |
 | Routes (HTTP) | `test_restaurant_routes.py`, `test_restaurant_management.py`, `test_menu_routes.py`, `test_health_routes.py` |
 | Shopping cart | `test_cart_model.py`, `test_cart_repository.py`, `test_cart_service.py`, `test_cart_routes.py`. Covers isolated persistence, business rules, and HTTP ownership checks with bearer tokens issued through sign-in. |
 | One user story across layers | `test_restaurant_details.py`, `test_restaurant_cuisine_filter.py`, `test_menu.py` |
@@ -65,7 +65,7 @@ invalid states, storage failures, and retries using isolated test data.
 
 `test_order_delivery_flow.py` covers registration, browsing, cart, checkout, kitchen steps, delivery, and reporting. It also checks every protected operation against the OpenAPI security declaration and exercises the API role matrix with signed-in accounts.
 
-`test_report_routes.py` covers delivered revenue, deterministic item ties, historical snapshots, empty results, and read-only behavior.
+`test_report_routes.py` covers delivered revenue, deterministic item ties, historical snapshots (including orders saved without a timezone), empty results, and read-only behavior.
 
 test_delivery_service.py and test_delivery_repository.py cover the delivery rules and storage. test_order_service.py checks every pair of statuses against the state machine.
 
