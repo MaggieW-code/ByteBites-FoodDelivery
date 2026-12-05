@@ -15,6 +15,7 @@ they are trivial to test and reuse.
 | `tests/joinClassNames.test.ts` | 3 Vitest cases | |
 | `getTileTone.ts` | `getTileTone(cuisine)`: a stable index 0–3 picking the restaurant tile colours (`--color-tile-N-*` tokens). Hash-based, so two cuisines can share a colour | `DiscoverPage` `RestaurantCard` |
 | `tests/getTileTone.test.ts` | 3 Vitest cases | |
+| `formatPrice.ts` | Formats money in the menu currency | Restaurant menu and cart page |
 
 ## How it connects
 

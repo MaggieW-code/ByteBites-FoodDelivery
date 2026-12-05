@@ -14,14 +14,6 @@ export interface CustomerOrder {
   created_at: string;
 }
 
-export interface CheckoutCart {
-  id: string;
-  restaurant_id: string | null;
-  items: { menu_item_id: string; quantity: number }[];
-  total: string;
-  unavailable_item_ids?: string[];
-}
-
 export interface CheckoutRequest {
   cart_id: string;
   delivery_address_id: string;

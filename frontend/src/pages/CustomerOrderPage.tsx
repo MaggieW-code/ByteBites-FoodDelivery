@@ -6,7 +6,7 @@ import { Badge } from "../components/Badge";
 import { Button } from "../components/Button";
 import { Card } from "../components/Card";
 import type { CustomerOrder } from "../types/customerOrder";
-import { formatPrice } from "./RestaurantPage/formatPrice";
+import { formatPrice } from "../lib/formatPrice";
 import * as styles from "../styles/CustomerOrder.module.css";
 
 type OrderState =

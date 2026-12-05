@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { saveAccessToken } from "../../api/client";
@@ -7,6 +7,7 @@ import { GenericLayout } from "../../layouts/generic_layout/GenericLayout";
 import { RequireRole, RequireSignIn } from "../../routes/RequireSignIn";
 import type { CustomerAccount } from "../../types/account";
 import type { CustomerOrder } from "../../types/customerOrder";
+import { CartPage } from "../CartPage";
 import { CheckoutPage } from "../CheckoutPage";
 import { CustomerOrderPage } from "../CustomerOrderPage";
 import { CustomerOrdersPage } from "../CustomerOrdersPage";
@@ -35,7 +36,7 @@ function stubApi(overrides: Record<string, () => Response | Promise<Response>> =
     "GET /auth/me": () => json(account),
     "GET /cart": () => json(cart),
     "GET /restaurants/rest_001": () => json({ name: "Burger Craft" }),
-    "GET /restaurants/rest_001/menu": () => json({ currency: "CAD", items: [{ id: "item_001", name: "Classic Burger" }] }),
+    "GET /restaurants/rest_001/menu": () => json({ currency: "CAD", items: [{ id: "item_001", name: "Classic Burger", is_available: true }] }),
     "POST /checkout": () => json(order, 201),
     "GET /orders/order_001": () => json(order),
     "GET /customers/cust_001/orders": () => json([order]),
@@ -60,6 +61,7 @@ function showRoute(path = "/checkout") {
         <Route path="/account" element={<h1>Sign in</h1>} />
         <Route element={<RequireSignIn />}>
           <Route element={<RequireRole role="customer" />}>
+            <Route path="/cart" element={<CartPage />} />
             <Route path="/checkout" element={<CheckoutPage />} />
             <Route path="/orders" element={<CustomerOrdersPage />} />
             <Route path="/orders/:orderId" element={<CustomerOrderPage />} />
@@ -93,10 +95,19 @@ describe("customer checkout and order confirmation", () => {
   it("displays the cart, submits once, and reads confirmation and order details from the API", async () => {
     let finishCheckout!: (response: Response) => void;
     const response = new Promise<Response>((resolve) => { finishCheckout = resolve; });
-    const fetch = stubApi({ "POST /checkout": () => response });
+    let hasCheckedOut = false;
+    const fetch = stubApi({
+      "GET /cart": () => hasCheckedOut ? json({ detail: "No active cart" }, 404) : json(cart),
+      "POST /checkout": async () => {
+        const result = await response;
+        hasCheckedOut = true;
+        return result;
+      },
+    });
     showRoute();
     await selectAddress();
     expect(screen.getByRole("heading", { name: "Burger Craft" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Cart (2)" })).toBeTruthy();
     expect(screen.getByText(/Classic Burger.*2/)).toBeTruthy();
     expect(screen.getByText(/Cart total.*25.00/)).toBeTruthy();
     const button = screen.getByRole<HTMLButtonElement>("button", { name: "Place order" });
@@ -112,6 +123,7 @@ describe("customer checkout and order confirmation", () => {
     await act(async () => finishCheckout(json(order, 201)));
     expect(await screen.findByRole("heading", { name: "Order placed" })).toBeTruthy();
     expect(screen.getByText(order.order_id)).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "Cart (0)" })).toBeTruthy();
     expect(screen.getByText(address.address)).toBeTruthy();
     expect(screen.getByText(/Final total.*25.00/)).toBeTruthy();
     expect(screen.getByText("Payment status unavailable")).toBeTruthy();
@@ -165,19 +177,29 @@ describe("customer checkout and order confirmation", () => {
     showRoute();
     expect(await screen.findByText("Loading checkout...")).toBeTruthy();
     await act(async () => finishCart(json({ detail: "No active cart" }, 404)));
+    expect(await screen.findByRole("heading", { name: "Your cart" })).toBeTruthy();
     expect(await screen.findByText("Your cart is empty.")).toBeTruthy();
   });
 
-  it("shows unavailable cart items and prevents checkout until they are removed", async () => {
+  it("sends customers back to their cart when an item is marked unavailable", async () => {
     const fetch = stubApi({ "GET /cart": () => json({ ...cart, total: "0.00", unavailable_item_ids: ["item_001"] }) });
     showRoute();
-    await selectAddress();
-    expect(screen.getByText(/Classic Burger.*unavailable/)).toBeTruthy();
-    expect(screen.getByRole("alert").textContent).toContain("Remove unavailable items");
-    const button = screen.getByRole<HTMLButtonElement>("button", { name: "Place order" });
-    expect(button.disabled).toBe(true);
-    fireEvent.submit(button.form!);
+    expect(await screen.findByRole("heading", { name: "Your cart" })).toBeTruthy();
+    expect(await screen.findByText("Unavailable")).toBeTruthy();
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Proceed to Checkout" }).disabled).toBe(true);
     expect(checkoutCalls(fetch)).toHaveLength(0);
+  });
+
+  it("shows confirmation even when refreshing the cart fails", async () => {
+    const getCart = vi.fn().mockImplementationOnce(() => json(cart))
+      .mockImplementationOnce(() => json({ detail: "Cart unavailable" }, 503));
+    const fetch = stubApi({ "GET /cart": getCart });
+    showRoute();
+    await selectAddress();
+    fireEvent.click(screen.getByRole("button", { name: "Place order" }));
+    expect(await screen.findByRole("heading", { name: "Order placed" })).toBeTruthy();
+    await waitFor(() => expect(getCart).toHaveBeenCalledTimes(2));
+    expect(checkoutCalls(fetch)).toHaveLength(1);
   });
 
   it("can recover from a failure loading the cart", async () => {

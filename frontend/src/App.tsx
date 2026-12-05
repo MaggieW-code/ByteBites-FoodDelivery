@@ -1,4 +1,3 @@
-import { CheckoutPage } from "./pages/CheckoutPage";
 import { CustomerOrderPage } from "./pages/CustomerOrderPage";
 import { CustomerOrdersPage } from "./pages/CustomerOrdersPage";
 import { BrowserRouter, Link, Navigate, Route, Routes } from "react-router-dom";
@@ -10,6 +9,8 @@ import { RequireRole, RequireSignIn } from "./routes/RequireSignIn";
 import { ReportsPage } from "./pages/ReportsPage/ReportsPage";
 import { RestaurantPage } from "./pages/RestaurantPage/RestaurantPage";
 import { RestaurantManagementPage } from "./pages/RestaurantManagementPage/RestaurantManagementPage";
+import { CartPage } from "./pages/CartPage";
+import { CheckoutPage } from "./pages/CheckoutPage";
 
 export default function App() {
   return (
@@ -23,6 +24,7 @@ export default function App() {
             <Route path="/restaurants" element={<DiscoverPage />} />
             <Route path="/restaurants/:restaurantId" element={<RestaurantPage />} />
             <Route element={<RequireRole role="customer" />}>
+              <Route path="/cart" element={<CartPage />} />
               <Route path="/checkout" element={<CheckoutPage />} />
               <Route path="/orders" element={<CustomerOrdersPage />} />
               <Route path="/orders/:orderId" element={<CustomerOrderPage />} />

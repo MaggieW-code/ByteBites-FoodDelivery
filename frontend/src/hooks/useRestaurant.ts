@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
-import { fetchRestaurantById } from "../../api/restaurants";
-import type { Restaurant } from "../../types/restaurant";
+import { fetchRestaurantById } from "../api/restaurants";
+import type { Restaurant } from "../types/restaurant";
 
 type RestaurantState = { restaurant: Restaurant | null; isLoading: boolean; error: string };
 
 /** One restaurant by id; starts over whenever the id changes. */
-export function useRestaurant(restaurantId: string): RestaurantState {
+export function useRestaurant(restaurantId: string) {
   const [state, setState] = useState<RestaurantState>({ restaurant: null, isLoading: true, error: "" });
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let isCurrent = true;
@@ -21,7 +22,7 @@ export function useRestaurant(restaurantId: string): RestaurantState {
     return () => {
       isCurrent = false;
     };
-  }, [restaurantId]);
+  }, [restaurantId, attempt]);
 
-  return state;
+  return { ...state, retry: () => setAttempt((count) => count + 1) };
 }

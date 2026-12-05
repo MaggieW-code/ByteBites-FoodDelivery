@@ -11,7 +11,7 @@ layer.
 |---|---|
 | `index.tsx` | Entry point. Loads the app-wide styles, mounts `<App />` on `#root` and fails fast if it's missing |
 | `styles/` | App-wide CSS: design tokens (`tokens.css`) and base element styles (`global.css`) |
-| `App.tsx` | `BrowserRouter`, the `GenericLayout` wrapper, and every route: public `/account`, then inside the `RequireSignIn` guard `/` (redirects to `/restaurants`), `/profile`, `/restaurants`, `/restaurants/:restaurantId`, role-gated `/manage/restaurants` (restaurant_owner) and `/reports` (admin), 404) |
+| `App.tsx` | `BrowserRouter`, the `GenericLayout` wrapper, and every route: public `/account`, then inside the `RequireSignIn` guard `/` (redirects to `/restaurants`), `/profile`, `/restaurants`, `/restaurants/:restaurantId`, customer-only `/cart` and `/checkout`, role-gated `/manage/restaurants` (restaurant_owner) and `/reports` (admin), 404) |
 | `api/` | The only code that calls the backend |
 | `types/` | TypeScript types mirroring backend models |
 | `hooks/` | Reusable React stateful logic |

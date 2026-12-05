@@ -13,6 +13,7 @@ of every request and response.
 | `menu.ts` | `Menu`, `MenuItem` | `backend/app/models/menu_model.py` (the `GET` menu shape) |
 | `account.ts` | `Account` (union by `role`), `CustomerAccount`, `RestaurantAccount`, `AdminAccount`, `DeliveryAddress`, `AccountCreationRequest`, `SignInRequest`, `TokenResponse` | `backend/app/models/accounts/account_model.py` and `auth_model.py` |
 | `report.ts` | `OrderReports`, `RestaurantRevenue`, `OrderedItem`, `OrderStatus` | `backend/app/models/report_model.py` and `order_model.py` |
+| `cart.ts` | `CartItem`, `CartResponse`, `AddCartItemRequest`, `UpdateCartItemRequest` | `backend/app/models/cart_model.py` |
 
 ## How it connects
 
@@ -34,4 +35,4 @@ of every request and response.
 
 `staffFulfillment.ts` defines the order and delivery fields shown in the owner workspace.
 
-`customerOrder.ts` mirrors checkout inputs, the cart summary, and customer order snapshots.
+`customerOrder.ts` mirrors checkout inputs and customer order snapshots.

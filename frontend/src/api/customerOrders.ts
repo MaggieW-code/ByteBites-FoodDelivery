@@ -1,14 +1,5 @@
-import type { CheckoutCart, CheckoutRequest, CustomerOrder } from "../types/customerOrder";
-import { ApiError, request } from "./client";
-
-export async function fetchCheckoutCart(signal: AbortSignal): Promise<CheckoutCart | null> {
-  try {
-    return await request<CheckoutCart>("/cart", { isAuthenticated: true, signal });
-  } catch (error) {
-    if (error instanceof ApiError && error.status === 404 && error.detail === "No active cart") return null;
-    throw error;
-  }
-}
+import type { CheckoutRequest, CustomerOrder } from "../types/customerOrder";
+import { request } from "./client";
 
 export function placeOrder(checkout: CheckoutRequest): Promise<CustomerOrder> {
   return request<CustomerOrder>("/checkout", {

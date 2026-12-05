@@ -99,3 +99,15 @@
     grid-column: 2;
   }
 }
+
+.cartIcon {
+  width: 1.25em;
+  height: 1.25em;
+  flex: none;
+  margin-right: var(--space-1);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
