@@ -44,8 +44,8 @@ All backend paths are relative to `backend/app/`. Request and response shapes ar
 Pydantic models in `models/`. Services raise domain errors (for example,
 `MenuItemNotFoundError`), and routes translate them into HTTP status codes.
 
-`MenuService` also uses `RestaurantRepository` so that it can check whether a
-restaurant exists before returning its menu.
+`MenuService` asks `RestaurantService` whether a restaurant exists (and is active)
+before returning its menu; one feature never reads another feature's repository.
 
 ### Checkout history and recovery
 
