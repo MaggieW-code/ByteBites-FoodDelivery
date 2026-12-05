@@ -58,9 +58,47 @@ afterEach(() => {
   cleanup();
   clearAccessToken();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe("Customer cart flow", () => {
+  it("shows the expected no-active-cart 404 as empty and allows a first item", async () => {
+    const cartApi = await vi.importActual<typeof import("../../api/cart")>("../../api/cart");
+    vi.mocked(getCart).mockImplementation(cartApi.getCart);
+    const fetchCart = vi.fn(async (_url: string, _options?: RequestInit) => new Response(
+      JSON.stringify({ detail: "No active cart" }), { status: 404 },
+    ));
+    vi.stubGlobal("fetch", fetchCart);
+    vi.mocked(addCartItem).mockResolvedValue(cartWithQuantity(1));
+    renderRoute("/cart");
+
+    expect(await screen.findByText("Your cart is empty.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Cart (0)" })).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(fetchCart).toHaveBeenCalledOnce();
+    expect(fetchCart.mock.calls[0][1]?.method).toBeUndefined();
+
+    cleanup();
+    renderRoute("/restaurants/rest_001");
+    const burger = (await screen.findByText("Classic Burger")).closest("li")!;
+    const addButton = within(burger).getByRole<HTMLButtonElement>("button", { name: "Add to Cart" });
+    expect(addButton.disabled).toBe(false);
+    fireEvent.click(addButton);
+    expect(await screen.findByRole("link", { name: "Cart (1)" })).toBeTruthy();
+  });
+
+  it("keeps an unrelated cart 404 visible as an error", async () => {
+    const cartApi = await vi.importActual<typeof import("../../api/cart")>("../../api/cart");
+    vi.mocked(getCart).mockImplementation(cartApi.getCart);
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(
+      JSON.stringify({ detail: "Menu item missing" }), { status: 404 },
+    )));
+    renderRoute("/cart");
+
+    expect((await screen.findByRole("alert")).textContent).toBe("Menu item missing");
+    expect(screen.queryByText("Your cart is empty.")).toBeNull();
+  });
+
   it("adds the selected quantity, disables unavailable items, and opens the synced cart", async () => {
     vi.mocked(addCartItem).mockResolvedValue(cartWithQuantity(5));
     renderRoute("/restaurants/rest_001");
@@ -140,6 +178,7 @@ describe("Customer cart flow", () => {
   it("allows a nonempty cart to proceed and blocks checkout after clearing it", async () => {
     vi.mocked(clearCart).mockResolvedValue(cartWithQuantity(0));
     renderRoute("/cart");
+    await screen.findByText("$12.50 each · Subtotal $25.00");
     fireEvent.click(await screen.findByRole("button", { name: "Proceed to Checkout" }));
     expect(await screen.findByRole("heading", { name: "Checkout" })).toBeTruthy();
     fireEvent.click(screen.getByRole("link", { name: "Back to cart" }));
@@ -151,6 +190,37 @@ describe("Customer cart flow", () => {
     vi.mocked(getCart).mockResolvedValue(cartWithQuantity(0));
     renderRoute("/checkout");
     await waitFor(() => expect(window.location.pathname).toBe("/cart"));
+  });
+
+  it("marks unavailable lines, lets customers remove them, and keeps server totals", async () => {
+    vi.mocked(getCart).mockResolvedValue({
+      ...cartWithQuantity(2),
+      items: [
+        { menu_item_id: "item_001", quantity: 1 },
+        { menu_item_id: "item_002", quantity: 1 },
+        { menu_item_id: "item_003", quantity: 1 },
+      ],
+      unavailable_item_ids: ["item_001"],
+      subtotal: "0.00",
+      total: "0.00",
+    });
+    vi.mocked(removeCartItem).mockResolvedValue(cartWithQuantity(0));
+    renderRoute("/checkout");
+
+    expect(await screen.findByRole("heading", { name: "Your cart" })).toBeTruthy();
+    const classic = (await screen.findByText("Classic Burger")).closest("li")!;
+    const veggie = screen.getByText("Veggie Burger").closest("li")!;
+    const missing = screen.getByText("Item item_003").closest("li")!;
+    for (const line of [classic, veggie, missing]) {
+      expect(within(line).getByText("Unavailable")).toBeTruthy();
+      expect(within(line).getByRole<HTMLButtonElement>("button", { name: "Update" }).disabled).toBe(true);
+      expect(within(line).queryByText(/each · Subtotal/)).toBeNull();
+    }
+    expect(screen.getAllByText("$0.00")).toHaveLength(2);
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Proceed to Checkout" }).disabled).toBe(true);
+    fireEvent.click(within(classic).getByRole("button", { name: "Remove Classic Burger" }));
+    expect(removeCartItem).toHaveBeenCalledWith("item_001", expect.any(AbortSignal));
+    expect(await screen.findByText("Your cart is empty.")).toBeTruthy();
   });
 
   it("blocks the cart route for a staff account", async () => {

@@ -5,7 +5,7 @@ export function CheckoutPage() {
   const { cart, isPending } = useCart();
 
   if (!cart && isPending) return <main><p role="status">Loading cart…</p></main>;
-  if (!cart?.items.length) return <Navigate to="/cart" replace />;
+  if (!cart?.items.length || cart.unavailable_item_ids?.length) return <Navigate to="/cart" replace />;
 
   return (
     <main>

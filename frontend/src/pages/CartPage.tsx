@@ -14,6 +14,14 @@ function CartItems({ cart, restaurantId }: { cart: CartResponse; restaurantId: s
   const { restaurant, error: restaurantError, retry: retryRestaurant } = useRestaurant(restaurantId);
   const { isPending, updateItem, removeItem, clearCart } = useCart();
   const navigate = useNavigate();
+  const menuItemsById = new Map(menu?.items.map((item) => [item.id, item]));
+  const unavailableItemIds = new Set(cart.unavailable_item_ids);
+  if (menu) {
+    for (const item of cart.items) {
+      if (!menuItemsById.get(item.menu_item_id)?.is_available) unavailableItemIds.add(item.menu_item_id);
+    }
+  }
+  const hasUnavailableItems = unavailableItemIds.size > 0;
 
   const updateQuantity = (event: FormEvent<HTMLFormElement>, itemId: string, currentQuantity: number) => {
     event.preventDefault();
@@ -41,18 +49,20 @@ function CartItems({ cart, restaurantId }: { cart: CartResponse; restaurantId: s
           <Button variant="secondary" onClick={retry}>Retry menu</Button>
         </div>
       )}
+      {hasUnavailableItems && <p role="status">Remove unavailable items before checkout.</p>}
       <ul className={styles.items}>
         {cart.items.map((item) => {
-          const details = menu?.items.find((entry) => entry.id === item.menu_item_id);
+          const details = menuItemsById.get(item.menu_item_id);
           const itemName = details?.name ?? `Item ${item.menu_item_id}`;
+          const isUnavailable = unavailableItemIds.has(item.menu_item_id);
           return (
             <li key={item.menu_item_id} className={styles.item}>
               <div>
                 <h3>{itemName}</h3>
-                {details && (
+                {isUnavailable && <p>Unavailable</p>}
+                {details && !isUnavailable && (
                   <p>{displayMoney(details.price)} each · Subtotal {displayMoney(Number(details.price) * item.quantity)}</p>
                 )}
-                {menu && !details && <p>Menu details unavailable.</p>}
               </div>
               <form
                 key={item.quantity}
@@ -70,10 +80,10 @@ function CartItems({ cart, restaurantId }: { cart: CartResponse; restaurantId: s
                     step={1}
                     defaultValue={item.quantity}
                     required
-                    disabled={isPending}
+                    disabled={isPending || isUnavailable}
                   />
                 </label>
-                <Button type="submit" variant="secondary" disabled={isPending}>Update</Button>
+                <Button type="submit" variant="secondary" disabled={isPending || isUnavailable}>Update</Button>
                 <Button
                   variant="linkDanger"
                   aria-label={`Remove ${itemName}`}
@@ -93,14 +103,16 @@ function CartItems({ cart, restaurantId }: { cart: CartResponse; restaurantId: s
       </dl>
       <div className={styles.actions}>
         <Button variant="danger" disabled={isPending} onClick={() => void clearCart()}>Clear cart</Button>
-        <Button disabled={isPending} onClick={() => navigate("/checkout")}>Proceed to Checkout</Button>
+        <Button disabled={isPending || hasUnavailableItems || !menu} onClick={() => navigate("/checkout")}>
+          Proceed to Checkout
+        </Button>
       </div>
     </Card>
   );
 }
 
 export function CartPage() {
-  const { cart, isPending, error, refreshCart } = useCart();
+  const { cart, hasLoadedCart, isPending, error, refreshCart } = useCart();
 
   return (
     <main>
@@ -115,7 +127,7 @@ export function CartPage() {
       {cart?.restaurant_id && cart.items.length > 0 && (
         <CartItems key={cart.restaurant_id} cart={cart} restaurantId={cart.restaurant_id} />
       )}
-      {cart && cart.items.length === 0 && (
+      {hasLoadedCart && !cart?.items.length && (
         <Card className={styles.panel}>
           <p>Your cart is empty.</p>
           <Button disabled>Proceed to Checkout</Button>

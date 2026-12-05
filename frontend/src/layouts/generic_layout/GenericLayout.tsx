@@ -13,7 +13,7 @@ type GenericLayoutProps = {
 };
 
 function CartLink({ className }: { className: (state: { isActive: boolean }) => string }) {
-    const { cart, itemCount } = useCart();
+    const { hasLoadedCart, itemCount } = useCart();
     return (
         <NavLink to="/cart" className={className}>
             <svg className={styles.cartIcon} aria-hidden="true" viewBox="0 0 24 24">
@@ -21,7 +21,7 @@ function CartLink({ className }: { className: (state: { isActive: boolean }) => 
                 <circle cx="9" cy="21" r="1" />
                 <circle cx="18" cy="21" r="1" />
             </svg>
-            {cart ? <Badge tone="primary">Cart ({itemCount})</Badge> : "Cart"}
+            {hasLoadedCart ? <Badge tone="primary">Cart ({itemCount})</Badge> : "Cart"}
         </NavLink>
     );
 }

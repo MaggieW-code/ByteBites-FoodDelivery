@@ -3,11 +3,11 @@ import { addCartItem, clearCart, getCart, removeCartItem, updateCartItem } from 
 import { ApiError, getAccessToken } from "../api/client";
 import type { AddCartItemRequest, CartResponse, UpdateCartItemRequest } from "../types/cart";
 
-type CartRequest = (signal: AbortSignal, publishCart: (cart: CartResponse) => boolean) => Promise<CartResponse>;
+type CartRequest = (signal: AbortSignal, publishCart: (cart: CartResponse) => boolean) => Promise<CartResponse | null>;
 type CartSession = { token: string; controller: AbortController; isPending: boolean };
-type CartState = { cart: CartResponse | null; isPending: boolean; error: string | null };
+type CartState = { cart: CartResponse | null; hasLoadedCart: boolean; isPending: boolean; error: string | null };
 
-const emptyCartState: CartState = { cart: null, isPending: false, error: null };
+const emptyCartState: CartState = { cart: null, hasLoadedCart: false, isPending: false, error: null };
 
 function useCartState(token: string | null) {
   const sessionRef = useRef<CartSession | null>(null);
@@ -37,7 +37,7 @@ function useCartState(token: string | null) {
         return true;
       });
       if (!isCurrentSession()) return false;
-      publish({ cart, isPending: false });
+      publish({ cart, hasLoadedCart: true, isPending: false });
       return true;
     } catch (error) {
       if (isCurrentSession()) {

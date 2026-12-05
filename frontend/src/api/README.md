@@ -14,7 +14,7 @@ pages and components call a typed function instead of `fetch`.
 | `accounts.ts` | `registerCustomer` → `POST /customers`, `signIn` → `POST /auth/sign-in` (saves the token), `getCurrentAccount` → `GET /auth/me`, `signOut` → `POST /auth/sign-out` (always forgets the token), `getMyProfile` / `updateMyProfile` → `GET` / `PATCH /customers/me`, `addMyAddress` / `updateMyAddress` / `removeMyAddress` → `/customers/me/addresses`, `deactivateMyAccount` → `POST /customers/me/deactivate` (then forgets the token) | `AccountPage`, `ProfilePage`, `useCurrentAccount`, `useMyProfile`, `GenericLayout` |
 | `menus.ts` | `fetchMenu(restaurantId, signal?)` → `GET /restaurants/{id}/menu` | `RestaurantPage` (via `useMenu`) |
 | `reports.ts` | `fetchReports(signal?)` → authenticated `GET /reports` | `useOrderReports` |
-| `cart.ts` | `getCart` → `GET /cart`, `addCartItem` → `POST /cart/items`, `updateCartItem` / `removeCartItem` → `PATCH` / `DELETE /cart/items/{item_id}`, `clearCart` → `DELETE /cart` | `useCart` |
+| `cart.ts` | `getCart` → `GET /cart` (returns `null` for `404 No active cart`), `addCartItem` → `POST /cart/items`, `updateCartItem` / `removeCartItem` → `PATCH` / `DELETE /cart/items/{item_id}`, `clearCart` → `DELETE /cart` | `useCart` |
 
 ## How it connects
 

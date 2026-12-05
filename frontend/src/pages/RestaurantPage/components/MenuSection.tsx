@@ -16,14 +16,15 @@ type MenuSectionProps = {
 /** The menu as a list of item cards, with loading, error (try again) and empty states. */
 export function MenuSection({ restaurantId, isCustomer, isRestaurantActive }: MenuSectionProps) {
   const { menu, error, retry } = useMenu(restaurantId);
-  const { cart, isPending, error: cartError, addItem, replaceCart, refreshCart } = useCart();
+  const { cart, hasLoadedCart, isPending, error: cartError, addItem, replaceCart, refreshCart } = useCart();
   const [success, setSuccess] = useState("");
+  const canOrder = isRestaurantActive && hasLoadedCart && !isPending;
 
   const handleAdd = async (event: FormEvent<HTMLFormElement>, item: MenuItem) => {
     event.preventDefault();
     const quantity = Number(new FormData(event.currentTarget).get("quantity"));
-    if (!cart || isPending || !item.is_available || !isRestaurantActive || !Number.isSafeInteger(quantity) || quantity < 1) return;
-    const hasRestaurantConflict = cart.restaurant_id !== null && cart.restaurant_id !== restaurantId;
+    if (!canOrder || !item.is_available || !Number.isSafeInteger(quantity) || quantity < 1) return;
+    const hasRestaurantConflict = cart?.restaurant_id && cart.restaurant_id !== restaurantId;
     if (hasRestaurantConflict && !window.confirm("Clear the items from your current restaurant and add this item?")) return;
 
     setSuccess("");
@@ -80,10 +81,10 @@ export function MenuSection({ restaurantId, isCustomer, isRestaurantActive }: Me
                         step={1}
                         defaultValue={1}
                         required
-                        disabled={!item.is_available || !isRestaurantActive || !cart || isPending}
+                        disabled={!item.is_available || !canOrder}
                       />
                     </label>
-                    <Button type="submit" disabled={!item.is_available || !isRestaurantActive || !cart || isPending}>
+                    <Button type="submit" disabled={!item.is_available || !canOrder}>
                       Add to Cart
                     </Button>
                   </form>

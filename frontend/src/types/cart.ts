@@ -11,6 +11,8 @@ export type CartResponse = {
   status: "active" | "checked_out";
   subtotal: string;
   total: string;
+  // Older backend responses omit this field.
+  unavailable_item_ids?: string[];
 };
 
 export type AddCartItemRequest = CartItem;
