@@ -13,7 +13,7 @@ Top-level views: one per route. A page reads the URL, gets its data through hook
 | `ProfilePage/` | `ProfilePage` | `/profile` (the Account tab) | "My account": three cards. Profile (read-only details; Edit opens a form that saves only changed fields), Delivery addresses (Edit / Remove per row, + Add opens a form with Street, City, Postal code and Label (default "Home"); the parts are joined into the one `address` string the backend stores), Danger zone (deactivate after a confirm, then `/account`). Owners see "Profiles are for customer accounts". Folder: `ProfilePage.tsx` + `.module.css` (shared by its cards), `profileFeedback.ts` (error wording), `composeAddress.ts` (street + city + postal code → one line), `components/` (`ProfileDetailsCard`, `AddressesCard`, `AddressRow`, `DangerZoneCard`), `tests/` |
 | `DiscoverPage/` | `DiscoverPage` | `/restaurants` | Cuisine chips (server-side filter), debounced name search (client-side), restaurant cards. Folder: `DiscoverPage.tsx` + `.module.css`, `useRestaurants.ts` (loads restaurants and cuisine options), `getCuisineOptions.ts`, `components/` (`CuisineFilter`, `RestaurantCard`), `tests/` |
 | `RestaurantPage/` | `RestaurantPage` | `/restaurants/:restaurantId` (reads the id itself) | Back to Discover, a cuisine-coloured banner with the name (no photos in the data), rating / address / Open or Closed, then the menu as item cards with prices and Sold out, with loading, Try again and empty states. Folder: `RestaurantPage.tsx` + `.module.css` (shared by its components), `useRestaurant.ts`, `useMenu.ts`, `formatPrice.ts`, `components/` (`RestaurantHero`, `MenuSection`), `tests/` |
-| `ReportsPage/ReportsPage.tsx` | `ReportsPage` | `/reports` | Revenue by restaurant, most ordered items, and status counts |
+| `ReportsPage/ReportsPage.tsx` | `ReportsPage` | `/reports` | Summary metrics, revenue by restaurant, most ordered items, and status counts |
 
 The `RestaurantManagementPage/` page lets owners create restaurants and select their own restaurants for updates. The 404 is inline JSX in `App.tsx`.
 
@@ -41,4 +41,4 @@ The `RestaurantManagementPage/` page lets owners create restaurants and select t
   `features/<feature>/pages/`.
 
 `StaffFulfillmentPanel.tsx` appears on the restaurant management page and shows orders
-by status and the owner's deliveries.
+by status and the owner's deliveries using shared cards and badges. Rows stack on narrow screens.
