@@ -603,38 +603,6 @@ Labels: `AI-GENERATED`, `AI-ASSISTED`, `AI-REVISED`, `NO-AI`
 
 ### Entry 36
 
-- Student(s): Maison Gulyas
-- Artifact: docker/backend.Dockerfile (new), docker/backend.Dockerfile.dockerignore (new),
-  docker/frontend.Dockerfile (new), docker/frontend.Dockerfile.dockerignore (new),
-  docker/frontend.nginx.conf (new), compose.yaml (new), compose.override.yaml (new),
-  frontend/src/api/menus.ts, frontend/src/api/restaurants.ts,
-  frontend/src/api/tests/client.test.ts (new), .gitignore, README.md, docker/README.md,
-  docs/DOCKER.md, docs/README.md, frontend/README.md, frontend/src/api/README.md
-- Label: AI-ASSISTED
-- AI tool: Claude Code (Claude Opus 5.5)
-- Purpose: Implement Docker for backend and frontend
-- Influence: Assisted in checking my dockerfiles and making the dockerignore suggestions, implemented the compose split.
-- Validation: I tested frontend and backend seperately, validated the health status check, and ran the tar files after as well. 
-- PR: 178, 179, #
-
-### Entry 37
-
-- Student(s): Maison Gulyas
-- Artifact: .github/workflows/docker.yml (new), docs/milestone3/ (new: README.md, release
-  compose.yaml with the bytebites-data named volume, Dockerfiles and their .dockerignore files and frontend.nginx.conf moved from
-  docker/, seed data copies), compose.yaml (moved from the repo root), compose.dev.yaml (was
-  compose.override.yaml), docker/ (deleted), backend/app/routes/restaurant_routes.py,
-  backend/tests/test_restaurant_routes.py, docs/DOCKER.md, docs/README.md, README.md,
-  frontend/README.md
-- Label: AI-ASSISTED 
-- AI tool: Claude Code (Claude Opus 5.5)
-- Purpose: After second revision of the M3 requirements I realised I needed to move dockerization related artifacts to `docs/milestone3/`, I also used AI to help make it as redundent as possible when it comes to running the containers
-- Influence: Moving files, and assistance setting up redundancy. 
-- Validation: Manually testing from dev pov and TA pov. 
-- PR: #
-
-### Entry 38
-
 - Student(s): Junho Kim
 - Artifact: backend/app/models/order_model.py, backend/app/models/delivery_model.py (new),
   backend/app/repositories/order_repository.py, backend/app/repositories/delivery_repository.py (new),
@@ -649,13 +617,45 @@ Labels: `AI-GENERATED`, `AI-ASSISTED`, `AI-REVISED`, `NO-AI`
 - AI tool: Claude (Claude Code)
 - Purpose: Implement epic #163 (order lifecycle and delivery management) for M3.
 - Influence: Claude wrote the code, tests, and docs. I chose the role and scope and agreed
-  the defaults (who can change and cancel orders, admin as delivery staff until the
-  dedicated delivery-manager role is implemented, delivery status derived from the order).
-  Claude also flagged gaps for other roles (menu write auth, admin demo account).
+  the defaults (who can change and cancel orders, admin as delivery staff until Role D
+  adds a delivery role, delivery status derived from the order). Claude also flagged
+  gaps for other roles (menu write auth, admin demo account).
 - Validation: 661 backend tests and 48 frontend tests passed; ruff lint and format clean on
   all changed files. The end-to-end test runs register → checkout → kitchen → delivery →
   delivered through the real API.
 - PR: #167
+
+### Entry 37
+
+- Student(s): Maison Gulyas
+- Artifact: docker/backend.Dockerfile (new), docker/backend.Dockerfile.dockerignore (new),
+  docker/frontend.Dockerfile (new), docker/frontend.Dockerfile.dockerignore (new),
+  docker/frontend.nginx.conf (new), compose.yaml (new), compose.override.yaml (new),
+  frontend/src/api/menus.ts, frontend/src/api/restaurants.ts,
+  frontend/src/api/tests/client.test.ts (new), .gitignore, README.md, docker/README.md,
+  docs/DOCKER.md, docs/README.md, frontend/README.md, frontend/src/api/README.md
+- Label: AI-ASSISTED
+- AI tool: Claude Code (Claude Opus 5.5)
+- Purpose: Implement Docker for backend and frontend
+- Influence: Assisted in checking my dockerfiles and making the dockerignore suggestions, implemented the compose split.
+- Validation: I tested frontend and backend seperately, validated the health status check, and ran the tar files after as well. 
+- PR: 178, 179, #
+
+### Entry 38
+
+- Student(s): Maison Gulyas
+- Artifact: .github/workflows/docker.yml (new), docs/milestone3/ (new: README.md, release
+  compose.yaml with the bytebites-data named volume, Dockerfiles and their .dockerignore files and frontend.nginx.conf moved from
+  docker/, seed data copies), compose.yaml (moved from the repo root), compose.dev.yaml (was
+  compose.override.yaml), docker/ (deleted), backend/app/routes/restaurant_routes.py,
+  backend/tests/test_restaurant_routes.py, docs/DOCKER.md, docs/README.md, README.md,
+  frontend/README.md
+- Label: AI-ASSISTED 
+- AI tool: Claude Code (Claude Opus 5.5)
+- Purpose: After second revision of the M3 requirements I realised I needed to move dockerization related artifacts to `docs/milestone3/`, I also used AI to help make it as redundent as possible when it comes to running the containers
+- Influence: Moving files, and assistance setting up redundancy. 
+- Validation: Manually testing from dev pov and TA pov. 
+- PR: #
 
 ### Entry 39
 
@@ -685,28 +685,11 @@ Labels: `AI-GENERATED`, `AI-ASSISTED`, `AI-REVISED`, `NO-AI`
 
 ### Entry 40
 
-- Student(s): Guransh Sandhu
-- Artifact: M3 order reporting API and page, role-based access, full fulfillment test,
-  authorization regression tests, and integration documentation.
-- Label: AI-GENERATED
+- Student(s): Yibing Wang
+- Artifact: M3 checkout reliability, order history snapshots, regression tests, and documentation.
+- Label: AI-ASSISTED
 - AI tool: Codex
-- Purpose: Complete reporting, authorization enforcement, and end-to-end QA for M3.
-- Influence: The student supplied the milestone specification and assigned role. Codex
-  implemented the review fixes, including scoped restaurant, menu and delivery access,
-  administrator reports, and demo seed data, and ran the tests.
-- Validation: Backend and frontend suites, production frontend build, Ruff on changed
-  Python files, and the fulfillment test from customer registration through reporting.
-- PR: #174
-
-### Entry 41
-
-- Student(s): Guransh Sandhu
-- Artifact: Staff order and delivery listings, owner page, and authorization regressions.
-- Label: AI-GENERATED
-- AI tool: Codex
-- Purpose: Implement restaurant-scoped order and delivery discovery for #184.
-- Influence: The student specified the separate feature and integration workflow. Codex
-  implemented and tested the API and frontend.
-- Validation: Scope and filter tests use two signed-in owners and isolated persistence. The
-  frontend test verifies the status filter and delivery list.
-- PR: #185
+- Purpose: Preserve purchase details and make checkout retries safe after a partial failure.
+- Influence: I used Codex to help implement checkout validation and retry handling, add regression tests, and document how checkout recovers when an order is saved but the cart fails to close.
+- Validation: PR #182 reported 593 backend and 48 frontend tests passing. Regression tests covered historical order details, failed writes, and retry recovery.
+- PR: #182, integrated via #186
