@@ -49,31 +49,6 @@ Silicon, Docker Desktop runs them under emulation.
 | `owner@example.com` | `owner-password-1234` | restaurant_owner of `rest_001` |
 | `admin@example.com` | `admin-demo-password-1234` | admin |
 
-## Demonstration scenarios
-
-1. In `/docs`, sign in as the customer. Browse `rest_001`, add an available menu item to the cart,
-   and check out. Record the order ID and total.
-2. Switch to the restaurant owner. Move the order to preparing and ready, create its
-   delivery, assign a demo driver ID, start the delivery, and complete it.
-3. Sign in as the administrator and open **Order reports**. Check the order and item revenue.
-   Restaurants with no delivered orders show zero revenue.
-4. Check out a second cart and cancel the order while placed. Check that the report counts
-   the cancellation and leaves delivered revenue unchanged.
-5. Confirm that a customer token receives 403 on `GET /reports` and that delivery creation
-   before an order is ready receives 409.
-
-### Checkout reliability scenarios
-
-- **Availability.** Add an item to a customer cart, then make it unavailable as the
-  restaurant owner. Checkout returns 409. The active cart stays available and there
-  is no new order in the customer's history.
-- **Pricing.** Add an available item to a cart. Change its price as the owner and
-  check out as the customer. The new order uses the updated price.
-- **Historical address.** After the checkout snapshot changes in #182 are integrated,
-  save a customer address and provide its ID to checkout. Edit the address afterward
-  and retrieve the first order. It retains the original address. A new order uses the
-  current address.
-
 ## Contents
 
 | File | What it is |
