@@ -16,6 +16,7 @@ export function GenericLayout({children}: GenericLayoutProps) {
     const isSignedIn = getAccessToken() !== null;
     const current = useCurrentAccount();
     const isRestaurantOwner = current.status === "signed-in" && current.account.role === "restaurant_owner";
+    const isAdmin = current.status === "signed-in" && current.account.role === "admin";
 
     // api/client.ts fires this when a signed-in request gets 401 (token expired or revoked)
     useEffect(() => {
@@ -45,6 +46,9 @@ export function GenericLayout({children}: GenericLayoutProps) {
                             <NavLink to="/profile" className={navLinkClass}>Account</NavLink>
                             {isRestaurantOwner && (
                                 <NavLink to="/manage/restaurants" className={navLinkClass}>Manage</NavLink>
+                            )}
+                            {isAdmin && (
+                                <NavLink to="/reports" className={navLinkClass}>Reports</NavLink>
                             )}
                         </nav>
                     )}

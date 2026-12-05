@@ -17,6 +17,17 @@
     "phone": "+12505550101",
     "is_active": true,
     "role": "restaurant_owner",
-    "owned_restaurant_ids": []
+    "owned_restaurant_ids": [
+      "rest_001"
+    ]
+  },
+  {
+    "id": "admin001",
+    "role": "admin",
+    "full_name": "Demo Administrator",
+    "email": "admin@example.com",
+    "phone": "+12505550103",
+    "is_active": true,
+    "password_hash": "scrypt$16384$8$1$O1YJyNgRH4qaIe8JlG9KLw==$o5eNcP4TPrVMQRULEkfXHa9POOXcWmDcCbVdwIhdH/WrQrfk+QOsWC4nZeWTUIEjylFaZjvDPcbkurWppGWZyw=="
   }
 ]

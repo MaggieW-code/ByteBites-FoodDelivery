@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, cleanup } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
-import { RequireSignIn } from "../RequireSignIn";
+import { RequireRole, RequireSignIn } from "../RequireSignIn";
 import { getCurrentAccount } from "../../api/accounts";
 import { ApiError } from "../../api/client";
 import type { Account } from "../../types/account";
@@ -30,6 +30,9 @@ const renderAt = (path: string) =>
         <Route path="/account" element={<SignInPage />} />
         <Route element={<RequireSignIn />}>
           <Route path="/restaurants" element={<p>Discover page</p>} />
+          <Route element={<RequireRole role="admin" />}>
+            <Route path="/reports" element={<p>Reports page</p>} />
+          </Route>
         </Route>
       </Routes>
     </MemoryRouter>,
@@ -57,6 +60,19 @@ describe("RequireSignIn", () => {
     expect(screen.getByRole("status").textContent).toBe("Checking your sign-in…");
     expect(await screen.findByText("Discover page")).toBeTruthy();
     expect(mockGetCurrentAccount).toHaveBeenCalledOnce();
+  });
+
+  it("shows reports only to the administrator role", async () => {
+    localStorage.setItem("bytebites.access_token", "good");
+    mockGetCurrentAccount.mockResolvedValueOnce(cara);
+    const customerView = renderAt("/reports");
+    expect((await screen.findByRole("alert")).textContent).toMatch("does not have access");
+    customerView.unmount();
+
+    const { delivery_addresses, ...account } = cara;
+    mockGetCurrentAccount.mockResolvedValueOnce({ ...account, role: "admin" });
+    renderAt("/reports");
+    expect(await screen.findByText("Reports page")).toBeTruthy();
   });
 
   it.each([401, 403])("a token the backend rejects (%i) is forgotten and you go to sign in", async (status) => {

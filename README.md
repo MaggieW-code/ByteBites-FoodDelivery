@@ -137,6 +137,23 @@ Parcel serves the app locally and prints the URL. See
 
 ## Endpoints
 
+### Authentication and roles
+
+Sign in with `POST /auth/sign-in`. In Swagger UI at `/docs`, choose **Authorize** and
+paste the returned `access_token`. Other clients send `Authorization: Bearer <access_token>`.
+Protected endpoints return `401` for missing or invalid credentials and `403` for a
+valid session without the required role or an active account.
+
+| Account role | Access |
+|---|---|
+| Customer (`customer`) | Own profile, addresses, cart, checkout, and orders. Can cancel an owned order while it is placed. |
+| Restaurant owner (`restaurant_owner`) | Create a restaurant and manage its menu, orders, and deliveries. Access is scoped to owned restaurants. |
+| Administrator (`admin`) | View reports and perform permitted kitchen updates and order cancellations across restaurants. |
+
+Health, restaurant and menu browsing, customer registration, and sign-in are public API
+operations. Every signed-in role can use `GET /auth/me` and `POST /auth/sign-out`.
+Foreign restaurants, orders, and deliveries return `404` to owners. Signing out accepts an already-revoked token.
+
 ### Health
 
 - `GET /health` — returns `{"status": "ok"}` to confirm the API is running.
@@ -279,6 +296,33 @@ return `503`.
 Both need a customer token (`401` without one). Orders return their stored
 purchase details. Snapshot fields can be null on older orders or when no
 delivery address was selected.
+
+Staff can use `GET /orders?status=ready` to find orders ready for delivery. Owners see
+only their restaurants, and administrators can see orders across restaurants. Owners
+can list their deliveries with `GET /deliveries`. The owner management page shows both lists.
+
+### Reports
+
+`GET /reports` returns three reports from a single read of saved orders. Sign in with
+an administrator account and select **Order reports** in the web app, or run the
+request in `/docs`.
+
+- **Revenue by restaurant** sums stored order totals for delivered orders, grouped
+  and sorted by restaurant ID. Each row includes total and delivered order counts.
+  Restaurants without deliveries appear with zero revenue.
+- **Most ordered items** sums quantities on all non-cancelled orders. Items are
+  grouped by restaurant ID and item ID and ranked by quantity descending. Ties
+  sort by restaurant ID, then item ID, both ascending. The displayed name comes
+  from the latest included order snapshot, with order ID breaking timestamp ties.
+  Per-item revenue uses delivered order line totals. Decimal amounts are separated by
+  recorded currency. Orders with no recorded currency are grouped under `null`.
+- **Order counts by status** counts all orders, including cancelled orders, and
+  returns every status with a zero for any status with no orders. Legacy M2
+  `created` orders count as `placed`. With no orders, status counts are zero,
+  item rankings are empty, and configured restaurants still appear.
+
+The integrated API regression in `backend/tests/test_order_delivery_flow.py` covers
+customer registration and browsing through checkout, delivery, and resulting reports.
 
 ## Run tests
 

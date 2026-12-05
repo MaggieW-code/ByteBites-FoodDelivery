@@ -9,7 +9,7 @@ supply the content; layouts never fetch data or hold page logic.
 
 | Path | Renders | Used by |
 |---|---|---|
-| `generic_layout/GenericLayout.tsx` | Header: ByteBites wordmark on the left (plain text, not a link); while a token is saved, centred Discover and Account tabs, plus Manage for restaurant owners (the current page's tab is underlined) and, on the right, the account's name (from `useCurrentAccount`) and Sign out. Then `children`. Listens for `SESSION_EXPIRED_EVENT` and sends you to `/account`, remembering the page. Styled by `GenericLayout.module.css` | `App.tsx`, wrapping every route |
+| `generic_layout/GenericLayout.tsx` | Header: ByteBites wordmark on the left (plain text, not a link); while a token is saved, centred Discover and Account tabs, plus Manage for restaurant owners and Reports for admins (the current page's tab is underlined) and, on the right, the account's name (from `useCurrentAccount`) and Sign out. Then `children`. Listens for `SESSION_EXPIRED_EVENT` and sends you to `/account`, remembering the page. Styled by `GenericLayout.module.css` | `App.tsx`, wrapping every route |
 
 ## How it connects
 

@@ -3,10 +3,10 @@ import { GenericLayout } from "./layouts/generic_layout/GenericLayout";
 import { DiscoverPage } from "./pages/DiscoverPage/DiscoverPage";
 import { AccountPage } from "./pages/AccountPage/AccountPage";
 import { ProfilePage } from "./pages/ProfilePage/ProfilePage";
-import { RequireSignIn } from "./routes/RequireSignIn";
+import { RequireRole, RequireSignIn } from "./routes/RequireSignIn";
+import { ReportsPage } from "./pages/ReportsPage/ReportsPage";
 import { RestaurantPage } from "./pages/RestaurantPage/RestaurantPage";
-import { CreateRestaurantForm } from "./components/CreateRestaurantForm";
-import { UpdateRestaurantForm } from "./components/UpdateRestaurantForm";
+import { RestaurantManagementPage } from "./pages/RestaurantManagementPage/RestaurantManagementPage";
 
 export default function App() {
   return (
@@ -19,19 +19,12 @@ export default function App() {
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/restaurants" element={<DiscoverPage />} />
             <Route path="/restaurants/:restaurantId" element={<RestaurantPage />} />
-            <Route path="/manage/restaurants" element={
-              <main style={{ maxWidth: "700px", margin: "40px auto", padding: "20px" }}>
-                <h1>Restaurant Management</h1>
-
-                <div style={{ marginBottom: "40px" }}>
-                  <CreateRestaurantForm />
-                </div>
-
-                <div>
-                  <UpdateRestaurantForm />
-                </div>
-              </main>
-            } />
+            <Route element={<RequireRole role="admin" />}>
+              <Route path="/reports" element={<ReportsPage />} />
+            </Route>
+            <Route element={<RequireRole role="restaurant_owner" />}>
+              <Route path="/manage/restaurants" element={<RestaurantManagementPage />} />
+            </Route>
             <Route path="*" element={
               <main><h2>Page not found</h2><Link to="/">Back to home</Link></main>
             } />

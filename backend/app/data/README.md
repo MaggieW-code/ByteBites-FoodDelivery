@@ -40,6 +40,7 @@ For local demos and the TA only. Never reuse these passwords anywhere real.
 | Email | Password | Role |
 |---|---|---|
 | `customer@example.com` | `demo-password-123` | customer |
-| `owner@example.com` | `owner-password-1234` | restaurant_owner |
+| `owner@example.com` | `owner-password-1234` | restaurant_owner of `rest_001` |
+| `admin@example.com` | `admin-demo-password-1234` | admin (order reports at `/reports`) |
 
 CARTS_PATH selects the cart store. MENUS_PATH selects the current menu for pricing and checkout. DELIVERIES_PATH selects the delivery store (`deliveries.json`, created on first write).

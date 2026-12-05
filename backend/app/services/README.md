@@ -49,6 +49,8 @@ raise `InvalidOrderTransitionError`, and orders outside the requester's scope
 raise `OrderNotFoundError`. Writes check the expected status under the file lock.
 `change_status` is for internal callers such as DeliveryService.
 
+`report_service.py` calculates revenue, item rankings, and status counts using one set of order snapshots from `OrderService.get_order_snapshots`.
+
 DeliveryService creates at most one delivery per `ready` order and requires a
 driver before moving the order to `out_for_delivery`. Completion moves the order
 to `delivered`. DeliveryService updates order status through OrderService and

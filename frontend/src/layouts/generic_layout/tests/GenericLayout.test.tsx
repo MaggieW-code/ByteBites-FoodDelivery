@@ -72,6 +72,19 @@ describe("GenericLayout header", () => {
 
     await screen.findByText("Cara Customer");
     expect(screen.queryByRole("link", { name: "Manage" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Reports" })).toBeNull();
+  });
+
+  it("adds a Reports tab for admins only", async () => {
+    saveAccessToken("token-1");
+    mockGetCurrentAccount.mockResolvedValue({
+      id: "admin_001", full_name: "Ada Admin", email: "ada@example.com", phone: "+12505550102",
+      is_active: true, role: "admin",
+    });
+    renderLayout();
+
+    expect((await screen.findByRole("link", { name: "Reports" })).getAttribute("href")).toBe("/reports");
+    expect(screen.queryByRole("link", { name: "Manage" })).toBeNull();
   });
 
   it("marks the tab for the current page", () => {

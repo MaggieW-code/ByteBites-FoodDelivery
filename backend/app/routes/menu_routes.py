@@ -3,6 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException
 from fastapi import Path as PathParameter
 
+from backend.app.dependencies.auth import RestaurantOwnerProfile, restaurant_manager_responses
 from backend.app.menu_dependencies import menu_service
 from backend.app.models.menu_model import CreateMenuItem, Menu, MenuItem, MenuItemId, UpdateMenuItem
 from backend.app.models.restaurant_model import RestaurantId
@@ -47,25 +48,33 @@ def restaurant_menu(
     "/restaurants/{restaurant_id}/menu",
     response_model=MenuItem,
     status_code=201,
-    responses={404: {"description": "Restaurant not found"}},
+    description="Add a menu item as a restaurant manager.",
+    responses={**restaurant_manager_responses, 404: {"description": "Restaurant not found"}},
 )
 def add_menu(
     data: CreateMenuItem,
     restaurant_id: RestaurantIdPath,
+    owner: RestaurantOwnerProfile,
 ) -> MenuItem:
     try:
-        return menu_service.add_menu(restaurant_id, data)
+        return menu_service.add_menu(restaurant_id, data, owner=owner)
     except MenuRestaurantNotFoundError as error:
         raise HTTPException(status_code=404, detail=str(error)) from error
 
 
-@router.patch("/restaurants/{restaurant_id}/menu/{menu_item_id}", response_model=MenuItem)
+@router.patch(
+    "/restaurants/{restaurant_id}/menu/{menu_item_id}",
+    response_model=MenuItem,
+    description="Update a menu item as a restaurant manager.",
+    responses={**restaurant_manager_responses, 404: {"description": "Menu item not found"}},
+)
 def update_menu(
     restaurant_id: RestaurantIdPath,
     menu_item_id: MenuItemIdPath,
     data: UpdateMenuItem,
+    owner: RestaurantOwnerProfile,
 ) -> MenuItem:
     try:
-        return menu_service.update_menu(restaurant_id, menu_item_id, data)
-    except MenuItemNotFoundError:
-        raise HTTPException(status_code=404, detail="Menu item not found")
+        return menu_service.update_menu(restaurant_id, menu_item_id, data, owner=owner)
+    except (MenuItemNotFoundError, MenuRestaurantNotFoundError) as error:
+        raise HTTPException(status_code=404, detail="Menu item not found") from error
