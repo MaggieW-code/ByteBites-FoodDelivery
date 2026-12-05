@@ -31,7 +31,7 @@ can change without coupling services to file formats or file operations.
 | Checkout | `routes/checkout_routes.py` (+ `dependencies/commerce.py`, `dependencies/auth.py`) | `services/checkout_service.py` (uses cart, menu, and account services) | `repositories/order_repository.py` | `data/orders.json` |
 | Orders | `routes/order_routes.py` (+ `dependencies/orders.py`, `dependencies/auth.py`) | `services/order_service.py` | `repositories/order_repository.py` | `data/orders.json` |
 | Deliveries | `routes/delivery_routes.py` (+ `dependencies/deliveries.py`) | `services/delivery_service.py` (uses `OrderService`) | `repositories/delivery_repository.py` | `data/deliveries.json` |
-| Reports | `routes/report_routes.py` (+ `dependencies/orders.py`) | `services/report_service.py` (uses `OrderService`) | `repositories/order_repository.py` | `data/orders.json` (read only) |
+| Reports | `routes/report_routes.py` (+ `dependencies/reports.py`, `dependencies/auth.py`) | `services/report_service.py` (uses `OrderService` and `RestaurantService`) | `repositories/order_repository.py` | `data/orders.json` (read only) |
 | Auth | `routes/accounts/auth_routes.py` (+ `dependencies/accounts.py`, `dependencies/auth.py`) | `services/accounts/auth_service.py` | `repositories/accounts/account_repository.py`, `repositories/accounts/session_repository.py` | `data/accounts.json`, `data/sessions.json` |
 | Customer accounts | `routes/accounts/customer_routes.py` (+ `dependencies/accounts.py`, `dependencies/auth.py`) | `services/accounts/account_service.py`, `services/accounts/account_factory.py` | `repositories/accounts/account_repository.py` | `data/accounts.json` |
 
@@ -66,8 +66,9 @@ requires reconciliation before a new purchase.
 FastAPI dependencies resolve bearer tokens and check the caller's role before the endpoint runs.
 Missing, invalid, or expired tokens return HTTP 401 with a Bearer challenge. An inactive account
 or insufficient role returns HTTP 403. Services enforce customer ownership of carts and orders,
-and scope restaurant, menu, and delivery mutations by the owner's persisted restaurant IDs
-through one rule, `AccountService.ensure_owns`.
+and scope restaurant, menu, and delivery mutations by the owner's persisted restaurant IDs:
+restaurant and menu writes through `AccountService.ensure_owns`, orders and deliveries through
+`OrderService`'s staff scope (admins manage every restaurant).
 Delivery authorization follows the linked order. Foreign resources return 404.
 Administrators read reports and retain kitchen updates and eligible cancellations. The frontend
 guards restaurant management and reporting using the verified account.
