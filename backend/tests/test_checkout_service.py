@@ -103,10 +103,10 @@ def test_invalid_cart_does_not_create_order_or_close(checkout, changes):
     session.close_cart.assert_not_called()
 
 
-@pytest.mark.parametrize("customer_id", [None, "another_customer"])
-def test_missing_or_foreign_cart_is_rejected(checkout, customer_id):
+def test_missing_or_foreign_cart_is_rejected(checkout):
+    # CartService.checkout_session hides another customer's cart, so checkout sees no cart at all
     service, session = checkout
-    session.cart = None if customer_id is None else replace(session.cart, customer_id=customer_id)
+    session.cart = None
 
     with pytest.raises(CheckoutCartNotFoundError, match="Cart not found"):
         place_order(service)

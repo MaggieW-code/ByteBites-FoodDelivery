@@ -18,8 +18,7 @@ from backend.app.services.accounts.account_service import (
     EmailAlreadyRegisteredError,
 )
 from backend.app.services.accounts.auth_service import AuthService
-from backend.app.services.accounts.password_hashing import verify_password
-from backend.tests.auth.auth_helpers import TEST_PASSWORD
+from backend.tests.auth.auth_helpers import TEST_PASSWORD, FakePasswordHasher
 
 
 def make_registration(email: str = "nina@example.com") -> AccountCreationRequest:
@@ -27,14 +26,17 @@ def make_registration(email: str = "nina@example.com") -> AccountCreationRequest
 
 
 def test_register_creates_customer_that_can_sign_in(
-    account_service: AccountService, auth_service: AuthService, account_repository: AccountRepository
+    account_service: AccountService,
+    auth_service: AuthService,
+    account_repository: AccountRepository,
+    password_hasher: FakePasswordHasher,
 ) -> None:
     account = account_service.register_account(make_registration())
 
     assert type(account) is CustomerAccount
     assert len(account.id) == 8
     assert "password_hash" not in account.model_dump()
-    assert verify_password("nina-password", account_repository.get_by_id(account.id).password_hash)
+    assert password_hasher.verify("nina-password", account_repository.get_by_id(account.id).password_hash)
     assert auth_service.sign_in(SignInRequest(email="nina@example.com", password="nina-password")).access_token
 
 
@@ -42,6 +44,15 @@ def test_register_can_create_an_owner(account_service: AccountService) -> None:
     account = account_service.register_account(make_registration(), role="restaurant_owner")
 
     assert type(account) is RestaurantAccount
+
+
+def test_ids_come_from_the_injected_generator(
+    account_repository: AccountRepository, session_repository: SessionRepository
+) -> None:
+    service = AccountService(account_repository, session_repository, new_id=lambda is_taken: "newid001")
+
+    assert service.register_account(make_registration()).id == "newid001"
+    assert service.add_address("cust_001", HOME).id == "newid001"
 
 
 def test_each_registration_gets_its_own_id(account_service: AccountService) -> None:
@@ -177,3 +188,52 @@ def test_deactivate_marks_the_account_inactive_and_ends_its_sessions(
     assert account_repository.get_by_id("cust_001").is_active is False
     assert [session.account_id for session in session_repository.load_all()] == ["ownr_001"]
     assert auth_service.resolve_token(omar_token).id == "ownr_001"
+
+
+def test_set_restaurant_ownership_adds_once_and_removes(account_service: AccountService) -> None:
+    account_service.set_restaurant_ownership("ownr_001", "rest_009", is_owned=True)
+    account_service.set_restaurant_ownership("ownr_001", "rest_009", is_owned=True)
+
+    assert account_service.get_restaurant_owner("ownr_001").owned_restaurant_ids == ["rest_009"]
+
+    account_service.set_restaurant_ownership("ownr_001", "rest_009", is_owned=False)
+
+    assert account_service.get_restaurant_owner("ownr_001").owned_restaurant_ids == []
+
+
+@pytest.mark.parametrize("account_id", ["cust_001", "nope_000"])
+def test_set_restaurant_ownership_needs_a_restaurant_owner(account_service: AccountService, account_id: str) -> None:
+    with pytest.raises(AccountNotFoundError):
+        account_service.set_restaurant_ownership(account_id, "rest_009", is_owned=True)
+
+
+def test_inactive_owner_cannot_gain_a_restaurant_but_can_lose_one(
+    account_service: AccountService, account_repository: AccountRepository
+) -> None:
+    account_service.set_restaurant_ownership("ownr_001", "rest_009", is_owned=True)
+    owner = account_repository.get_by_id("ownr_001")
+    account_repository.update(owner.model_copy(update={"is_active": False}))
+
+    with pytest.raises(AccountNotFoundError):
+        account_service.set_restaurant_ownership("ownr_001", "rest_010", is_owned=True)
+    account_service.set_restaurant_ownership("ownr_001", "rest_009", is_owned=False)
+
+    assert account_repository.get_by_id("ownr_001").owned_restaurant_ids == []
+
+
+def test_ensure_owns_passes_for_an_owned_restaurant(account_service: AccountService) -> None:
+    account_service.set_restaurant_ownership("ownr_001", "rest_009", is_owned=True)
+
+    account_service.ensure_owns("ownr_001", "rest_009")
+
+
+@pytest.mark.parametrize(
+    ("account_id", "restaurant_id"),
+    [("ownr_001", "rest_010"), ("cust_001", "rest_009"), ("nope_000", "rest_009")],
+    ids=["not-owned", "not-an-owner", "unknown-account"],
+)
+def test_ensure_owns_rejects(account_service: AccountService, account_id: str, restaurant_id: str) -> None:
+    account_service.set_restaurant_ownership("ownr_001", "rest_009", is_owned=True)
+
+    with pytest.raises(AccountNotFoundError):
+        account_service.ensure_owns(account_id, restaurant_id)

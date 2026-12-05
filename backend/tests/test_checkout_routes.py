@@ -1,12 +1,12 @@
 from unittest.mock import create_autospec
 
 import pytest
-from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
+from backend.app.dependencies.auth import get_current_account
+from backend.app.dependencies.checkout import get_checkout_service
+from backend.app.models.accounts.auth_model import AuthenticatedAccount
 from backend.app.models.order_model import Order, OrderItem
-from backend.app.routes.auth_dependencies import AuthenticatedCustomer, get_current_active_customer
-from backend.app.routes.checkout_routes import get_checkout_service
 from backend.app.services.checkout_service import (
     CheckoutCartNotFoundError,
     CheckoutConflictError,
@@ -20,8 +20,8 @@ client = TestClient(app)
 
 @pytest.fixture
 def signed_in_customer(monkeypatch):
-    customer = AuthenticatedCustomer(customer_id="customer_001")
-    monkeypatch.setitem(app.dependency_overrides, get_current_active_customer, lambda: customer)
+    customer = AuthenticatedAccount(id="cust_001", role="customer")
+    monkeypatch.setitem(app.dependency_overrides, get_current_account, lambda: customer)
     return customer
 
 
@@ -43,7 +43,7 @@ def test_checkout_requires_verified_credentials(headers):
 def test_checkout_uses_authenticated_customer_id(signed_in_customer, checkout_service):
     order = Order(
         order_id="order_001",
-        customer_id=signed_in_customer.customer_id,
+        customer_id=signed_in_customer.id,
         restaurant_id="rest_001",
         items=[OrderItem(item_id="item_001", name="Burger", quantity=2, unit_price="13.75", line_total="27.50")],
         total="27.50",
@@ -55,7 +55,7 @@ def test_checkout_uses_authenticated_customer_id(signed_in_customer, checkout_se
     assert response.status_code == 201
     assert response.json() == order.model_dump(mode="json")
     checkout_service.checkout.assert_called_once_with(
-        customer_id=signed_in_customer.customer_id, cart_id="cart_001", delivery_address_id=None
+        customer_id=signed_in_customer.id, cart_id="cart_001", delivery_address_id=None
     )
 
 
@@ -66,11 +66,9 @@ def test_checkout_rejects_identity_in_request_body(signed_in_customer, checkout_
     checkout_service.checkout.assert_not_called()
 
 
-def test_checkout_preserves_auth_forbidden_response(monkeypatch, checkout_service):
-    def deny_customer():
-        raise HTTPException(status_code=403, detail="Active customer required")
-
-    monkeypatch.setitem(app.dependency_overrides, get_current_active_customer, deny_customer)
+def test_checkout_rejects_non_customers(monkeypatch, checkout_service):
+    owner = AuthenticatedAccount(id="ownr_001", role="restaurant_owner")
+    monkeypatch.setitem(app.dependency_overrides, get_current_account, lambda: owner)
 
     response = client.post("/checkout", json={"cart_id": "cart_001"})
 

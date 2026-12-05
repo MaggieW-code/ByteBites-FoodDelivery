@@ -4,7 +4,7 @@ import pytest
 
 from backend.app.models.accounts.account_model import RestaurantAccount
 from backend.app.repositories.order_repository import OrderRepository, StaleOrderError
-from backend.app.services.accounts.account_service import AccountService
+from backend.app.services.accounts.account_service import AccountNotFoundError
 from backend.app.services.order_service import (
     ALLOWED_ORDER_TRANSITIONS,
     InvalidOrderTransitionError,
@@ -12,6 +12,7 @@ from backend.app.services.order_service import (
     OrderNotFoundError,
     OrderService,
 )
+from backend.tests.auth.auth_helpers import accounts_for_owner
 from backend.tests.test_order_repository import make_order
 
 RESTAURANT_A = "rest_00a"
@@ -21,8 +22,7 @@ OWNER_ID = "ownr_001"
 
 def make_service(repository, *owned_restaurant_ids):
     """An OrderService whose signed-in owner (`OWNER_ID`) owns `owned_restaurant_ids`."""
-    accounts = Mock(spec=AccountService)
-    accounts.get_account.return_value = RestaurantAccount(
+    owner = RestaurantAccount(
         id=OWNER_ID,
         full_name="Restaurant Owner",
         email="owner@example.com",
@@ -30,7 +30,7 @@ def make_service(repository, *owned_restaurant_ids):
         is_active=True,
         owned_restaurant_ids=list(owned_restaurant_ids),
     )
-    return OrderService(repository, accounts)
+    return OrderService(repository, accounts_for_owner(owner))
 
 
 def test_get_owned_order():
@@ -228,7 +228,36 @@ def test_admin_changes_any_restaurants_order_without_an_ownership_lookup(tmp_pat
     order = service.cancel_order("order_001", requester_id="admin001", requester_role="admin")
 
     assert order.status == "cancelled"
-    service.accounts.get_account.assert_not_called()
+    service.accounts.get_restaurant_owner.assert_not_called()
+
+
+def test_admin_lists_every_restaurants_orders(tmp_path):
+    repository = stored_order_with_status(tmp_path, "placed", restaurant_id=RESTAURANT_B)
+
+    orders = make_service(repository).list_staff_orders(requester_id="admin001", requester_role="admin")
+
+    assert [order.order_id for order in orders] == ["order_001"]
+
+
+def test_non_staff_are_denied_the_staff_list_and_never_see_a_staff_order(tmp_path):
+    repository = stored_order_with_status(tmp_path, "placed", restaurant_id=RESTAURANT_A)
+    service = make_service(repository, RESTAURANT_A)
+
+    with pytest.raises(OrderAccessDeniedError):
+        service.list_staff_orders(requester_id="cust_001", requester_role="customer")
+    with pytest.raises(OrderNotFoundError):
+        service.get_order_for_staff("order_001", requester_id="cust_001", requester_role="customer")
+
+
+def test_an_owner_who_is_no_longer_active_loses_staff_access(tmp_path):
+    repository = stored_order_with_status(tmp_path, "placed", restaurant_id=RESTAURANT_A)
+    service = make_service(repository, RESTAURANT_A)
+    service.accounts.get_restaurant_owner.side_effect = AccountNotFoundError("inactive")
+
+    with pytest.raises(OrderAccessDeniedError):
+        service.list_staff_orders(requester_id=OWNER_ID, requester_role="restaurant_owner")
+    with pytest.raises(OrderNotFoundError):
+        update_to_preparing(service)
 
 
 def test_staff_status_update_of_unknown_order_raises_not_found(tmp_path):

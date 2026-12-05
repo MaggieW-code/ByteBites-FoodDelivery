@@ -4,6 +4,7 @@ import json
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
+from unittest.mock import Mock
 
 import pytest
 from fastapi.testclient import TestClient
@@ -12,7 +13,7 @@ from backend.app.dependencies.auth import get_current_account
 from backend.app.models.accounts.auth_model import AuthenticatedAccount
 from backend.app.repositories.menu_repository import MenuRepository
 from backend.app.repositories.restaurant_repository import RestaurantRepository
-from backend.app.routes import menu_routes, restaurant_routes
+from backend.app.services.accounts.account_service import AccountService
 from backend.app.services.menu_service import MenuService
 from backend.app.services.restaurant_service import RestaurantService
 from main import app
@@ -65,12 +66,12 @@ def menu_repository(menus_file: Path) -> MenuRepository:
 
 @pytest.fixture
 def restaurant_service(restaurant_repository: RestaurantRepository) -> RestaurantService:
-    return RestaurantService(restaurant_repository)
+    return RestaurantService(restaurant_repository, Mock(spec=AccountService))
 
 
 @pytest.fixture
-def menu_service(menu_repository: MenuRepository, restaurant_repository: RestaurantRepository) -> MenuService:
-    return MenuService(menu_repository, restaurant_repository)
+def menu_service(menu_repository: MenuRepository, restaurant_service: RestaurantService) -> MenuService:
+    return MenuService(menu_repository, restaurant_service, Mock(spec=AccountService))
 
 
 # Built once per test session; it holds no data, so sharing it is safe
@@ -84,16 +85,12 @@ def session_client() -> Iterator[TestClient]:
 def client(
     session_client: TestClient,
     monkeypatch: pytest.MonkeyPatch,
-    restaurant_service: RestaurantService,
-    menu_service: MenuService,
     restaurants_file: Path,
     menus_file: Path,
 ) -> TestClient:
+    # The restaurant and menu providers read these paths on every request
     monkeypatch.setenv("RESTAURANT_TRIAL_PATH", str(restaurants_file))
     monkeypatch.setenv("MENUS_PATH", str(menus_file))
-    # Point both routers at this test's services; monkeypatch undoes it after the test
-    monkeypatch.setattr(restaurant_routes, "restaurant_service", restaurant_service)
-    monkeypatch.setattr(menu_routes, "menu_service", menu_service)
     # Cookies would otherwise carry over between tests on the shared client
     session_client.cookies.clear()
     return session_client
@@ -102,9 +99,10 @@ def client(
 @pytest.fixture
 def allow_restaurant_manager(monkeypatch: pytest.MonkeyPatch, write_json, tmp_path, restaurant_records) -> None:
     # The restaurant/menu behavior tests assume a signed-in manager. API workflow tests use real sign-in.
-    account = AuthenticatedAccount(id="owner001", role="restaurant_owner", is_active=True)
+    account = AuthenticatedAccount(id="owner001", role="restaurant_owner")
     stored = {
         **account.model_dump(),
+        "is_active": True,
         "full_name": "Restaurant Owner",
         "email": "owner@example.com",
         "phone": "250-555-0100",

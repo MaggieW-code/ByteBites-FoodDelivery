@@ -7,8 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from backend.app.repositories.accounts.account_repository import AccountRepository
-from backend.app.services.accounts.password_hashing import verify_password
-from backend.tests.auth.auth_helpers import TEST_PASSWORD
+from backend.tests.auth.auth_helpers import TEST_PASSWORD, FakePasswordHasher
 
 AuthHeaders = Callable[[str], dict[str, str]]
 
@@ -42,13 +41,15 @@ def test_register_returns_201_with_the_public_customer(client: TestClient) -> No
     }
 
 
-def test_register_saves_the_customer_with_a_hashed_password(client: TestClient, account_repository: AccountRepository) -> None:
+def test_register_saves_the_customer_with_a_hashed_password(
+    client: TestClient, account_repository: AccountRepository, password_hasher: FakePasswordHasher
+) -> None:
     customer_id = client.post("/customers", json=registration_body()).json()["id"]
 
     stored = account_repository.get_by_id(customer_id)
     assert stored is not None
     assert stored.password_hash != "nina-password"
-    assert verify_password("nina-password", stored.password_hash)
+    assert password_hasher.verify("nina-password", stored.password_hash)
 
 
 def test_register_never_returns_the_password(client: TestClient) -> None:

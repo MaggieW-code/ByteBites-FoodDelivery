@@ -1,4 +1,4 @@
-from backend.app.models.accounts.account_model import RestaurantAccount, Role
+from backend.app.models.accounts.account_model import Role
 from backend.app.models.order_model import KitchenStatus, Order, OrderStatus
 from backend.app.repositories.order_repository import OrderRepository, StaleOrderError
 from backend.app.services.accounts.account_service import AccountNotFoundError, AccountService
@@ -56,19 +56,11 @@ class OrderService:
         return order
 
     def list_staff_orders(self, *, requester_id: str, requester_role: Role, status: OrderStatus | None = None) -> list[Order]:
-        owned_ids = None
-        if requester_role == "restaurant_owner":
-            try:
-                owner = self.accounts.get_restaurant_owner(requester_id)
-            except AccountNotFoundError as error:
-                raise OrderAccessDeniedError("An active restaurant owner is required") from error
-            owned_ids = set(owner.owned_restaurant_ids)
-        elif requester_role != "admin":
-            raise OrderAccessDeniedError("Staff order access is required")
+        scope = self._staff_scope(requester_id, requester_role)
         return [
             order
             for order in self.get_order_snapshots()
-            if (owned_ids is None or order.restaurant_id in owned_ids) and (status is None or order.status == status)
+            if _in_scope(scope, order.restaurant_id) and (status is None or order.status == status)
         ]
 
     def get_order_for_staff(self, order_id: str, *, requester_id: str, requester_role: Role) -> Order:
@@ -111,13 +103,24 @@ class OrderService:
 
         A foreign order raises `OrderNotFoundError`, so owners can't probe other restaurants' orders.
         """
+        try:
+            scope = self._staff_scope(requester_id, requester_role)
+        except OrderAccessDeniedError as error:
+            raise OrderNotFoundError from error
+        if not _in_scope(scope, order.restaurant_id):
+            raise OrderNotFoundError
+
+    def _staff_scope(self, requester_id: str, requester_role: Role) -> set[str] | None:
+        """The restaurant IDs this staff member manages; `None` means every restaurant (admins)."""
         if requester_role == "admin":
-            return
+            return None
         if requester_role != "restaurant_owner":
-            raise OrderNotFoundError
-        account = self.accounts.get_account(requester_id)
-        if not isinstance(account, RestaurantAccount) or order.restaurant_id not in account.owned_restaurant_ids:
-            raise OrderNotFoundError
+            raise OrderAccessDeniedError("Staff order access is required")
+        try:
+            owner = self.accounts.get_restaurant_owner(requester_id)
+        except AccountNotFoundError as error:
+            raise OrderAccessDeniedError("An active restaurant owner is required") from error
+        return set(owner.owned_restaurant_ids)
 
     def _transition(self, order: Order, new_status: OrderStatus) -> Order:
         """Write `new_status` only if the stored order still has the status of this snapshot."""
@@ -128,3 +131,7 @@ class OrderService:
             return self.repository.update(updated, expected_status=order.status)
         except StaleOrderError as error:
             raise InvalidOrderTransitionError("Order status changed while updating; reload and retry") from error
+
+
+def _in_scope(scope: set[str] | None, restaurant_id: str) -> bool:
+    return scope is None or restaurant_id in scope

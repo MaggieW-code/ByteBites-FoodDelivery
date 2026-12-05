@@ -1,6 +1,9 @@
+from unittest.mock import Mock
+
 import pytest
 
 from backend.app.models.restaurant_model import Restaurant
+from backend.app.services.accounts.account_service import AccountService
 from backend.app.services.restaurant_service import RestaurantNotFoundError, RestaurantService
 
 
@@ -15,12 +18,12 @@ def restaurant_records():
 
 
 def test_repository_lookup(restaurant_repository):
-    assert restaurant_repository.get_by_id("rest_002")["name"] == "Second"
+    assert restaurant_repository.get_by_id("rest_002").name == "Second"
     assert restaurant_repository.get_by_id("rest_999") is None
 
 
 def test_service_lookup(restaurant_repository):
-    result = RestaurantService(restaurant_repository).get_restaurant_by_id("rest_002")
+    result = RestaurantService(restaurant_repository, Mock(spec=AccountService)).get_restaurant_by_id("rest_002")
     assert isinstance(result, Restaurant)
     assert result.id == "rest_002"
     assert result.is_active is False
@@ -28,13 +31,13 @@ def test_service_lookup(restaurant_repository):
 
 def test_service_unknown_id(restaurant_repository):
     with pytest.raises(RestaurantNotFoundError):
-        RestaurantService(restaurant_repository).get_restaurant_by_id("rest_999")
+        RestaurantService(restaurant_repository, Mock(spec=AccountService)).get_restaurant_by_id("rest_999")
 
 
 def test_details_response(client, restaurant_repository):
     response = client.get("/restaurants/rest_002")
     assert response.status_code == 200
-    assert response.json() == restaurant_repository.get_by_id("rest_002")
+    assert response.json() == restaurant_repository.get_by_id("rest_002").model_dump()
     Restaurant.model_validate(response.json())
 
 

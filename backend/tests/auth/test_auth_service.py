@@ -62,7 +62,7 @@ def test_deactivated_account_cannot_sign_in(auth_service: AuthService) -> None:
 def test_resolve_token_returns_the_signed_in_account(auth_service: AuthService) -> None:
     token = sign_in(auth_service, "omar@example.com")
 
-    assert auth_service.resolve_token(token) == AuthenticatedAccount(id="ownr_001", role="restaurant_owner", is_active=True)
+    assert auth_service.resolve_token(token) == AuthenticatedAccount(id="ownr_001", role="restaurant_owner")
 
 
 def test_unknown_token_is_invalid(auth_service: AuthService) -> None:

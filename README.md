@@ -171,8 +171,8 @@ Foreign restaurants, orders, and deliveries return `404` to owners. Signing out 
   `address` (all required, non-empty). Returns `201` with the created
   restaurant.
 - `PATCH /restaurants/{restaurant_id}` — updates any of `name`, `cuisine`,
-  or `address`. Returns `400` for invalid updates and `404` if the
-  restaurant does not exist.
+  or `address`. Returns `422` for an empty, null or invalid update or a malformed ID,
+  and `404` if the restaurant does not exist or isn't yours.
 
 ### Menus
 
@@ -230,17 +230,11 @@ else (for example `-1`, `14.999`, `1e999` or `"cheap"`) returns `422` and nothin
 Menu item IDs are unique across all restaurants. New IDs are checked against
 every menu before they are saved.
 
-### Menu item lookup (for Cart and Checkout)
+### Menu items in the cart and checkout
 
-`MenuService.get_menu_item(menu_item_id)` finds a menu item using only its ID
-and returns a `MenuItem` with its current `price` (`Decimal`), `is_available`,
-`name`, and `restaurant_id`. Cart uses the restaurant-scoped `get_menu()` method for
-validation and pricing. The ID lookup raises these service errors:
-
-- `MenuItemNotFoundError` if no item has that ID
-- `MenuRestaurantNotFoundError` if the item's restaurant does not exist
-- `MenuRestaurantInactiveError` if the item's restaurant is not active
-- `MenuDataIntegrityError` if more than one item in `menus.json` has that ID
+The cart and checkout price items from the restaurant's current menu (`MenuService.get_menu`).
+A cart line whose item is gone, turned off or has an invalid stored price is listed in
+`unavailable_item_ids` and left out of the totals; checkout returns `409` until it is removed.
 
 ### Shopping cart
 

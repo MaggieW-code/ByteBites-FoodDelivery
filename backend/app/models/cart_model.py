@@ -40,6 +40,9 @@ class UpdateCartItemRequest(BaseModel):
 class CartResponse(Cart):
     subtotal: Money
     total: Money
+    # Lines whose menu item is gone, turned off, or unreadable. They aren't in the totals,
+    # and checkout refuses the cart until the customer removes them.
+    unavailable_item_ids: list[str] = Field(default_factory=list)
 
 
 @dataclass(frozen=True)

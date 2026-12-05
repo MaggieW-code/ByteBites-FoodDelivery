@@ -107,7 +107,7 @@ def test_signed_in_customer_can_check_out_and_retrieve_order_at_updated_price(or
     assert orders.get_by_id(order["order_id"]).model_dump(mode="json") == order
     assert client.get(f"/orders/{order['order_id']}", headers=headers).json() == order
     assert client.get("/customers/alice001/orders", headers=headers).json() == [order]
-    assert client.get("/cart", headers=headers).json()["id"] != cart_id
+    assert client.get("/cart", headers=headers).status_code == 404  # checkout closed the only cart
 
     assert client.post("/auth/sign-out", headers=headers).status_code == 204
     assert client.get(f"/orders/{order['order_id']}", headers=headers).status_code == 401
@@ -181,8 +181,7 @@ def test_checkout_rejects_a_restaurant_deactivated_after_cart_creation(order_flo
     headers = sign_in(client)
     cart_id = fill_cart(client, headers)
     original_cart = carts.get_by_id(cart_id)
-    restaurant_store = RestaurantRepository(tmp_path / "restaurants.json")
-    restaurants = restaurant_store.get_all()
+    restaurants = json.loads((tmp_path / "restaurants.json").read_text(encoding="utf-8"))
     restaurants[0]["is_active"] = False
     write_json("restaurants.json", restaurants)
 
@@ -312,8 +311,7 @@ def test_order_keeps_purchase_details_after_sources_change(order_flow, tmp_path,
     menus = json.loads((tmp_path / "menus.json").read_text(encoding="utf-8"))
     menus[0]["items"][0].update(name="New Burger", price="20.00")
     write_json("menus.json", menus)
-    restaurant_store = RestaurantRepository(tmp_path / "restaurants.json")
-    restaurants = restaurant_store.get_all()
+    restaurants = json.loads((tmp_path / "restaurants.json").read_text(encoding="utf-8"))
     restaurants[0].update(name="New Burger Shop", is_active=False)
     write_json("restaurants.json", restaurants)
 

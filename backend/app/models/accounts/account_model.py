@@ -1,6 +1,6 @@
 from typing import Annotated, Literal, TypeAlias
 
-from pydantic import BaseModel, BeforeValidator, EmailStr, Field, SecretStr, model_validator
+from pydantic import BaseModel, BeforeValidator, EmailStr, Field, SecretStr, TypeAdapter, model_validator
 from pydantic_extra_types.phone_numbers import PhoneNumberValidator
 
 
@@ -127,3 +127,7 @@ Account: TypeAlias = Annotated[
     CustomerAccount | RestaurantAccount | AdminAccount,
     Field(discriminator="role"),
 ]
+
+# Parse a dict into the right class for its role
+account_adapter: TypeAdapter[Account] = TypeAdapter(Account)
+stored_account_adapter: TypeAdapter[StoredAccount] = TypeAdapter(StoredAccount)
