@@ -64,9 +64,6 @@ class CheckoutService:
         order_id = uuid5(NAMESPACE_URL, order_key).hex
         with self.carts.checkout_session(customer_id, cart_id) as session:
             cart = session.cart
-            if cart is not None and cart.customer_id != customer_id:
-                raise CheckoutCartNotFoundError("Cart not found")
-
             order = self.orders.get_by_id(order_id)
             if order is None:
                 if cart is None:
