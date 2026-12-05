@@ -2,7 +2,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from backend.app.config import get_restaurant_data_path
-from backend.app.routes import restaurant_routes
+from backend.app.dependencies.restaurants import get_restaurant_repository
 from main import app
 
 
@@ -48,4 +48,4 @@ def test_get_restaurants_invalid_rating_returns_500() -> None:
 
 def test_restaurant_routes_read_the_configured_data_path() -> None:
     # Regression (F54): a cwd-relative literal broke the API when started outside the repo root
-    assert restaurant_routes.restaurant_repository.data_path == get_restaurant_data_path()
+    assert get_restaurant_repository().data_path == get_restaurant_data_path()

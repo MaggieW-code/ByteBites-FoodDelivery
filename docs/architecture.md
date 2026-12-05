@@ -25,8 +25,8 @@ can change without coupling services to file formats or file operations.
 
 | Feature | Route | Service | Repository | Data file |
 |---|---|---|---|---|
-| Restaurants | `routes/restaurant_routes.py` | `services/restaurant_service.py` | `repositories/restaurant_repository.py` | `data/restaurants.json` |
-| Menus | `routes/menu_routes.py` | `services/menu_service.py` | `repositories/menu_repository.py` | `data/menus.json` |
+| Restaurants | `routes/restaurant_routes.py` (+ `dependencies/restaurants.py`, `dependencies/auth.py`) | `services/restaurant_service.py` (uses `AccountService` for ownership) | `repositories/restaurant_repository.py` | `data/restaurants.json` |
+| Menus | `routes/menu_routes.py` (+ `dependencies/menus.py`, `dependencies/auth.py`) | `services/menu_service.py` (uses `AccountService` for ownership) | `repositories/menu_repository.py` | `data/menus.json` |
 | Shopping cart | `routes/cart_routes.py` (+ `dependencies/commerce.py`, `dependencies/auth.py`) | `services/cart_service.py` | `repositories/cart_repository.py` | `data/carts.json` |
 | Checkout | `routes/checkout_routes.py` (+ `dependencies/commerce.py`, `dependencies/auth.py`) | `services/checkout_service.py` (uses cart, menu, and account services) | `repositories/order_repository.py` | `data/orders.json` |
 | Orders | `routes/order_routes.py` (+ `dependencies/orders.py`, `dependencies/auth.py`) | `services/order_service.py` | `repositories/order_repository.py` | `data/orders.json` |
@@ -66,7 +66,8 @@ requires reconciliation before a new purchase.
 FastAPI dependencies resolve bearer tokens and check the caller's role before the endpoint runs.
 Missing, invalid, or expired tokens return HTTP 401 with a Bearer challenge. An inactive account
 or insufficient role returns HTTP 403. Services enforce customer ownership of carts and orders,
-and scope restaurant, menu, and delivery mutations by the owner's persisted restaurant IDs.
+and scope restaurant, menu, and delivery mutations by the owner's persisted restaurant IDs
+through one rule, `AccountService.ensure_owns`.
 Delivery authorization follows the linked order. Foreign resources return 404.
 Administrators read reports and retain kitchen updates and eligible cancellations. The frontend
 guards restaurant management and reporting using the verified account.

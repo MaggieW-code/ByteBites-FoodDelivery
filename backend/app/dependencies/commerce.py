@@ -4,8 +4,8 @@ from fastapi import Depends
 
 from backend.app.config import get_data_file_path
 from backend.app.dependencies.accounts import get_account_service
+from backend.app.dependencies.menus import get_menu_service
 from backend.app.dependencies.orders import get_order_repository
-from backend.app.menu_dependencies import get_menu_service
 from backend.app.repositories.cart_repository import CartRepository
 from backend.app.repositories.order_repository import OrderRepository
 from backend.app.services.accounts.account_service import AccountService

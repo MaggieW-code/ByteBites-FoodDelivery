@@ -20,9 +20,7 @@ read and write them, and validate every record against a Pydantic model in `mode
 - Repositories load and save whole files and hand model objects to services; services and
   routes never see file paths or the file format.
 - File paths come from `config.py`, so tests and deployments can point elsewhere.
-- Not yet true (auth already follows these): restaurant and menu routes build repositories
-  with hardcoded paths (`routes/restaurant_routes.py`, `routes/menu_routes.py`), their
-  `config.py` path is unused, and those repositories return raw dicts instead of validated
+- Not yet true: the restaurant and menu repositories return raw dicts instead of validated
   models.
 - Tests never touch these files. They write their own copies to pytest's `tmp_path`.
 

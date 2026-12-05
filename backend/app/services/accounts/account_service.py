@@ -66,6 +66,14 @@ class AccountService:
             raise AccountNotFoundError(f"Active restaurant owner '{account_id}' not found")
         return account
 
+    def ensure_owns(self, owner_id: str, restaurant_id: str) -> None:
+        """Raise `AccountNotFoundError` unless `owner_id` is an active owner of `restaurant_id`.
+
+        Callers turn it into their own not-found error, so foreign restaurants look missing.
+        """
+        if restaurant_id not in self.get_restaurant_owner(owner_id).owned_restaurant_ids:
+            raise AccountNotFoundError(f"Restaurant owner '{owner_id}' does not own '{restaurant_id}'")
+
     def set_restaurant_ownership(self, account_id: str, restaurant_id: str, *, is_owned: bool) -> None:
         """Add or remove a restaurant on an owner's list. Only an active owner can gain one."""
         not_found = AccountNotFoundError(f"Restaurant owner '{account_id}' not found")
