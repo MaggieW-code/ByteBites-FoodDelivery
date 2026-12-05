@@ -28,3 +28,5 @@ App-wide CSS: the design tokens every component styles itself with.
 - Never write a raw colour, size or radius in component CSS; add or reuse a token here.
 - Names describe the role, not the value: `--color-primary`, not `--color-red`.
 - Spacing steps are multiples of 4: `--space-N` is `N × 4px`.
+
+`CustomerOrder.module.css` shares the checkout, confirmation, and order history layout.

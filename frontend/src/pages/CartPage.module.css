@@ -1,0 +1,52 @@
+.panel,
+.items {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.item {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-3);
+  border-bottom: 1px solid var(--color-line);
+  padding-bottom: var(--space-4);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-3);
+}
+
+.quantity {
+  display: block;
+  width: 8ch;
+  min-height: var(--touch-target);
+}
+
+.totals {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.totals dd {
+  margin: 0;
+  font-weight: var(--weight-semibold);
+}
+
+.continueShopping {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  margin-top: var(--space-3);
+}

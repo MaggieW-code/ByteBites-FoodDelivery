@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { fetchMenu } from "../../api/menus";
-import type { Menu } from "../../types/menu";
+import { fetchMenu } from "../api/menus";
+import type { Menu } from "../types/menu";
 
 type MenuState = { menu: Menu | null; error: string; retry: () => void };
 

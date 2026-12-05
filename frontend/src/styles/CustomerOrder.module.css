@@ -1,0 +1,60 @@
+.page {
+  display: grid;
+  gap: var(--space-5);
+  max-width: 48rem;
+  margin-inline: auto;
+}
+
+.card,
+.form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.page h1,
+.card h2,
+.card p,
+.items,
+.details,
+.details dd {
+  margin: 0;
+}
+
+.form label {
+  display: block;
+}
+
+.form select {
+  width: 100%;
+}
+
+.form button,
+.card button {
+  justify-self: start;
+}
+
+.items {
+  display: grid;
+  gap: var(--space-2);
+  padding-inline-start: var(--space-5);
+}
+
+.details {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-2) var(--space-4);
+}
+
+.details dt {
+  color: var(--color-muted);
+}
+
+.details dd {
+  overflow-wrap: anywhere;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}

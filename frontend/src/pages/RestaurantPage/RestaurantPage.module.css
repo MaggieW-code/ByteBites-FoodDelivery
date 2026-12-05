@@ -212,3 +212,23 @@
     font-size: var(--text-h1);
   }
 }
+
+.orderControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2);
+}
+
+.quantity {
+  display: block;
+  width: 6ch;
+  min-height: var(--touch-target);
+}
+
+@media (max-width: 640px) {
+  .item {
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+}

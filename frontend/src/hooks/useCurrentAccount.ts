@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { getCurrentAccount } from "../api/accounts";
-import { ApiError, clearAccessToken, getAccessToken } from "../api/client";
+import { ApiError, clearAccessToken, getAccessToken, subscribeToAccessToken } from "../api/client";
 import type { Account } from "../types/account";
 
 export type CurrentAccountState =
@@ -9,32 +9,38 @@ export type CurrentAccountState =
   | { status: "signed-out" }
   | { status: "error" };
 
+export function useAccessToken() {
+  return useSyncExternalStore(subscribeToAccessToken, getAccessToken);
+}
+
 // Asks the backend who the saved token belongs to, again whenever the token changes (sign in, sign out).
 // A rejected token is forgotten.
 export function useCurrentAccount(): CurrentAccountState {
-  const token = getAccessToken();
-  const [state, setState] = useState<CurrentAccountState>(token ? { status: "loading" } : { status: "signed-out" });
+  const token = useAccessToken();
+  const [snapshot, setSnapshot] = useState<{ token: string; state: CurrentAccountState }>();
 
   useEffect(() => {
     if (!token) {
-      setState({ status: "signed-out" });
+      setSnapshot(undefined);
       return;
     }
-    setState({ status: "loading" });
     const controller = new AbortController();
+    const isCurrent = () => !controller.signal.aborted && getAccessToken() === token;
     getCurrentAccount(controller.signal)
-      .then((account) => setState({ status: "signed-in", account }))
+      .then((account) => {
+        if (isCurrent()) setSnapshot({ token, state: { status: "signed-in", account } });
+      })
       .catch((error) => {
-        if (controller.signal.aborted) return;
+        if (!isCurrent()) return;
         if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
           clearAccessToken();
-          setState({ status: "signed-out" });
         } else {
-          setState({ status: "error" });
+          setSnapshot({ token, state: { status: "error" } });
         }
       });
     return () => controller.abort();
   }, [token]);
 
-  return state;
+  if (!token) return { status: "signed-out" };
+  return snapshot?.token === token ? snapshot.state : { status: "loading" };
 }
