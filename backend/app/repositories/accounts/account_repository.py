@@ -17,8 +17,8 @@ class AccountRepository:
         return next((account for account in self.load_all() if account.id == account_id), None)
 
     def get_by_email(self, email: str) -> StoredAccount | None:
-        normalized_email = email.strip().lower()
-        return next((account for account in self.load_all() if account.email == normalized_email), None)
+        """`email` must already be normalised, as the `Email` and `LoginEmail` model types do."""
+        return next((account for account in self.load_all() if account.email == email), None)
 
     def add(self, account: StoredAccount) -> StoredAccount:
         with self._lock():

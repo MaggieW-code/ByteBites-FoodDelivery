@@ -2,12 +2,8 @@
 
 from collections.abc import Callable
 
-from pydantic import TypeAdapter
-
-from backend.app.models.accounts.account_model import AccountCreationRequest, Role, StoredAccount
+from backend.app.models.accounts.account_model import AccountCreationRequest, Role, StoredAccount, stored_account_adapter
 from backend.app.services.accounts import password_hashing
-
-stored_account_adapter = TypeAdapter(StoredAccount)
 
 
 class AccountFactory:

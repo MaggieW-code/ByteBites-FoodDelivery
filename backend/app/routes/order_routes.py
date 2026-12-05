@@ -2,11 +2,10 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from backend.app.dependencies.auth import require_role
+from backend.app.dependencies.auth import CurrentCustomer, require_role
 from backend.app.dependencies.orders import get_order_service
 from backend.app.models.accounts.auth_model import AuthenticatedAccount
 from backend.app.models.order_model import Order, OrderStatus, OrderStatusUpdateRequest
-from backend.app.routes.auth_dependencies import CurrentCustomer
 from backend.app.services.order_service import (
     InvalidOrderTransitionError,
     OrderAccessDeniedError,
@@ -53,7 +52,7 @@ def list_staff_orders(
 )
 def get_order(order_id: str, customer: CurrentCustomer, service: Service) -> Order:
     try:
-        return service.get_order(order_id, requester_id=customer.customer_id)
+        return service.get_order(order_id, requester_id=customer.id)
     except OrderNotFoundError as error:
         raise HTTPException(status_code=404, detail="Order not found") from error
 
@@ -70,7 +69,7 @@ def get_order(order_id: str, customer: CurrentCustomer, service: Service) -> Ord
 )
 def get_customer_orders(customer_id: str, customer: CurrentCustomer, service: Service) -> list[Order]:
     try:
-        return service.get_customer_orders(customer_id, requester_id=customer.customer_id)
+        return service.get_customer_orders(customer_id, requester_id=customer.id)
     except OrderAccessDeniedError as error:
         raise HTTPException(status_code=403, detail="Order history access denied") from error
 

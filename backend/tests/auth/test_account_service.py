@@ -44,6 +44,15 @@ def test_register_can_create_an_owner(account_service: AccountService) -> None:
     assert type(account) is RestaurantAccount
 
 
+def test_ids_come_from_the_injected_generator(
+    account_repository: AccountRepository, session_repository: SessionRepository
+) -> None:
+    service = AccountService(account_repository, session_repository, new_id=lambda is_taken: "newid001")
+
+    assert service.register_account(make_registration()).id == "newid001"
+    assert service.add_address("cust_001", HOME).id == "newid001"
+
+
 def test_each_registration_gets_its_own_id(account_service: AccountService) -> None:
     first = account_service.register_account(make_registration("first@example.com"))
     second = account_service.register_account(make_registration("second@example.com"))

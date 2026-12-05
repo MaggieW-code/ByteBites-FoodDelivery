@@ -30,9 +30,8 @@ def test_get_by_id_returns_none_when_missing(account_repository: AccountReposito
     assert account_repository.get_by_id("nope_000") is None
 
 
-@pytest.mark.parametrize("email", ["cara@example.com", "  CARA@Example.com "])
-def test_get_by_email_ignores_case_and_spaces(account_repository: AccountRepository, email: str) -> None:
-    account = account_repository.get_by_email(email)
+def test_get_by_email_finds_the_account(account_repository: AccountRepository) -> None:
+    account = account_repository.get_by_email("cara@example.com")
 
     assert account is not None
     assert account.id == "cust_001"

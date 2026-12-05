@@ -1,8 +1,8 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Path, status
+from fastapi import APIRouter, HTTPException, Path, status
 
-from backend.app.dependencies.auth import get_account_service, require_role
+from backend.app.dependencies.auth import AccountServiceDependency, CurrentCustomer, auth_responses
 from backend.app.models.accounts.account_model import (
     Account,
     AccountCreationRequest,
@@ -13,25 +13,15 @@ from backend.app.models.accounts.account_model import (
     UpdateCustomerRequest,
     UpdateDeliveryAddressRequest,
 )
-from backend.app.models.accounts.auth_model import AuthenticatedAccount
-from backend.app.services.accounts.account_service import (
-    AccountService,
-    DeliveryAddressNotFoundError,
-    EmailAlreadyRegisteredError,
-)
+from backend.app.services.accounts.account_service import DeliveryAddressNotFoundError, EmailAlreadyRegisteredError
 
 router = APIRouter(prefix="/customers", tags=["customers"])
 
-AccountServiceDependency = Annotated[AccountService, Depends(get_account_service)]
-CurrentCustomer = Annotated[AuthenticatedAccount, Depends(require_role("customer"))]
 DeliveryAddressIdPath = Annotated[
     DeliveryAddressId, Path(description="Delivery address ID, from POST /customers/me/addresses")
 ]
 
-CUSTOMER_AUTH_RESPONSES: dict[int | str, dict[str, str]] = {
-    401: {"description": "Missing, invalid, expired, or signed-out token"},
-    403: {"description": "Caller is not a customer, or the account is deactivated"},
-}
+CUSTOMER_AUTH_RESPONSES = auth_responses("customer")
 
 
 @router.post(
