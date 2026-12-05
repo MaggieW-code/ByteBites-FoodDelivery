@@ -721,3 +721,14 @@ Labels: `AI-GENERATED`, `AI-ASSISTED`, `AI-REVISED`, `NO-AI`
 - Influence: Moving code and refactoring accross the backend. 
 - Validation: Testing, and taking it step by step. 
 - PR: 203
+
+### Entry 43
+
+- Student(s): Yibing Wang
+- Artifact: M3 checkout reliability, order history snapshots, regression tests, and documentation.
+- Label: AI-ASSISTED
+- AI tool: Codex
+- Purpose: Preserve purchase details and make checkout retries safe after a partial failure.
+- Influence: I used Codex to help implement checkout validation and retry handling, add regression tests, and document how checkout recovers when an order is saved but the cart fails to close.
+- Validation: PR #182 reported 593 backend and 48 frontend tests passing. Regression tests covered historical order details, failed writes, and retry recovery.
+- PR: #182, integrated via #186
