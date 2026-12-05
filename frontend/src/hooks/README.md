@@ -14,6 +14,7 @@ one component or page can share, kept out of the JSX.
 | `useMyProfile.ts` | `useMyProfile()`: loads `GET /customers/me`. Returns `state` (`loading`, `loaded` with the profile, `not-a-customer` on 403, `error`) and `setProfile` so the page shows saved changes without reloading | `ProfilePage` |
 | `tests/test_useDebounce.test.ts` | Vitest + `renderHook` with fake timers | |
 | `useOrderReports.ts` | Loads `GET /reports` and returns loading, error, or report data | `ReportsPage` |
+| `useCart.tsx` | `CartProvider` loads one cart for the verified customer session. `useCart` shares the response, quantity count, pending and error state, and cart actions. Actions resolve to whether a response was applied. | `GenericLayout` and cart consumers |
 
 ## How it connects
 

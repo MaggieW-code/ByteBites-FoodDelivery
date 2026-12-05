@@ -2,11 +2,31 @@
 export const API_BASE_URL = process.env.API_BASE_URL ?? "http://127.0.0.1:8000";
 
 const ACCESS_TOKEN_KEY = "bytebites.access_token";
+const ACCESS_TOKEN_CHANGED_EVENT = "bytebites:access-token-changed";
 export const SESSION_EXPIRED_EVENT = "bytebites:session-expired";
 
 export const getAccessToken = (): string | null => localStorage.getItem(ACCESS_TOKEN_KEY);
-export const saveAccessToken = (token: string): void => localStorage.setItem(ACCESS_TOKEN_KEY, token);
-export const clearAccessToken = (): void => localStorage.removeItem(ACCESS_TOKEN_KEY);
+export function saveAccessToken(token: string): void {
+  localStorage.setItem(ACCESS_TOKEN_KEY, token);
+  window.dispatchEvent(new Event(ACCESS_TOKEN_CHANGED_EVENT));
+}
+
+export function clearAccessToken(): void {
+  localStorage.removeItem(ACCESS_TOKEN_KEY);
+  window.dispatchEvent(new Event(ACCESS_TOKEN_CHANGED_EVENT));
+}
+
+export function subscribeToAccessToken(onChange: () => void): () => void {
+  window.addEventListener(ACCESS_TOKEN_CHANGED_EVENT, onChange);
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === ACCESS_TOKEN_KEY || event.key === null) onChange();
+  };
+  window.addEventListener("storage", onStorage);
+  return () => {
+    window.removeEventListener(ACCESS_TOKEN_CHANGED_EVENT, onChange);
+    window.removeEventListener("storage", onStorage);
+  };
+}
 
 export class ApiError extends Error {
   constructor(
@@ -46,7 +66,7 @@ export async function request<T>(path: string, { isAuthenticated = false, ...ini
   });
   const body = response.status === 204 ? undefined : await response.json().catch(() => undefined);
   if (!response.ok) {
-    if (isAuthenticated && response.status === 401) {
+    if (token && response.status === 401 && token === getAccessToken() && !init.signal?.aborted) {
       clearAccessToken();
       window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
     }

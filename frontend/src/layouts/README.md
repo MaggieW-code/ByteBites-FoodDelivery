@@ -15,6 +15,8 @@ supply the content; layouts never fetch data or hold page logic.
 
 - `App.tsx` wraps the whole `<Routes>` in `GenericLayout`, so every page, including 404,
   gets the same header.
+- The layout mounts the shared cart provider. Verified customers see a quantity badge,
+  loading status, or a reload action for cart errors. Cart state follows the access token.
 - Uses `NavLink` from React Router for navigation links.
 
 ## Conventions
