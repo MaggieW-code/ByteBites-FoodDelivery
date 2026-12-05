@@ -7,7 +7,8 @@ import pytest
 from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 
-from backend.app.dependencies.auth import get_auth_service, get_current_account, require_role
+from backend.app.dependencies.accounts import get_auth_service
+from backend.app.dependencies.auth import get_current_account, require_role
 from backend.app.models.accounts.auth_model import AuthenticatedAccount, SignInRequest
 from backend.app.services.accounts.auth_service import AuthService
 from backend.tests.auth.auth_helpers import TEST_PASSWORD, TOKEN_LIFETIME, FakeClock

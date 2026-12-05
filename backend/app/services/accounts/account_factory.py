@@ -1,9 +1,7 @@
 """Builds new stored accounts, so the defaults every new account gets live in one place."""
 
-from collections.abc import Callable
-
 from backend.app.models.accounts.account_model import AccountCreationRequest, Role, StoredAccount, stored_account_adapter
-from backend.app.services.accounts import password_hashing
+from backend.app.services.accounts.password_hashing import SCRYPT_HASHER, PasswordHasher
 
 
 class AccountFactory:
@@ -13,8 +11,8 @@ class AccountFactory:
     injected so tests can make it fast and predictable.
     """
 
-    def __init__(self, *, hash_password: Callable[[str], str] = password_hashing.hash_password) -> None:
-        self.hash_password = hash_password
+    def __init__(self, *, password_hasher: PasswordHasher = SCRYPT_HASHER) -> None:
+        self.password_hasher = password_hasher
 
     def create(self, request: AccountCreationRequest, role: Role, *, account_id: str) -> StoredAccount:
         return stored_account_adapter.validate_python(
@@ -25,6 +23,6 @@ class AccountFactory:
                 "email": request.email,
                 "phone": request.phone,
                 "is_active": True,
-                "password_hash": self.hash_password(request.password.get_secret_value()),
+                "password_hash": self.password_hasher.hash(request.password.get_secret_value()),
             }
         )

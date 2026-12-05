@@ -2,7 +2,8 @@ from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Path, status
 
-from backend.app.dependencies.auth import AccountServiceDependency, CurrentCustomer, auth_responses
+from backend.app.dependencies.accounts import AccountServiceDependency
+from backend.app.dependencies.auth import CurrentCustomer, auth_responses
 from backend.app.models.accounts.account_model import (
     Account,
     AccountCreationRequest,

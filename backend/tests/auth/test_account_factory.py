@@ -11,15 +11,12 @@ from backend.app.models.accounts.account_model import (
     StoredRestaurantAccount,
 )
 from backend.app.services.accounts.account_factory import AccountFactory
-
-
-def fake_hash(password: str) -> str:
-    return f"hashed:{password}"
+from backend.tests.auth.auth_helpers import FakePasswordHasher
 
 
 @pytest.fixture
 def account_factory() -> AccountFactory:
-    return AccountFactory(hash_password=fake_hash)
+    return AccountFactory(password_hasher=FakePasswordHasher())
 
 
 @pytest.fixture

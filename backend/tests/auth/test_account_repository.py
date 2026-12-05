@@ -94,3 +94,26 @@ def test_seeded_accounts_file_still_loads() -> None:
     accounts = AccountRepository(DATA_DIRECTORY / "accounts.json").load_all()
 
     assert {account.role for account in accounts} == {"customer", "restaurant_owner", "admin"}
+
+
+def test_update_with_saves_the_changed_account(account_repository: AccountRepository, accounts_file: Path) -> None:
+    updated = account_repository.update_with("cust_001", lambda account: account.model_copy(update={"full_name": "Cara C"}))
+
+    assert updated is not None and updated.full_name == "Cara C"
+    assert AccountRepository(accounts_file).get_by_id("cust_001").full_name == "Cara C"
+
+
+def test_update_with_unknown_account_returns_none(account_repository: AccountRepository) -> None:
+    assert account_repository.update_with("nope_000", lambda account: account) is None
+
+
+def test_update_with_saves_nothing_when_the_change_raises(account_repository: AccountRepository, accounts_file: Path) -> None:
+    before = accounts_file.read_text(encoding="utf-8")
+
+    def refuse(account: object) -> object:
+        raise ValueError("refused")
+
+    with pytest.raises(ValueError):
+        account_repository.update_with("cust_001", refuse)
+
+    assert accounts_file.read_text(encoding="utf-8") == before

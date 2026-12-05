@@ -17,3 +17,13 @@ class FakeClock:
 
     def advance(self, duration: timedelta) -> None:
         self.current_time += duration
+
+
+class FakePasswordHasher:
+    """Stands in for scrypt so auth tests stay fast. Not a real hash: never use outside tests."""
+
+    def hash(self, password: str) -> str:
+        return f"hashed:{password}"
+
+    def verify(self, password: str, stored_hash: str) -> bool:
+        return stored_hash == self.hash(password)

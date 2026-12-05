@@ -2,10 +2,9 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
+from backend.app.dependencies.accounts import AccountServiceDependency, AuthServiceDependency
 from backend.app.dependencies.auth import (
     BEARER_CHALLENGE,
-    AccountServiceDependency,
-    AuthServiceDependency,
     auth_responses,
     get_bearer_token,
     get_current_account,

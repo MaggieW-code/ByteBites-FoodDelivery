@@ -7,7 +7,7 @@ from functools import cache
 from backend.app.models.accounts.auth_model import AuthenticatedAccount, Session, SignInRequest, TokenResponse
 from backend.app.repositories.accounts.account_repository import AccountRepository
 from backend.app.repositories.accounts.session_repository import SessionRepository
-from backend.app.services.accounts.password_hashing import hash_password, verify_password
+from backend.app.services.accounts.password_hashing import SCRYPT_HASHER, PasswordHasher
 
 
 class AuthError(Exception):
@@ -39,9 +39,9 @@ def hash_token(token: str) -> str:
 
 
 @cache
-def dummy_password_hash() -> str:
-    """Checked against when the email is unknown, so both failures take the same time."""
-    return hash_password(secrets.token_urlsafe(16))
+def dummy_password_hash(hasher: PasswordHasher) -> str:
+    """Checked against when the email is unknown, so both failures take the same time. Made once per hasher."""
+    return hasher.hash(secrets.token_urlsafe(16))
 
 
 class AuthService:
@@ -52,19 +52,21 @@ class AuthService:
         *,
         token_lifetime: timedelta,
         clock: Callable[[], datetime] = utc_now,
+        password_hasher: PasswordHasher = SCRYPT_HASHER,
     ) -> None:
         self.account_repository = account_repository
         self.session_repository = session_repository
         self.token_lifetime = token_lifetime
         self.clock = clock
+        self.password_hasher = password_hasher
 
     def sign_in(self, request: SignInRequest) -> TokenResponse:
         account = self.account_repository.get_by_email(request.email)
         password = request.password.get_secret_value()
         if account is None:
-            verify_password(password, dummy_password_hash())
+            self.password_hasher.verify(password, dummy_password_hash(self.password_hasher))
             raise InvalidCredentialsError("Invalid email or password")
-        if not verify_password(password, account.password_hash):
+        if not self.password_hasher.verify(password, account.password_hash):
             raise InvalidCredentialsError("Invalid email or password")
         if not account.is_active:
             raise AccountDeactivatedError("Account is deactivated")

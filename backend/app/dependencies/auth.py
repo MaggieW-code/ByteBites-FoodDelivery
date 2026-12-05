@@ -6,37 +6,18 @@ from typing import Annotated, Any
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from backend.app.config import get_accounts_data_path, get_auth_token_lifetime, get_sessions_data_path
+from backend.app.dependencies.accounts import AccountServiceDependency, AuthServiceDependency
 from backend.app.models.accounts.account_model import RestaurantAccount, Role
 from backend.app.models.accounts.auth_model import AuthenticatedAccount
-from backend.app.repositories.accounts.account_repository import AccountRepository
-from backend.app.repositories.accounts.session_repository import SessionRepository
-from backend.app.services.accounts.account_service import AccountNotFoundError, AccountService
+from backend.app.services.accounts.account_service import AccountNotFoundError
 from backend.app.services.accounts.auth_service import (
     AccountDeactivatedError,
-    AuthService,
     InvalidTokenError,
     SessionExpiredError,
 )
 
 bearer_scheme = HTTPBearer(auto_error=False, description="Token from POST /auth/sign-in")
 BEARER_CHALLENGE = {"WWW-Authenticate": "Bearer"}
-
-
-def get_auth_service() -> AuthService:
-    return AuthService(
-        AccountRepository(get_accounts_data_path()),
-        SessionRepository(get_sessions_data_path()),
-        token_lifetime=get_auth_token_lifetime(),
-    )
-
-
-def get_account_service() -> AccountService:
-    return AccountService(AccountRepository(get_accounts_data_path()), SessionRepository(get_sessions_data_path()))
-
-
-AuthServiceDependency = Annotated[AuthService, Depends(get_auth_service)]
-AccountServiceDependency = Annotated[AccountService, Depends(get_account_service)]
 
 
 def get_bearer_token(

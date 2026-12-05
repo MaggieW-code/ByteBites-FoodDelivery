@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import Depends
 
 from backend.app.config import get_data_file_path
-from backend.app.dependencies.auth import get_account_service
+from backend.app.dependencies.accounts import get_account_service
 from backend.app.dependencies.orders import get_order_repository
 from backend.app.menu_dependencies import get_menu_service
 from backend.app.repositories.cart_repository import CartRepository
