@@ -1,18 +1,18 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Request, status
+from fastapi import APIRouter, Query, Request, status
 from fastapi import Path as PathParameter
 from fastapi.responses import JSONResponse
 
-from backend.app.dependencies.auth import CurrentCustomer
-from backend.app.dependencies.commerce import get_cart_service
+from backend.app.dependencies.auth import CurrentCustomer, auth_responses
+from backend.app.dependencies.cart import CartServiceDependency
 from backend.app.models.cart_model import AddCartItemRequest, CartResponse, UpdateCartItemRequest
 from backend.app.services.cart_service import (
     CartItemNotFoundError,
     CartItemUnavailableError,
     CartMenuItemNotFoundError,
+    CartNotFoundError,
     CartRestaurantMismatchError,
-    CartService,
     CartServiceError,
     CartValidationError,
 )
@@ -20,20 +20,13 @@ from backend.app.services.cart_service import (
 router = APIRouter(
     prefix="/cart",
     tags=["cart"],
-    responses={
-        401: {
-            "description": "Missing, invalid, or expired bearer token",
-            "headers": {"WWW-Authenticate": {"schema": {"type": "string", "example": "Bearer"}}},
-        },
-        403: {"description": "An active customer account is required"},
-        500: {"description": "Unable to access cart data"},
-    },
+    responses=auth_responses("customer") | {500: {"description": "Unable to access cart data"}},
 )
 
 
 async def handle_cart_service_error(_request: Request, error: CartServiceError) -> JSONResponse:
     detail = str(error)
-    if isinstance(error, (CartItemNotFoundError, CartMenuItemNotFoundError)):
+    if isinstance(error, (CartNotFoundError, CartItemNotFoundError, CartMenuItemNotFoundError)):
         code = status.HTTP_404_NOT_FOUND
     elif isinstance(error, (CartItemUnavailableError, CartRestaurantMismatchError)):
         code = status.HTTP_409_CONFLICT
@@ -45,7 +38,6 @@ async def handle_cart_service_error(_request: Request, error: CartServiceError) 
     return JSONResponse(status_code=code, content={"detail": detail})
 
 
-Service = Annotated[CartService, Depends(get_cart_service)]
 ItemId = Annotated[str, PathParameter(min_length=8, max_length=8)]
 
 
@@ -55,18 +47,18 @@ ItemId = Annotated[str, PathParameter(min_length=8, max_length=8)]
     description="Create or return the customer's active cart.",
     responses={404: {"description": "An item already in the cart is missing from the menu"}},
 )
-def get_or_create_cart(customer: CurrentCustomer, service: Service) -> CartResponse:
+def get_or_create_cart(customer: CurrentCustomer, service: CartServiceDependency) -> CartResponse:
     return service.get_or_create_cart(customer.id)
 
 
 @router.get(
     "",
     response_model=CartResponse,
-    description="Return the active cart, creating an empty one if needed.",
-    responses={404: {"description": "An item already in the cart is missing from the menu"}},
+    description="Return the active cart. Read-only: it never creates one; use `POST /cart` for that.",
+    responses={404: {"description": "No active cart, or an item in it is missing from the menu"}},
 )
-def get_cart(customer: CurrentCustomer, service: Service) -> CartResponse:
-    return service.get_cart(customer.id)
+def get_cart(customer: CurrentCustomer, service: CartServiceDependency) -> CartResponse:
+    return service.get_active_cart(customer.id)
 
 
 @router.post(
@@ -82,7 +74,7 @@ def add_item(
     data: AddCartItemRequest,
     restaurant_id: Annotated[str, Query(min_length=8, max_length=8)],
     customer: CurrentCustomer,
-    service: Service,
+    service: CartServiceDependency,
 ) -> CartResponse:
     return service.add_item(customer.id, restaurant_id, data.menu_item_id, data.quantity)
 
@@ -93,7 +85,9 @@ def add_item(
     description="Set the quantity of an item already in the active cart.",
     responses={404: {"description": "Item not found in the cart or menu"}},
 )
-def update_item(item_id: ItemId, data: UpdateCartItemRequest, customer: CurrentCustomer, service: Service) -> CartResponse:
+def update_item(
+    item_id: ItemId, data: UpdateCartItemRequest, customer: CurrentCustomer, service: CartServiceDependency
+) -> CartResponse:
     return service.update_item_quantity(customer.id, item_id, data.quantity)
 
 
@@ -103,10 +97,10 @@ def update_item(item_id: ItemId, data: UpdateCartItemRequest, customer: CurrentC
     description="Remove an item from the active cart.",
     responses={404: {"description": "Item not found in the cart or menu"}},
 )
-def remove_item(item_id: ItemId, customer: CurrentCustomer, service: Service) -> CartResponse:
+def remove_item(item_id: ItemId, customer: CurrentCustomer, service: CartServiceDependency) -> CartResponse:
     return service.remove_item(customer.id, item_id)
 
 
 @router.delete("", response_model=CartResponse, description="Empty the active cart and reset its restaurant.")
-def clear_cart(customer: CurrentCustomer, service: Service) -> CartResponse:
+def clear_cart(customer: CurrentCustomer, service: CartServiceDependency) -> CartResponse:
     return service.clear_cart(customer.id)

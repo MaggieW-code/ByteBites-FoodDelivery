@@ -13,7 +13,7 @@ is valid.
 | `restaurant_model.py` | `RestaurantId` | The restaurant ID rule (exactly 8 characters), reused by menu models and route path parameters |
 | | `Restaurant` | Stored record and API response |
 | | `CreateRestaurantRequest`, `UpdateRestaurantRequest` | Request bodies for `POST` / `PATCH` |
-| `menu_model.py` | `MenuItemId`, `Price` | The menu item ID rule (exactly 8 characters) and the price rule, reused by routes |
+| `menu_model.py` | `MenuItemId`, `Price`, `price_adapter` | The menu item ID rule (exactly 8 characters) and the price rule, reused by routes; `price_adapter` applies `Price` to stored prices for cart totals and checkout |
 | | `Menu`, `MenuListItem` | A restaurant's menu as stored in `menus.json` and returned by `GET .../menu` |
 | | `CreateMenuItem`, `UpdateMenuItem` | Request bodies for `POST` / `PATCH .../menu` |
 | | `MenuItem` | A saved menu item (adds `id` and `restaurant_id`); response for `POST` / `PATCH` |
