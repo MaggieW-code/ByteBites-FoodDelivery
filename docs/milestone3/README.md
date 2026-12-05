@@ -62,6 +62,18 @@ Silicon, Docker Desktop runs them under emulation.
 5. Confirm that a customer token receives 403 on `GET /reports` and that delivery creation
    before an order is ready receives 409.
 
+### Checkout reliability scenarios
+
+- **Availability.** Add an item to a customer cart, then make it unavailable as the
+  restaurant owner. Checkout returns 409. The active cart stays available and there
+  is no new order in the customer's history.
+- **Pricing.** Add an available item to a cart. Change its price as the owner and
+  check out as the customer. The new order uses the updated price.
+- **Historical address.** After the checkout snapshot changes in #182 are integrated,
+  save a customer address and provide its ID to checkout. Edit the address afterward
+  and retrieve the first order. It retains the original address. A new order uses the
+  current address.
+
 ## Contents
 
 | File | What it is |
