@@ -39,8 +39,8 @@ class ReportService:
             status_counts[order.status] += 1
             order_counts[restaurant_id] += 1
             is_delivered = order.status == "delivered"
-            # Orders written before historical snapshots do not carry a currency or restaurant name.
-            currency = getattr(order, "currency", None)
+            # Orders saved before checkout snapshots have no currency or restaurant snapshot (None).
+            currency = order.currency
             if is_delivered:
                 delivered_counts[restaurant_id] += 1
                 restaurant_revenue[restaurant_id][currency] += order.total
@@ -48,7 +48,7 @@ class ReportService:
             created_at = order.created_at
             if created_at.tzinfo is None:
                 created_at = created_at.replace(tzinfo=timezone.utc)
-            restaurant = getattr(order, "restaurant_snapshot", None)
+            restaurant = order.restaurant_snapshot
             if restaurant is not None:
                 snapshot = (created_at, order.order_id, restaurant.name)
                 if restaurant_id not in restaurant_snapshots or snapshot > restaurant_snapshots[restaurant_id]:

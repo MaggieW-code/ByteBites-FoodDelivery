@@ -2,7 +2,6 @@ import pytest
 
 from backend.app.dependencies.auth import get_current_account
 from backend.app.models.accounts.auth_model import AuthenticatedAccount
-from backend.app.models.order_model import Order
 from main import app
 
 
@@ -133,7 +132,6 @@ def test_reports_return_zero_counts_for_missing_store(client, monkeypatch, tmp_p
     assert not orders_path.exists()
 
 
-@pytest.mark.skipif("currency" not in Order.model_fields, reason="Checkout snapshot model is introduced by PR #182")
 def test_reports_use_saved_restaurant_name_and_separate_currencies(client, monkeypatch, write_json):
     historical_restaurant = {"name": "Original Sushi", "address": "1 Historic Street"}
     saved = [
