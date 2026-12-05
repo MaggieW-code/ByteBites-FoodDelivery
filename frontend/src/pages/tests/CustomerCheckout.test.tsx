@@ -168,6 +168,18 @@ describe("customer checkout and order confirmation", () => {
     expect(await screen.findByText("Your cart is empty.")).toBeTruthy();
   });
 
+  it("shows unavailable cart items and prevents checkout until they are removed", async () => {
+    const fetch = stubApi({ "GET /cart": () => json({ ...cart, total: "0.00", unavailable_item_ids: ["item_001"] }) });
+    showRoute();
+    await selectAddress();
+    expect(screen.getByText(/Classic Burger.*unavailable/)).toBeTruthy();
+    expect(screen.getByRole("alert").textContent).toContain("Remove unavailable items");
+    const button = screen.getByRole<HTMLButtonElement>("button", { name: "Place order" });
+    expect(button.disabled).toBe(true);
+    fireEvent.submit(button.form!);
+    expect(checkoutCalls(fetch)).toHaveLength(0);
+  });
+
   it("can recover from a failure loading the cart", async () => {
     const getCart = vi.fn().mockImplementationOnce(() => json({ detail: "Unavailable" }, 503))
       .mockImplementationOnce(() => json(cart));

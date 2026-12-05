@@ -19,6 +19,7 @@ export interface CheckoutCart {
   restaurant_id: string | null;
   items: { menu_item_id: string; quantity: number }[];
   total: string;
+  unavailable_item_ids?: string[];
 }
 
 export interface CheckoutRequest {

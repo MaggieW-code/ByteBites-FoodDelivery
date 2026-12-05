@@ -20,10 +20,11 @@ export function CheckoutPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
   const submitting = useRef(false);
+  const unavailableItems = new Set(preview.status === "ready" ? preview.cart.unavailable_item_ids : []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitting.current || preview.status !== "ready") return;
+    if (submitting.current || preview.status !== "ready" || unavailableItems.size > 0) return;
     if (!pendingRequest && !account.delivery_addresses.some((address) => address.id === addressId)) {
       setError("Choose a delivery address.");
       return;
@@ -68,10 +69,16 @@ export function CheckoutPage() {
             <ul className={styles.items}>
               {preview.cart.items.map((item) => {
                 const menuItem = preview.menu.items.find((entry) => entry.id === item.menu_item_id);
-                return <li key={item.menu_item_id}>{menuItem?.name ?? item.menu_item_id} × {item.quantity}</li>;
+                return (
+                  <li key={item.menu_item_id}>
+                    {menuItem?.name ?? item.menu_item_id} × {item.quantity}
+                    {unavailableItems.has(item.menu_item_id) && " (unavailable)"}
+                  </li>
+                );
               })}
             </ul>
             <p><strong>Cart total {formatPrice(preview.cart.total, preview.menu.currency)}</strong></p>
+            {unavailableItems.size > 0 && <p role="alert">Remove unavailable items from your cart before placing your order.</p>}
           </Card>
           <Card as="section" className={styles.card} aria-labelledby="delivery-heading">
             <h2 id="delivery-heading">Delivery</h2>
@@ -91,7 +98,7 @@ export function CheckoutPage() {
               ) : <p>Add a delivery address in <Link to="/profile">your account</Link> to continue.</p>}
               {error && <p role="alert">{error}</p>}
               {isSubmitting && <p role="status">Placing your order...</p>}
-              <Button type="submit" disabled={isSubmitting || !account.delivery_addresses.length}>
+              <Button type="submit" disabled={isSubmitting || !account.delivery_addresses.length || unavailableItems.size > 0}>
                 {pendingRequest ? "Retry order" : "Place order"}
               </Button>
             </form>
