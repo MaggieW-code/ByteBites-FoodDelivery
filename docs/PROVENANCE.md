@@ -720,4 +720,4 @@ Labels: `AI-GENERATED`, `AI-ASSISTED`, `AI-REVISED`, `NO-AI`
 - Purpose: Noticed code bloat, dead-code, and oppertunities for patterns but also a lot of SOLID principles were broken. With time limits refactoring all of this manually would have taken time so prompted through it giving clear directive and decisions on when something should be implemented or not. My main goal was to make code easier to read and follow. 
 - Influence: Moving code and refactoring accross the backend. 
 - Validation: Testing, and taking it step by step. 
-- PR: ...
+- PR: 203
