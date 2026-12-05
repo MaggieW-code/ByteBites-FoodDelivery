@@ -273,17 +273,18 @@ Send the same `Authorization: Bearer <access_token>` header as for the cart.
 
 | Method and path | Behavior |
 |---|---|
-| `POST /checkout` | Body `{"cart_id": "<id from GET /cart>"}`. Returns `201` with the new order. |
+| `POST /checkout` | Send `cart_id` from `GET /cart` and optionally a `delivery_address_id` from `GET /customers/me`. Returns `201` with the saved order. |
 
-Checkout prices every item from the **current** menu (exact decimals), saves the
-order with each item's purchase-time name, price and quantity, and only then
-closes the cart, so a failed save never loses the cart. Retrying the same
-checkout returns the same order instead of creating a second one.
+Checkout prices each item from the current menu using decimals. It saves the
+order, including the restaurant and optional delivery address snapshots,
+before closing the cart. If checkout returns `503`, retry with the same cart
+and address IDs. When the order was already saved, checkout reuses it.
 
 Returns `401` without a valid token, `403` for a non-customer or deactivated
 account, `404` if the cart isn't the customer's, `409` for an empty or changed
-cart, an inactive restaurant, or an unavailable item, and `422` for an invalid
-body.
+cart, an unavailable restaurant, item or delivery address, or a mismatch with
+the saved order. An invalid body returns `422`. Cart and order storage failures
+return `503`.
 
 ### Orders
 
@@ -292,8 +293,9 @@ body.
 | `GET /orders/{order_id}` | One order placed by the signed-in customer. `404` if it isn't theirs. |
 | `GET /customers/{customer_id}/orders` | The signed-in customer's orders (`[]` if none). `403` for another customer's ID. |
 
-Both need a customer token (`401` without one). Orders keep the prices from the
-time of purchase, even if the menu changes later.
+Both need a customer token (`401` without one). Orders return their stored
+purchase details. Snapshot fields can be null on older orders or when no
+delivery address was selected.
 
 Staff can use `GET /orders?status=ready` to find orders ready for delivery. Owners see
 only their restaurants, and administrators can see orders across restaurants. Owners

@@ -11,9 +11,8 @@ of every request and response.
 |---|---|---|
 | `restaurant.ts` | `Restaurant` | `backend/app/models/restaurant_model.py` `Restaurant` |
 | `menu.ts` | `Menu`, `MenuItem` | `backend/app/models/menu_model.py` (the `GET` menu shape) |
-| `account.ts` | `Account` (union by `role`), role-specific accounts, delivery addresses, and auth request and response types | `backend/app/models/accounts/account_model.py` and `auth_model.py` |
+| `account.ts` | `Account` (union by `role`), `CustomerAccount`, `RestaurantAccount`, `AdminAccount`, `DeliveryAddress`, `AccountCreationRequest`, `SignInRequest`, `TokenResponse` | `backend/app/models/accounts/account_model.py` and `auth_model.py` |
 | `report.ts` | `OrderReports`, `RestaurantRevenue`, `OrderedItem`, `OrderStatus` | `backend/app/models/report_model.py` and `order_model.py` |
-| `restaurantCard.ts` | `RestaurantCardProps` | Nothing: props for the unused `RestaurantCard` component |
 
 ## How it connects
 
@@ -29,8 +28,7 @@ of every request and response.
 - `Decimal` fields arrive as strings (`price: string`); convert only for display.
 - Use `type`, not `interface`. Request bodies are `Create<Noun>Request` / `Update<Noun>Request`.
 - Not yet true: restaurant request types live in `api/restaurants.ts`, menu
-  request types don't exist yet, and `restaurantCard.ts` is component props, not a mirror
-  (F16, F28).
+  request types don't exist yet (F16).
 - Proposed: generate this folder from the backend's
   OpenAPI schema with `openapi-typescript`, so nobody keeps it in sync by hand.
 

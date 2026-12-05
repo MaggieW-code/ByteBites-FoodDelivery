@@ -9,8 +9,9 @@ layer.
 
 | Path | Role |
 |---|---|
-| `index.tsx` | Entry point. Mounts `<App />` on `#root` and fails fast if it's missing |
-| `App.tsx` | `BrowserRouter`, the `GenericLayout` wrapper, and every route: public `/account`, signed-in pages, and role-gated `/manage/restaurants` and `/reports` |
+| `index.tsx` | Entry point. Loads the app-wide styles, mounts `<App />` on `#root` and fails fast if it's missing |
+| `styles/` | App-wide CSS: design tokens (`tokens.css`) and base element styles (`global.css`) |
+| `App.tsx` | `BrowserRouter`, the `GenericLayout` wrapper, and every route: public `/account`, then inside the `RequireSignIn` guard `/` (redirects to `/restaurants`), `/profile`, `/restaurants`, `/restaurants/:restaurantId`, role-gated `/manage/restaurants` (restaurant_owner) and `/reports` (admin), 404) |
 | `api/` | The only code that calls the backend |
 | `types/` | TypeScript types mirroring backend models |
 | `hooks/` | Reusable React stateful logic |
@@ -25,8 +26,7 @@ layer.
 - Flow: `App.tsx` routes a URL to a page → the page uses hooks, `lib/`, and components →
   data comes from `api/` → typed with `types/`.
 - Dependencies point one way: `pages → components / hooks / lib → api → types`. Only
-  `App.tsx` imports pages (exception: `RestaurantDetailsView` imports `RestaurantMenuView`,
-  which belongs in `components/`, F28).
+  `App.tsx` imports pages.
 
 ## Conventions
 

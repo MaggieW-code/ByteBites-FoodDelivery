@@ -91,6 +91,12 @@ class AccountService:
         self.save_addresses(customer, [*customer.delivery_addresses, address])
         return address
 
+    def get_delivery_address(self, account_id: str, address_id: str) -> DeliveryAddress:
+        customer = self.get_stored_customer(account_id)
+        if not customer.is_active:
+            raise DeliveryAddressNotFoundError(f"Delivery address '{address_id}' not found")
+        return find_address(customer, address_id)
+
     def update_address(self, account_id: str, address_id: str, request: UpdateDeliveryAddressRequest) -> DeliveryAddress:
         customer = self.get_stored_customer(account_id)
         existing = find_address(customer, address_id)

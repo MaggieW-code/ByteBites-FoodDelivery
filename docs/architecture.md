@@ -28,7 +28,7 @@ can change without coupling services to file formats or file operations.
 | Restaurants | `routes/restaurant_routes.py` | `services/restaurant_service.py` | `repositories/restaurant_repository.py` | `data/restaurants.json` |
 | Menus | `routes/menu_routes.py` | `services/menu_service.py` | `repositories/menu_repository.py` | `data/menus.json` |
 | Shopping cart | `routes/cart_routes.py`, `routes/cart_auth.py` (+ `dependencies/commerce.py`) | `services/cart_service.py` | `repositories/cart_repository.py` | `data/carts.json` |
-| Checkout | `routes/checkout_routes.py` (+ `dependencies/commerce.py`, `routes/auth_dependencies.py`) | `services/checkout_service.py` (uses `CartService`, `MenuService`) | `repositories/order_repository.py` | `data/orders.json` |
+| Checkout | `routes/checkout_routes.py` (+ `dependencies/commerce.py`, `routes/auth_dependencies.py`) | `services/checkout_service.py` (uses cart, menu, and account services) | `repositories/order_repository.py` | `data/orders.json` |
 | Orders | `routes/order_routes.py` (+ `dependencies/orders.py`, `routes/auth_dependencies.py`) | `services/order_service.py` | `repositories/order_repository.py` | `data/orders.json` |
 | Deliveries | `routes/delivery_routes.py` (+ `dependencies/deliveries.py`) | `services/delivery_service.py` (uses `OrderService`) | `repositories/delivery_repository.py` | `data/deliveries.json` |
 | Reports | `routes/report_routes.py` (+ `dependencies/orders.py`) | `services/report_service.py` (uses `OrderService`) | `repositories/order_repository.py` | `data/orders.json` (read only) |
@@ -46,6 +46,20 @@ Pydantic models in `models/`. Services raise domain errors (for example,
 
 `MenuService` also uses `RestaurantRepository` so that it can check whether a
 restaurant exists before returning its menu.
+
+### Checkout history and recovery
+
+The checkout route supplies the authenticated customer and maps service errors to
+HTTP responses. CheckoutService coordinates the cart, menu, account, and order
+operations. Order history reads immutable purchase details from the saved order.
+Older orders can have missing snapshot fields, and status is tracked separately.
+
+Checkout holds the cart lock while it saves the order and closes the cart. Both
+repositories share an atomic JSON writer. The order writer syncs its temporary
+file before replacement, and the two files have no shared atomic commit. Failed
+order saves leave the cart intact. After a cart closure failure, retry with the
+same cart and address IDs to reuse the saved order. A mismatch returns 409 and
+requires reconciliation before a new purchase.
 
 ## Authorization
 

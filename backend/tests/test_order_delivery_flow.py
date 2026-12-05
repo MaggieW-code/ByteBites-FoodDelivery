@@ -79,7 +79,7 @@ def place_order(client, customer, menu_item_id="item_001", restaurant_id="rest_0
     )
     assert added.status_code == 200
     checkout = client.post("/checkout", headers=customer, json={"cart_id": added.json()["id"]})
-    assert checkout.status_code == 201
+    assert checkout.status_code == 201, checkout.json()
     return checkout.json()["order_id"]
 
 

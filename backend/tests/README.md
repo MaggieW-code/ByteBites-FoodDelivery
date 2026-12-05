@@ -55,7 +55,8 @@ in one file.
 
 test_order_auth_flow.py exercises sign-in, order ownership, and token revocation against the configured stores.
 
-test_order_checkout_flow.py covers signed-in checkout, order access, menu read errors, persistence failure, and concurrent retries.
+`test_order_checkout_flow.py` covers checkout, repricing, historical snapshots,
+invalid states, storage failures, and retries using isolated test data.
 
 `test_order_delivery_flow.py` covers registration, browsing, cart, checkout, kitchen steps, delivery, and reporting. It also checks every protected operation against the OpenAPI security declaration and exercises the API role matrix with signed-in accounts.
 

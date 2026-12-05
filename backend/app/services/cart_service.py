@@ -142,14 +142,20 @@ class CartService:
     def checkout_session(self, customer_id: str, cart_id: str) -> Iterator[CartCheckoutSession]:
         """Hold the selected cart stable until checkout saves the order and closes it."""
         with self.cart_repository.locked():
-            cart = self.cart_repository.get_active_by_customer_id(customer_id)
+            try:
+                cart = self.cart_repository.get_active_by_customer_id(customer_id)
+            except CartDataError as error:
+                raise CartStorageError("Unable to read checkout cart") from error
             if cart is not None and cart.id != cart_id:
                 cart = None
 
             def close_cart() -> None:
                 if cart is None:
                     raise CartStorageError("No active cart to close")
-                self._persist(cart.model_copy(update={"status": CartStatus.CHECKED_OUT}), exists=True)
+                try:
+                    self._persist(cart.model_copy(update={"status": CartStatus.CHECKED_OUT}), exists=True)
+                except CartDataError as error:
+                    raise CartStorageError("Unable to finalize checkout cart") from error
 
             snapshot = None
             if cart is not None:

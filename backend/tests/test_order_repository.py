@@ -7,6 +7,8 @@ import pytest
 from filelock import FileLock, Timeout
 
 from backend.app.models.order_model import Order, OrderItem
+from backend.app.repositories import json_list_store
+from backend.app.repositories.json_list_store import JsonListStore
 from backend.app.repositories.order_repository import (
     DuplicateOrderError,
     OrderDataError,
@@ -151,8 +153,6 @@ def test_new_order_preserves_existing_orders(tmp_path):
 
 
 def test_failed_write_preserves_existing_orders(tmp_path, monkeypatch):
-    import backend.app.repositories.order_repository as module
-
     path = tmp_path / "orders.json"
     repo = OrderRepository(path)
     first = make_order("order_001")
@@ -163,13 +163,14 @@ def test_failed_write_preserves_existing_orders(tmp_path, monkeypatch):
     def fail_replace(source, destination):
         raise OSError("Simulated persistence failure")
 
-    monkeypatch.setattr(module.os, "replace", fail_replace)
+    monkeypatch.setattr(json_list_store.os, "replace", fail_replace)
 
     with pytest.raises(OSError):
         repo.save(make_order("order_002"))
 
     assert path.read_text(encoding="utf-8") == original_contents
     assert repo.get_all() == [first]
+    assert list(tmp_path.glob("*.tmp")) == []
 
 
 @pytest.mark.parametrize("second_id", ["order_002", "order_001"])
@@ -204,20 +205,21 @@ def test_save_holds_file_lock_while_reading_and_writing(tmp_path, monkeypatch):
     repo = OrderRepository(path)
     competing_lock = FileLock(path.with_suffix(".json.lock"), timeout=0)
     read = repo.get_all
-    write = repo._write
+    write = JsonListStore.save
 
     def read_while_locked():
         with pytest.raises(Timeout):
             competing_lock.acquire()
         return read()
 
-    def write_while_locked(path, records):
+    def write_while_locked(store, records, *, sync_before_replace=False):
         with pytest.raises(Timeout):
             competing_lock.acquire()
-        write(path, records)
+        assert sync_before_replace
+        write(store, records, sync_before_replace=sync_before_replace)
 
     monkeypatch.setattr(repo, "get_all", read_while_locked)
-    monkeypatch.setattr(repo, "_write", write_while_locked)
+    monkeypatch.setattr(JsonListStore, "save", write_while_locked)
     repo.save(make_order())
 
     with competing_lock:
@@ -229,8 +231,9 @@ def test_mutated_order_is_rejected_without_changing_storage(tmp_path):
     repo = OrderRepository(path)
     original = repo.save(make_order())
     before = path.read_bytes()
-    invalid = make_order("order_002")
-    invalid.items[0].quantity += 1
+    candidate = make_order("order_002")
+    item = candidate.items[0]
+    invalid = candidate.model_copy(update={"items": (item.model_copy(update={"quantity": item.quantity + 1}),)})
 
     with pytest.raises(OrderDataError, match="Cannot save an invalid order"):
         repo.save(invalid)

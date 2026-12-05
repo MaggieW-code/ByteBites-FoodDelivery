@@ -1,12 +1,11 @@
 import json
-import os
-import tempfile
 from pathlib import Path
 
 from filelock import FileLock
 from pydantic import ValidationError
 
 from backend.app.models.order_model import Order
+from backend.app.repositories.json_list_store import JsonListStore
 
 
 class OrderDataError(Exception):
@@ -85,52 +84,31 @@ class OrderRepository:
                 raise DuplicateOrderError(f"Order '{snapshot.order_id}' already exists")
             serialized = [existing.model_dump(mode="json") for existing in orders]
             serialized.append(snapshot.model_dump(mode="json"))
-            self._write(path, serialized)
+            JsonListStore(path).save(serialized, sync_before_replace=True)
         return snapshot
-
+    
     def update(self, order: Order, *, expected_status: str) -> Order:
-        """Replace a stored order, but only if its stored status is still `expected_status`.
-
-        The status check runs inside the file lock, so two concurrent changes to the same
-        order cannot both succeed (optimistic locking).
-        """
+        """Update the stored order's status if it still matches the expected status."""
         path = self.data_path.resolve()
         with self._lock(path):
             orders = self.get_all()
             for index, existing in enumerate(orders):
-                if existing.order_id == order.order_id:
-                    if existing.status != expected_status:
-                        raise StaleOrderError(f"Order '{order.order_id}' changed status; reload and retry")
-                    orders[index] = order
-                    break
-            else:
-                raise OrderNotStoredError(f"Order '{order.order_id}' is not stored")
-            self._write(path, [stored.model_dump(mode="json") for stored in orders])
-        return order
+                if existing.order_id != order.order_id:
+                    continue
+                if existing.status != expected_status:
+                    raise StaleOrderError(f"Order '{order.order_id}' changed status; reload and retry")
+
+                updated = existing.model_copy(update={"status": order.status})
+                orders[index] = updated
+                JsonListStore(path).save(
+                    [stored.model_dump(mode="json") for stored in orders],
+                    sync_before_replace=True,
+                )
+                return updated
+
+        raise OrderNotStoredError(f"Order '{order.order_id}' is not stored")
 
     @staticmethod
     def _lock(path: Path) -> FileLock:
         path.parent.mkdir(parents=True, exist_ok=True)
-        # Lock a separate file so replacing the data file cannot invalidate the lock.
         return FileLock(path.with_name(path.name + ".lock"), timeout=10)
-
-    def _write(self, path: Path, records: list[dict]) -> None:
-        temporary_path = None
-
-        try:
-            with tempfile.NamedTemporaryFile(
-                mode="w",
-                encoding="utf-8",
-                dir=path.parent,
-                prefix=".orders_",
-                suffix=".tmp",
-                delete=False,
-            ) as file:
-                temporary_path = Path(file.name)
-                json.dump(records, file, indent=2)
-
-            os.replace(temporary_path, path)
-
-        finally:
-            if temporary_path is not None:
-                temporary_path.unlink(missing_ok=True)
