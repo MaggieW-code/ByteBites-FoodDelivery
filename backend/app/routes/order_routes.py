@@ -2,11 +2,10 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from backend.app.dependencies.auth import require_role
+from backend.app.dependencies.auth import CurrentCustomer, auth_responses, require_role
 from backend.app.dependencies.orders import get_order_service
 from backend.app.models.accounts.auth_model import AuthenticatedAccount
 from backend.app.models.order_model import Order, OrderStatus, OrderStatusUpdateRequest
-from backend.app.routes.auth_dependencies import CurrentCustomer
 from backend.app.services.order_service import (
     InvalidOrderTransitionError,
     OrderAccessDeniedError,
@@ -25,10 +24,7 @@ KITCHEN_ROLES = ("restaurant_owner", "admin")
     "/orders",
     response_model=list[Order],
     description="List staff orders, optionally filtered by status. Owners see orders for their own restaurants.",
-    responses={
-        401: {"description": "Authentication required"},
-        403: {"description": "Requires a restaurant owner or administrator account"},
-    },
+    responses=auth_responses(*KITCHEN_ROLES),
 )
 def list_staff_orders(
     staff: Annotated[AuthenticatedAccount, Depends(require_role(*KITCHEN_ROLES))],
@@ -45,15 +41,11 @@ def list_staff_orders(
     "/orders/{order_id}",
     response_model=Order,
     summary="Get an order placed by the signed-in customer",
-    responses={
-        401: {"description": "Customer authentication required"},
-        403: {"description": "An active customer account is required"},
-        404: {"description": "No order with that ID is visible to the customer"},
-    },
+    responses=auth_responses("customer") | {404: {"description": "No order with that ID is visible to the customer"}},
 )
 def get_order(order_id: str, customer: CurrentCustomer, service: Service) -> Order:
     try:
-        return service.get_order(order_id, requester_id=customer.customer_id)
+        return service.get_order(order_id, requester_id=customer.id)
     except OrderNotFoundError as error:
         raise HTTPException(status_code=404, detail="Order not found") from error
 
@@ -63,14 +55,12 @@ def get_order(order_id: str, customer: CurrentCustomer, service: Service) -> Ord
     response_model=list[Order],
     summary="List the signed-in customer's orders",
     description="Returns purchase-time order details. An empty history returns an empty list.",
-    responses={
-        401: {"description": "Customer authentication required"},
-        403: {"description": "Access to the requested customer history is forbidden"},
-    },
+    responses=auth_responses("customer")
+    | {403: {"description": "Requires role: customer. Also returned for another customer's history"}},
 )
 def get_customer_orders(customer_id: str, customer: CurrentCustomer, service: Service) -> list[Order]:
     try:
-        return service.get_customer_orders(customer_id, requester_id=customer.customer_id)
+        return service.get_customer_orders(customer_id, requester_id=customer.id)
     except OrderAccessDeniedError as error:
         raise HTTPException(status_code=403, detail="Order history access denied") from error
 
@@ -83,9 +73,8 @@ def get_customer_orders(customer_id: str, customer: CurrentCustomer, service: Se
         "Restaurant staff move an order `placed → preparing → ready`. Delivery steps change only "
         "through `/deliveries`, and cancelling uses `POST /orders/{order_id}/cancel`."
     ),
-    responses={
-        401: {"description": "Authentication required"},
-        403: {"description": "Requires role: restaurant_owner or admin"},
+    responses=auth_responses(*KITCHEN_ROLES)
+    | {
         404: {"description": "No order with that ID is visible to the caller (owners see only their restaurants)"},
         409: {"description": "The order cannot move to that status from its current one"},
     },
@@ -113,9 +102,8 @@ def update_order_status(
         "from restaurants they own, and admins any order, while `placed` or `preparing`. "
         "Orders that are ready or later cannot be cancelled."
     ),
-    responses={
-        401: {"description": "Authentication required"},
-        403: {"description": "Requires role: customer, restaurant_owner or admin"},
+    responses=auth_responses("customer", *KITCHEN_ROLES)
+    | {
         404: {"description": "No order with that ID is visible to the caller"},
         409: {"description": "The order can no longer be cancelled"},
     },

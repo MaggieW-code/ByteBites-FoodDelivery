@@ -14,10 +14,11 @@ is valid.
 | | `Restaurant` | Stored record and API response |
 | | `CreateRestaurantRequest`, `UpdateRestaurantRequest` | Request bodies for `POST` / `PATCH` |
 | `menu_model.py` | `MenuItemId`, `Price` | The menu item ID rule (exactly 8 characters) and the price rule, reused by routes |
-| | `Menu`, `MenuListItem` | A restaurant's menu as stored in `menus.json` and returned by `GET .../menu` |
-| | `CreateMenuItem`, `UpdateMenuItem` | Request bodies for `POST` / `PATCH .../menu` |
+| | `StoredMenu`, `StoredMenuItem` | A restaurant's menu as stored in `menus.json` (older items without a category get `uncategorized`) |
+| | `Menu`, `MenuListItem` | A restaurant's menu as returned by `GET .../menu` (no category) |
+| | `CreateMenuItemRequest`, `UpdateMenuItemRequest` | Request bodies for `POST` / `PATCH .../menu` |
 | | `MenuItem` | A saved menu item (adds `id` and `restaurant_id`); response for `POST` / `PATCH` |
-| `cart_model.py` | `Cart`, `CartItem`, `CartStatus`, `AddCartItemRequest`, `UpdateCartItemRequest`, `CartResponse` | Persisted cart records, item mutation requests, and responses with computed totals |
+| `cart_model.py` | `Cart`, `CartItem`, `CartStatus`, `AddCartItemRequest`, `UpdateCartItemRequest`, `CartResponse` | Persisted cart records, item mutation requests, and responses with computed totals and `unavailable_item_ids` (lines left out of the totals) |
 | `accounts/account_model.py` | `EightCharId`, `NonEmptyText`, `Email` (`EmailStr` from `email-validator`, trimmed and lowercased; reserved domains like `.test` are rejected; for registration and changes), `PhoneNumber` (`PhoneNumberValidator` from `pydantic-extra-types`, backed by libphonenumber: Canadian numbers only, any common format in, stored as E.164, e.g. `(250) 222-1234` → `+12502221234`; extensions are dropped), `Role` | Shared type aliases, also imported by `accounts/auth_model.py` |
 | | `AccountCreationRequest` | Request body for registering. Password is `SecretStr` (8–128 characters) so it never prints |
 | | `PartialUpdateRequest` | Base for PATCH bodies: at least one field, no `null`s |
@@ -25,7 +26,8 @@ is valid.
 | | `UpdateCustomerRequest` | `PATCH /customers/me` body: `full_name`, `email`, `phone`, all optional. Undeclared fields (`role`, `is_active`, `password`, `delivery_addresses`) are ignored |
 | | `AccountBase` → `CustomerAccount`, `RestaurantAccount`, `AdminAccount`; `Account` | API responses. `Account` picks the class from `role` |
 | | `StoredCredentials` → `Stored<Role>Account`; `StoredAccount` | Stored records: the public account plus `password_hash` |
-| `accounts/auth_model.py` | `AuthenticatedAccount` | The signed-in caller (`id`, `role`, `is_active`), built by authentication and read by protected routes |
+| | `account_adapter`, `stored_account_adapter` | `TypeAdapter`s for the `Account` and `StoredAccount` unions: validate a dict into the class its `role` picks. Built once here and imported by services |
+| `accounts/auth_model.py` | `AuthenticatedAccount` | The signed-in caller (`id`, `role`), built by authentication and read by protected routes. Only active accounts get one |
 | | `Session` | A stored sign-in: `token_hash` (never the raw token), `account_id`, `created_at`, `expires_at` |
 | | `LoginEmail` | Sign-in email: trimmed, lowercased, 1–254 characters, no format check, so stored addresses always look up (registration uses `Email`) |
 | | `SignInRequest` | Request body for signing in. `email` is a `LoginEmail`, password is `SecretStr` |
@@ -71,9 +73,6 @@ routes ──► services ──► repositories ──► data/
   called through `openapi-fetch` in `frontend/src/api/`. CI regenerates and fails on any diff,
   so a model change without regenerated types can't merge. Every route needs a
   `response_model` for its type to be generated.
-- Not yet true: the menu request models skip the `Request` suffix, `Menu` /
-  `MenuListItem` have no field constraints, and `price` is not `strict` (so a decimal
-  string like `"14.99"` is accepted).
 
 checkout_model.py defines the checkout request. CartService passes the locked CheckoutCart snapshot from cart_model.py to checkout.
 

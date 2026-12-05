@@ -7,7 +7,8 @@ import pytest
 from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 
-from backend.app.dependencies.auth import get_auth_service, get_current_account, require_role
+from backend.app.dependencies.accounts import get_auth_service
+from backend.app.dependencies.auth import auth_responses, get_current_account, require_role
 from backend.app.models.accounts.auth_model import AuthenticatedAccount, SignInRequest
 from backend.app.services.accounts.auth_service import AuthService
 from backend.tests.auth.auth_helpers import TEST_PASSWORD, TOKEN_LIFETIME, FakeClock
@@ -22,6 +23,15 @@ def whoami(account: Annotated[AuthenticatedAccount, Depends(get_current_account)
 
 @probe_app.get("/owners-only", dependencies=[Depends(require_role("restaurant_owner"))])
 def owners_only() -> dict[str, bool]:
+    return {"ok": True}
+
+
+@probe_app.get(
+    "/kitchen",
+    dependencies=[Depends(require_role("restaurant_owner", "admin"))],
+    responses=auth_responses("restaurant_owner", "admin"),
+)
+def kitchen() -> dict[str, bool]:
     return {"ok": True}
 
 
@@ -42,7 +52,7 @@ def test_valid_token_identifies_the_account(probe_client: TestClient, auth_servi
     response = probe_client.get("/whoami", headers=bearer(auth_service, "cara@example.com"))
 
     assert response.status_code == 200
-    assert response.json() == {"id": "cust_001", "role": "customer", "is_active": True}
+    assert response.json() == {"id": "cust_001", "role": "customer"}
 
 
 @pytest.mark.parametrize(
@@ -87,6 +97,15 @@ def test_require_role_gates_by_role(
     headers = bearer(auth_service, email) if email else {}
 
     assert probe_client.get("/owners-only", headers=headers).status_code == expected_status
+
+
+def test_wrong_role_error_matches_its_openapi_description(probe_client: TestClient, auth_service: AuthService) -> None:
+    documented = probe_client.get("/openapi.json").json()["paths"]["/kitchen"]["get"]["responses"]["403"]
+
+    response = probe_client.get("/kitchen", headers=bearer(auth_service, "cara@example.com"))
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == documented["description"] == "Requires role: restaurant_owner or admin"
 
 
 def test_bearer_scheme_is_documented_in_openapi(probe_client: TestClient) -> None:

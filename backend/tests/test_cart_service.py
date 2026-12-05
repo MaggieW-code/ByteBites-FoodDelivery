@@ -1,5 +1,6 @@
 import json
 from decimal import Decimal
+from unittest.mock import Mock
 
 import pytest
 
@@ -7,16 +8,19 @@ from backend.app.models.cart_model import CartStatus
 from backend.app.repositories.cart_repository import CartRepository
 from backend.app.repositories.menu_repository import MenuRepository
 from backend.app.repositories.restaurant_repository import RestaurantRepository
+from backend.app.services.accounts.account_service import AccountService
 from backend.app.services.cart_service import (
     CartItemNotFoundError,
     CartItemUnavailableError,
     CartMenuItemNotFoundError,
+    CartNotFoundError,
     CartRestaurantMismatchError,
     CartService,
     CartStorageError,
     CartValidationError,
 )
 from backend.app.services.menu_service import MenuService
+from backend.app.services.restaurant_service import RestaurantService
 
 
 @pytest.fixture
@@ -25,8 +29,8 @@ def service(tmp_path):
     restaurant_path.write_text(
         json.dumps(
             [
-                {"id": "rest_001", "is_active": True},
-                {"id": "rest_002", "is_active": True},
+                {"id": "rest_001", "name": "Cafe A", "cuisine": "Cafe", "rating": 4.0, "address": "1 St", "is_active": True},
+                {"id": "rest_002", "name": "Cafe B", "cuisine": "Cafe", "rating": 4.0, "address": "1 St", "is_active": True},
             ]
         ),
         encoding="utf-8",
@@ -58,15 +62,19 @@ def service(tmp_path):
 
     return CartService(
         CartRepository(tmp_path / "carts.json"),
-        MenuService(MenuRepository(menu_path), RestaurantRepository(restaurant_path)),
+        MenuService(
+            MenuRepository(menu_path),
+            RestaurantService(RestaurantRepository(restaurant_path), Mock(spec=AccountService)),
+            Mock(spec=AccountService),
+        ),
     )
 
 
 def test_get_or_create_cart(service):
     first = service.get_or_create_cart("customer")
 
-    assert service.get_cart("customer") == first
-    assert service.get_cart("other").id != first.id
+    assert service.get_active_cart("customer") == first
+    assert service.get_or_create_cart("other").id != first.id
 
     stored = service.cart_repository.get_by_id(first.id)
     stored.status = CartStatus.CHECKED_OUT
@@ -98,7 +106,7 @@ def test_add_update_and_persist_cart(service):
         CartRepository(service.cart_repository.data_path),
         service.menu_service,
     )
-    assert reopened.get_cart("customer") == updated
+    assert reopened.get_active_cart("customer") == updated
 
 
 def test_totals_use_current_menu_prices(service, tmp_path):
@@ -109,7 +117,7 @@ def test_totals_use_current_menu_prices(service, tmp_path):
     menus[0]["items"][0]["price"] = "0.20"
     menu_path.write_text(json.dumps(menus), encoding="utf-8")
 
-    repriced = service.get_cart("customer")
+    repriced = service.get_active_cart("customer")
 
     assert repriced.id == cart.id
     assert repriced.subtotal == repriced.total == Decimal("0.60")
@@ -156,7 +164,7 @@ def test_invalid_quantities(service, quantity):
     with pytest.raises(CartValidationError):
         service.update_item_quantity("customer", "item_001", quantity)
 
-    assert service.get_cart("customer") == initial
+    assert service.get_active_cart("customer") == initial
 
 
 def test_missing_cart_item(service):
@@ -173,7 +181,7 @@ def test_missing_cart_item(service):
     with pytest.raises(CartItemNotFoundError):
         service.remove_item("customer", "item_002")
 
-    assert service.get_cart("customer") == initial
+    assert service.get_active_cart("customer") == initial
 
 
 def test_reject_invalid_menu_items_and_restaurants(service):
@@ -188,43 +196,48 @@ def test_reject_invalid_menu_items_and_restaurants(service):
     with pytest.raises(CartRestaurantMismatchError):
         service.add_item("customer", "rest_002", "item_004", 1)
 
-    assert service.get_cart("customer") == initial
+    assert service.get_active_cart("customer") == initial
 
 
-def test_invalid_backend_price_preserves_cart(service, tmp_path):
-    initial = service.add_item("customer", "rest_001", "item_001", 1)
-
+def _break_stored_price(tmp_path, item_index: int, price: str) -> None:
     menu_path = tmp_path / "menus.json"
     menus = json.loads(menu_path.read_text(encoding="utf-8"))
-    menus[0]["items"][1]["price"] = "-1.00"
+    menus[0]["items"][item_index]["price"] = price
     menu_path.write_text(json.dumps(menus), encoding="utf-8")
 
-    with pytest.raises(CartStorageError, match="Invalid menu price"):
+
+@pytest.mark.parametrize("bad_price", ["-1.00", "2.999"])
+def test_item_with_a_bad_stored_price_cannot_be_added(service, tmp_path, bad_price):
+    # The menu skips the item, so the cart can't price it from bad data
+    initial = service.add_item("customer", "rest_001", "item_001", 1)
+    _break_stored_price(tmp_path, 1, bad_price)
+
+    with pytest.raises(CartMenuItemNotFoundError):
         service.add_item("customer", "rest_001", "item_002", 1)
 
-    assert service.get_cart("customer") == initial
+    assert service.get_active_cart("customer") == initial
 
 
-def test_failed_update_preserves_stored_cart(service, tmp_path):
-    initial = service.add_item("customer", "rest_001", "item_001", 2)
+def test_cart_still_works_when_an_item_goes_bad(service, tmp_path):
+    # Regression: one bad stored price made every call on this cart fail with a 500
+    service.add_item("customer", "rest_001", "item_001", 2)
+    service.add_item("customer", "rest_001", "item_002", 1)
+    _break_stored_price(tmp_path, 0, "-1.00")
 
-    menu_path = tmp_path / "menus.json"
-    menus = json.loads(menu_path.read_text(encoding="utf-8"))
-    menus[0]["items"][0]["price"] = "-1.00"
-    menu_path.write_text(json.dumps(menus), encoding="utf-8")
+    cart = service.update_item_quantity("customer", "item_002", 2)
 
-    with pytest.raises(CartStorageError):
-        service.update_item_quantity("customer", "item_001", 5)
-
-    stored = service.cart_repository.get_by_id(initial.id)
-    assert stored.items[0].quantity == 2
+    assert cart.unavailable_item_ids == ["item_001"]
+    assert cart.subtotal == Decimal("4.70")
+    cart = service.remove_item("customer", "item_001")
+    assert cart.unavailable_item_ids == []
+    assert cart.subtotal == Decimal("4.70")
 
 
 def test_malformed_cart_storage(service):
     service.cart_repository.data_path.write_text("{", encoding="utf-8")
 
     with pytest.raises(CartStorageError):
-        service.get_cart("customer")
+        service.get_active_cart("customer")
 
 
 @pytest.mark.parametrize("customer_id", ["", None, 123, []])
@@ -271,4 +284,23 @@ def test_checkout_session_holds_snapshot_until_order_save(service):
         session.close_cart()
 
     assert service.cart_repository.get_by_id(cart.id).status == CartStatus.CHECKED_OUT
-    assert service.get_cart("customer").id != cart.id
+    assert service.get_or_create_cart("customer").id != cart.id
+
+
+def test_get_active_cart_never_creates_one(service):
+    with pytest.raises(CartNotFoundError):
+        service.get_active_cart("customer")
+
+    assert service.cart_repository.get_all() == []
+
+
+def test_new_carts_use_the_injected_id_and_skip_taken_ones(service):
+    candidates = iter(["cart_001", "cart_001", "cart_002"])
+
+    def first_free_candidate(is_taken):
+        return next(candidate for candidate in candidates if not is_taken(candidate))
+
+    carts = CartService(service.cart_repository, service.menu_service, new_id=first_free_candidate)
+
+    assert carts.get_or_create_cart("customer").id == "cart_001"
+    assert carts.get_or_create_cart("other").id == "cart_002"

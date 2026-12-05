@@ -1,10 +1,10 @@
 from collections.abc import Callable
 from datetime import datetime, timezone
-from uuid import uuid4
 
 from backend.app.models.delivery_model import Delivery, DeliveryResponse, DeliveryStatus
 from backend.app.models.order_model import Order, OrderStatus
 from backend.app.repositories.delivery_repository import DeliveryRepository, DuplicateDeliveryError
+from backend.app.services.ids import IdGenerator, new_unique_id
 from backend.app.services.order_service import InvalidOrderTransitionError, OrderNotFoundError, OrderService
 
 
@@ -34,12 +34,14 @@ class DeliveryService:
         deliveries: DeliveryRepository,
         orders: OrderService,
         clock: Callable[[], datetime] = utc_now,
+        new_id: IdGenerator = new_unique_id,
     ):
         self.deliveries = deliveries
         self.orders = orders
         self.clock = clock
+        self.new_id = new_id
 
-    def create_delivery(self, order_id: str, *, owner_id: str | None = None) -> DeliveryResponse:
+    def create_delivery(self, order_id: str, *, owner_id: str) -> DeliveryResponse:
         """Rule 1: only `ready` orders get a delivery. Rule 2: at most one delivery per order."""
         try:
             order = self._order(order_id, owner_id)
@@ -47,7 +49,8 @@ class DeliveryService:
             raise DeliveryNotFoundError(f"Order '{order_id}' not found") from error
         if order.status != "ready":
             raise DeliveryConflictError(f"Only orders that are 'ready' can get a delivery; this order is '{order.status}'")
-        delivery = Delivery(delivery_id=uuid4().hex[:12], order_id=order_id, created_at=self.clock())
+        delivery_id = self.new_id(lambda candidate: self.deliveries.get_by_id(candidate) is not None)
+        delivery = Delivery(delivery_id=delivery_id, order_id=order_id, created_at=self.clock())
         try:
             self.deliveries.create(delivery)
         except DuplicateDeliveryError as error:
@@ -65,11 +68,11 @@ class DeliveryService:
             if delivery.order_id in orders
         ]
 
-    def get_delivery(self, delivery_id: str, *, owner_id: str | None = None) -> DeliveryResponse:
+    def get_delivery(self, delivery_id: str, *, owner_id: str) -> DeliveryResponse:
         delivery = self._get(delivery_id)
         return self._response(delivery, self._order_of(delivery, owner_id))
 
-    def assign_driver(self, delivery_id: str, driver_id: str, *, owner_id: str | None = None) -> DeliveryResponse:
+    def assign_driver(self, delivery_id: str, driver_id: str, *, owner_id: str) -> DeliveryResponse:
         """A driver can be assigned or swapped only before the delivery leaves (order `ready`)."""
         delivery = self._get(delivery_id)
         order = self._order_of(delivery, owner_id)
@@ -79,7 +82,7 @@ class DeliveryService:
         self.deliveries.update(updated)
         return self._response(updated, order)
 
-    def start_delivery(self, delivery_id: str, *, owner_id: str | None = None) -> DeliveryResponse:
+    def start_delivery(self, delivery_id: str, *, owner_id: str) -> DeliveryResponse:
         """Rule 3: a driver must be assigned before the order goes `out_for_delivery`."""
         delivery = self._get(delivery_id)
         self._order_of(delivery, owner_id)
@@ -88,7 +91,7 @@ class DeliveryService:
         order = self._move_order(delivery, "out_for_delivery")
         return self._response(delivery, order)
 
-    def complete_delivery(self, delivery_id: str, *, owner_id: str | None = None) -> DeliveryResponse:
+    def complete_delivery(self, delivery_id: str, *, owner_id: str) -> DeliveryResponse:
         """Rule 4: completing the delivery marks the order `delivered`.
 
         The order is updated first. If saving `completed_at` then fails, the delivery still
@@ -106,18 +109,14 @@ class DeliveryService:
             raise DeliveryNotFoundError(f"Delivery '{delivery_id}' not found")
         return delivery
 
-    def _order(self, order_id: str, owner_id: str | None) -> Order:
-        if owner_id is None:
-            return self.orders.get_order_by_id(order_id)
+    def _order(self, order_id: str, owner_id: str) -> Order:
         return self.orders.get_order_for_staff(order_id, requester_id=owner_id, requester_role="restaurant_owner")
 
-    def _order_of(self, delivery: Delivery, owner_id: str | None) -> Order:
+    def _order_of(self, delivery: Delivery, owner_id: str) -> Order:
         try:
             return self._order(delivery.order_id, owner_id)
         except OrderNotFoundError as error:
-            if owner_id is not None:
-                raise DeliveryNotFoundError(f"Delivery '{delivery.delivery_id}' not found") from error
-            raise DeliveryOrderMismatchError(f"Delivery '{delivery.delivery_id}' has no order") from error
+            raise DeliveryNotFoundError(f"Delivery '{delivery.delivery_id}' not found") from error
 
     def _move_order(self, delivery: Delivery, new_status: OrderStatus) -> Order:
         try:

@@ -1,7 +1,6 @@
 import json
 from pathlib import Path
 
-from filelock import FileLock
 from pydantic import ValidationError
 
 from backend.app.models.order_model import Order
@@ -42,6 +41,7 @@ def upgrade_legacy_order_record(record):
 class OrderRepository:
     def __init__(self, data_path: Path):
         self.data_path = Path(data_path)
+        self.store = JsonListStore(self.data_path)
 
     def get_all(self) -> list[Order]:
         try:
@@ -77,20 +77,18 @@ class OrderRepository:
         except ValidationError as error:
             raise OrderDataError("Cannot save an invalid order") from error
 
-        path = self.data_path.resolve()
-        with self._lock(path):
+        with self.store.lock():
             orders = self.get_all()
             if any(existing.order_id == snapshot.order_id for existing in orders):
                 raise DuplicateOrderError(f"Order '{snapshot.order_id}' already exists")
             serialized = [existing.model_dump(mode="json") for existing in orders]
             serialized.append(snapshot.model_dump(mode="json"))
-            JsonListStore(path).save(serialized, sync_before_replace=True)
+            self.store.save(serialized, sync_before_replace=True)
         return snapshot
     
     def update(self, order: Order, *, expected_status: str) -> Order:
         """Update the stored order's status if it still matches the expected status."""
-        path = self.data_path.resolve()
-        with self._lock(path):
+        with self.store.lock():
             orders = self.get_all()
             for index, existing in enumerate(orders):
                 if existing.order_id != order.order_id:
@@ -100,15 +98,10 @@ class OrderRepository:
 
                 updated = existing.model_copy(update={"status": order.status})
                 orders[index] = updated
-                JsonListStore(path).save(
+                self.store.save(
                     [stored.model_dump(mode="json") for stored in orders],
                     sync_before_replace=True,
                 )
                 return updated
 
         raise OrderNotStoredError(f"Order '{order.order_id}' is not stored")
-
-    @staticmethod
-    def _lock(path: Path) -> FileLock:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        return FileLock(path.with_name(path.name + ".lock"), timeout=10)

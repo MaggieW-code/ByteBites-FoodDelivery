@@ -1,7 +1,7 @@
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from decimal import Decimal
-from typing import get_args
+from typing import TypeVar, get_args
 
 from backend.app.models.order_model import OrderStatus
 from backend.app.models.report_model import CurrencyRevenue, OrderedItem, OrderReports, RestaurantRevenue
@@ -9,6 +9,10 @@ from backend.app.services.order_service import OrderService
 from backend.app.services.restaurant_service import RestaurantService
 
 ZERO_REVENUE = Decimal("0.00")
+
+Key = TypeVar("Key")
+# (created_at, order_id, name): tuples compare in that order, so the newest order wins and the ID breaks ties.
+NameSnapshot = tuple[datetime, str, str]
 
 
 def revenue_rows(amounts: dict[str | None, Decimal]) -> list[CurrencyRevenue]:
@@ -18,6 +22,16 @@ def revenue_rows(amounts: dict[str | None, Decimal]) -> list[CurrencyRevenue]:
     ]
 
 
+def _keep_newest(snapshots: dict[Key, NameSnapshot], key: Key, snapshot: NameSnapshot) -> None:
+    if key not in snapshots or snapshot > snapshots[key]:
+        snapshots[key] = snapshot
+
+
+def _as_utc(moment: datetime) -> datetime:
+    """Orders saved without a timezone are UTC."""
+    return moment if moment.tzinfo is not None else moment.replace(tzinfo=timezone.utc)
+
+
 class ReportService:
     def __init__(self, order_service: OrderService, restaurants: RestaurantService) -> None:
         self.order_service = order_service
@@ -25,42 +39,35 @@ class ReportService:
 
     def get_reports(self) -> OrderReports:
         restaurant_names = {restaurant.id: restaurant.name for restaurant in self.restaurants.get_restaurants()}
-        restaurant_snapshots: dict[str, tuple[datetime, str, str]] = {}
+        restaurant_snapshots: dict[str, NameSnapshot] = {}
         status_counts = dict.fromkeys(get_args(OrderStatus), 0)
         order_counts: Counter[str] = Counter()
         delivered_counts: Counter[str] = Counter()
         restaurant_revenue: dict[str, Counter[str | None]] = defaultdict(Counter)
         item_revenue: dict[tuple[str, str], Counter[str | None]] = defaultdict(Counter)
         quantities: Counter[tuple[str, str]] = Counter()
-        item_snapshots: dict[tuple[str, str], tuple[datetime, str, str]] = {}
+        item_snapshots: dict[tuple[str, str], NameSnapshot] = {}
 
         for order in self.order_service.get_order_snapshots():
             restaurant_id = order.restaurant_id
             status_counts[order.status] += 1
             order_counts[restaurant_id] += 1
             is_delivered = order.status == "delivered"
-            # Orders written before historical snapshots do not carry a currency or restaurant name.
-            currency = getattr(order, "currency", None)
+            # Orders saved before checkout snapshots have no currency or restaurant snapshot (None).
+            currency = order.currency
             if is_delivered:
                 delivered_counts[restaurant_id] += 1
                 restaurant_revenue[restaurant_id][currency] += order.total
 
-            created_at = order.created_at
-            if created_at.tzinfo is None:
-                created_at = created_at.replace(tzinfo=timezone.utc)
-            restaurant = getattr(order, "restaurant_snapshot", None)
-            if restaurant is not None:
-                snapshot = (created_at, order.order_id, restaurant.name)
-                if restaurant_id not in restaurant_snapshots or snapshot > restaurant_snapshots[restaurant_id]:
-                    restaurant_snapshots[restaurant_id] = snapshot
+            created_at = _as_utc(order.created_at)
+            if order.restaurant_snapshot is not None:
+                _keep_newest(restaurant_snapshots, restaurant_id, (created_at, order.order_id, order.restaurant_snapshot.name))
             if order.status == "cancelled":
                 continue
             for item in order.items:
                 key = (restaurant_id, item.item_id)
                 quantities[key] += item.quantity
-                snapshot = (created_at, order.order_id, item.name)
-                if key not in item_snapshots or snapshot > item_snapshots[key]:
-                    item_snapshots[key] = snapshot
+                _keep_newest(item_snapshots, key, (created_at, order.order_id, item.name))
                 if is_delivered:
                     item_revenue[key][currency] += item.line_total
 

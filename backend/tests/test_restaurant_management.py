@@ -150,5 +150,22 @@ def test_restaurant_persistence(client: TestClient, restaurants_file: Path) -> N
     restaurants = new_repository.get_all()
 
     assert len(restaurants) == 1
-    assert restaurants[0]["id"] == restaurant_id
-    assert restaurants[0]["address"] == "456 Bernard Avenue"
+    assert restaurants[0].id == restaurant_id
+    assert restaurants[0].address == "456 Bernard Avenue"
+
+
+@pytest.mark.parametrize("restaurant_records", [[ORIGINAL]])
+@pytest.mark.parametrize("body", [{}, {"name": None}], ids=["empty", "null-field"])
+def test_update_without_usable_fields_is_rejected_before_the_route(
+    client: TestClient, restaurants_file: Path, body: dict
+) -> None:
+    # The request model owns these rules, so FastAPI answers 422 (was a 400 from the service)
+    response = client.patch("/restaurants/rest_001", json=body)
+
+    assert response.status_code == 422
+    assert json.loads(restaurants_file.read_text()) == [ORIGINAL]
+
+
+def test_update_validates_the_restaurant_id_path(client: TestClient) -> None:
+    # F20: PATCH now applies the same 8-character rule as GET
+    assert client.patch("/restaurants/short", json={"name": "New Name"}).status_code == 422

@@ -8,21 +8,26 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.app.dependencies.auth import get_account_service, get_auth_service
+from backend.app.dependencies.accounts import get_account_service, get_auth_service
 from backend.app.models.accounts.auth_model import SignInRequest
 from backend.app.repositories.accounts.account_repository import AccountRepository
 from backend.app.repositories.accounts.session_repository import SessionRepository
+from backend.app.services.accounts.account_factory import AccountFactory
 from backend.app.services.accounts.account_service import AccountService
 from backend.app.services.accounts.auth_service import AuthService
-from backend.app.services.accounts.password_hashing import hash_password
-from backend.tests.auth.auth_helpers import TEST_PASSWORD, TOKEN_LIFETIME, FakeClock
+from backend.tests.auth.auth_helpers import TEST_PASSWORD, TOKEN_LIFETIME, FakeClock, FakePasswordHasher
 from main import app
 
 
-# scrypt is slow on purpose; hash once per session. A str is immutable, so sharing is safe.
-@pytest.fixture(scope="session")
-def test_password_hash() -> str:
-    return hash_password(TEST_PASSWORD)
+# scrypt is slow on purpose, so auth tests inject a fake hasher. test_password_hashing.py tests the real one.
+@pytest.fixture
+def password_hasher() -> FakePasswordHasher:
+    return FakePasswordHasher()
+
+
+@pytest.fixture
+def test_password_hash(password_hasher: FakePasswordHasher) -> str:
+    return password_hasher.hash(TEST_PASSWORD)
 
 
 @pytest.fixture
@@ -75,14 +80,23 @@ def clock() -> FakeClock:
 
 @pytest.fixture
 def auth_service(
-    account_repository: AccountRepository, session_repository: SessionRepository, clock: FakeClock
+    account_repository: AccountRepository,
+    session_repository: SessionRepository,
+    clock: FakeClock,
+    password_hasher: FakePasswordHasher,
 ) -> AuthService:
-    return AuthService(account_repository, session_repository, token_lifetime=TOKEN_LIFETIME, clock=clock)
+    return AuthService(
+        account_repository, session_repository, token_lifetime=TOKEN_LIFETIME, clock=clock, password_hasher=password_hasher
+    )
 
 
 @pytest.fixture
-def account_service(account_repository: AccountRepository, session_repository: SessionRepository) -> AccountService:
-    return AccountService(account_repository, session_repository)
+def account_service(
+    account_repository: AccountRepository, session_repository: SessionRepository, password_hasher: FakePasswordHasher
+) -> AccountService:
+    return AccountService(
+        account_repository, session_repository, account_factory=AccountFactory(password_hasher=password_hasher)
+    )
 
 
 @pytest.fixture

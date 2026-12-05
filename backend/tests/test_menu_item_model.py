@@ -3,11 +3,11 @@ from decimal import Decimal
 from pydantic import ValidationError
 from pytest import raises
 
-from backend.app.models.menu_model import CreateMenuItem, MenuItem
+from backend.app.models.menu_model import CreateMenuItemRequest, MenuItem
 
 
 def test_create_menu_item_model_successful() -> None:
-    item = CreateMenuItem(
+    item = CreateMenuItemRequest(
         name="Pho",
         category="Noodles",
         price=14.99,
