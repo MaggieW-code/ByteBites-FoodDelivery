@@ -94,7 +94,7 @@ class AuthService:
             raise InvalidTokenError("Invalid or signed-out token")
         if not account.is_active:
             raise AccountDeactivatedError("Account is deactivated")
-        return AuthenticatedAccount(id=account.id, role=account.role, is_active=account.is_active)
+        return AuthenticatedAccount(id=account.id, role=account.role)
 
     def sign_out(self, token: str) -> None:
         self.session_repository.delete_by_token_hash(hash_token(token))

@@ -42,7 +42,7 @@ def test_valid_token_identifies_the_account(probe_client: TestClient, auth_servi
     response = probe_client.get("/whoami", headers=bearer(auth_service, "cara@example.com"))
 
     assert response.status_code == 200
-    assert response.json() == {"id": "cust_001", "role": "customer", "is_active": True}
+    assert response.json() == {"id": "cust_001", "role": "customer"}
 
 
 @pytest.mark.parametrize(

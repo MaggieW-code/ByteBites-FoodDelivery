@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from typing import Annotated, Literal
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends
 
 from backend.app.dependencies.auth import require_role
 from backend.app.models.accounts.auth_model import AuthenticatedAccount
@@ -16,8 +16,6 @@ class AuthenticatedCustomer:
 def get_current_active_customer(
     account: Annotated[AuthenticatedAccount, Depends(require_role("customer"))],
 ) -> AuthenticatedCustomer:
-    if not account.is_active:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "An active customer account is required")
     return AuthenticatedCustomer(customer_id=account.id)
 
 

@@ -14,7 +14,7 @@ from backend.app.services.order_service import OrderService
 from backend.tests.test_order_repository import make_order
 from main import app
 
-OWNER = AuthenticatedAccount(id="ownr_00a", role="restaurant_owner", is_active=True)
+OWNER = AuthenticatedAccount(id="ownr_00a", role="restaurant_owner")
 
 
 @pytest.fixture
