@@ -1,5 +1,5 @@
 import type { Restaurant } from "../types/restaurant";
-import { API_BASE_URL } from "./client";
+import { API_BASE_URL, request } from "./client";
 
 export interface CreateRestaurantRequest {
   name: string;
@@ -43,20 +43,11 @@ export const fetchRestaurantById = async (restaurantId: string): Promise<Restaur
 export async function createRestaurant(
   data: CreateRestaurantRequest
 ): Promise<Restaurant> {
-  const response = await fetch(`${API_BASE_URL}/restaurants`, {
+  return request<Restaurant>("/restaurants", {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
+    isAuthenticated: true,
     body: JSON.stringify(data),
   });
-
-  if (!response.ok) {
-    const error = await response.text();
-    throw new Error(`Failed to create restaurant: ${error}`);
-  }
-
-  return response.json();
 }
 
 // Issue #63: Update Restaurant
@@ -64,21 +55,9 @@ export async function updateRestaurant(
   restaurantId: string,
   data: UpdateRestaurantRequest
 ): Promise<Restaurant> {
-  const response = await fetch(
-    `${API_BASE_URL}/restaurants/${encodeURIComponent(restaurantId)}`,
-    {
-      method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(data),
-    }
-  );
-
-  if (!response.ok) {
-    const error = await response.text();
-    throw new Error(`Failed to update restaurant: ${error}`);
-  }
-
-  return response.json();
+  return request<Restaurant>(`/restaurants/${encodeURIComponent(restaurantId)}`, {
+    method: "PATCH",
+    isAuthenticated: true,
+    body: JSON.stringify(data),
+  });
 }

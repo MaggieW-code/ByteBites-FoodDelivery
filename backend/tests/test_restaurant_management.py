@@ -6,6 +6,8 @@ from fastapi.testclient import TestClient
 
 from backend.app.repositories.restaurant_repository import RestaurantRepository
 
+pytestmark = pytest.mark.usefixtures("allow_restaurant_manager")
+
 ORIGINAL = {
     "id": "rest_001",
     "name": "Burger Craft",

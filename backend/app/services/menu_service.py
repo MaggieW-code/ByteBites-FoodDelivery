@@ -1,6 +1,7 @@
 import uuid
 from decimal import Decimal
 
+from backend.app.models.accounts.account_model import RestaurantAccount
 from backend.app.models.menu_model import CreateMenuItem, Menu, MenuItem, UpdateMenuItem
 from backend.app.models.restaurant_model import Restaurant
 from backend.app.repositories.menu_repository import DuplicateMenuItemIdError, MenuRepository
@@ -80,11 +81,13 @@ class MenuService:
             raise MenuRestaurantNotFoundError(f"Restaurant '{record['restaurant_id']}' not found")
         if not restaurant["is_active"]:
             raise MenuRestaurantInactiveError(f"Restaurant '{record['restaurant_id']}' not active")
-        item = MenuItem(**{
-            "category": "uncategorized",
-            **record,
-            "price": Decimal(str(record["price"])),
-        })
+        item = MenuItem(
+            **{
+                "category": "uncategorized",
+                **record,
+                "price": Decimal(str(record["price"])),
+            }
+        )
         return item
 
     def _new_item_id(self) -> str:
@@ -95,7 +98,8 @@ class MenuService:
             if not self.menu_repository.item_id_exists(item_id):
                 return item_id
 
-    def add_menu(self, restaurant_id: str, data: CreateMenuItem) -> MenuItem:
+    def add_menu(self, restaurant_id: str, data: CreateMenuItem, *, owner: RestaurantAccount | None = None) -> MenuItem:
+        self._check_restaurant_owner(restaurant_id, owner)
         if self.restaurant_repository.get_by_id(restaurant_id) is None:
             raise MenuRestaurantNotFoundError(f"Restaurant '{restaurant_id}' not found")
         item = MenuItem(
@@ -110,17 +114,27 @@ class MenuService:
         self.menu_repository.add(item)
         return item
 
-    def update_menu(self, restaurant_id: str, menu_item_id: str, data: UpdateMenuItem) -> MenuItem:
+    def update_menu(
+        self, restaurant_id: str, menu_item_id: str, data: UpdateMenuItem, *, owner: RestaurantAccount | None = None
+    ) -> MenuItem:
+        self._check_restaurant_owner(restaurant_id, owner)
         record = self.menu_repository.find_item(restaurant_id, menu_item_id)
         if record is None:
             raise MenuItemNotFoundError("Menu item not found for this restaurant")
 
-        item = MenuItem(**{
-            "category": "uncategorized",
-            **record,
-            "price": Decimal(str(record["price"])),
-            "restaurant_id": restaurant_id,
-        })
+        item = MenuItem(
+            **{
+                "category": "uncategorized",
+                **record,
+                "price": Decimal(str(record["price"])),
+                "restaurant_id": restaurant_id,
+            }
+        )
         updated = item.model_copy(update=data.model_dump(exclude_none=True))
         self.menu_repository.update(updated)
         return updated
+
+    @staticmethod
+    def _check_restaurant_owner(restaurant_id: str, owner: RestaurantAccount | None) -> None:
+        if owner is not None and restaurant_id not in owner.owned_restaurant_ids:
+            raise MenuRestaurantNotFoundError(f"Restaurant '{restaurant_id}' not found")

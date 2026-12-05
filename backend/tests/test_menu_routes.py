@@ -5,6 +5,8 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+pytestmark = pytest.mark.usefixtures("allow_restaurant_manager")
+
 
 def _stored(body: dict) -> dict:
     """How an item is stored inside a restaurant's 'items' list."""

@@ -635,6 +635,30 @@ Labels: `AI-GENERATED`, `AI-ASSISTED`, `AI-REVISED`, `NO-AI`
 
 ### Entry 38
 
+- Student(s): Junho Kim
+- Artifact: backend/app/models/order_model.py, backend/app/models/delivery_model.py (new),
+  backend/app/repositories/order_repository.py, backend/app/repositories/delivery_repository.py (new),
+  backend/app/services/order_service.py, backend/app/services/delivery_service.py (new),
+  backend/app/routes/order_routes.py, backend/app/routes/delivery_routes.py (new),
+  backend/app/dependencies/deliveries.py (new), main.py, .gitignore,
+  backend/tests/test_order_model.py, backend/tests/test_order_repository.py,
+  backend/tests/test_order_service.py, backend/tests/test_delivery_repository.py (new),
+  backend/tests/test_delivery_service.py (new), backend/tests/test_order_delivery_flow.py (new),
+  backend/app/*/README.md, backend/tests/README.md, docs/architecture.md
+- Label: AI-GENERATED
+- AI tool: Claude (Claude Code)
+- Purpose: Implement epic #163 (order lifecycle and delivery management) for M3.
+- Influence: Claude wrote the code, tests, and docs. I chose the role and scope and agreed
+  the defaults (who can change and cancel orders, admin as delivery staff until the
+  dedicated delivery-manager role is implemented, delivery status derived from the order).
+  Claude also flagged gaps for other roles (menu write auth, admin demo account).
+- Validation: 661 backend tests and 48 frontend tests passed; ruff lint and format clean on
+  all changed files. The end-to-end test runs register → checkout → kitchen → delivery →
+  delivered through the real API.
+- PR: #167
+
+### Entry 39
+
 - Student(s): Maison Gulyas
 - Artifact: frontend/src/styles/ (new: tokens.css, global.css, README.md), frontend/index.html,
   frontend/src/index.tsx, frontend/src/App.tsx, frontend/src/components/Button.tsx (new),
@@ -659,25 +683,30 @@ Labels: `AI-GENERATED`, `AI-ASSISTED`, `AI-REVISED`, `NO-AI`
 - Validation: Tested and ran
 - PR:
 
-### Entry 39
-- Student(s): Junho Kim
-- Artifact: backend/app/models/order_model.py, backend/app/models/delivery_model.py (new),
-  backend/app/repositories/order_repository.py, backend/app/repositories/delivery_repository.py (new),
-  backend/app/services/order_service.py, backend/app/services/delivery_service.py (new),
-  backend/app/routes/order_routes.py, backend/app/routes/delivery_routes.py (new),
-  backend/app/dependencies/deliveries.py (new), main.py, .gitignore,
-  backend/tests/test_order_model.py, backend/tests/test_order_repository.py,
-  backend/tests/test_order_service.py, backend/tests/test_delivery_repository.py (new),
-  backend/tests/test_delivery_service.py (new), backend/tests/test_order_delivery_flow.py (new),
-  backend/app/*/README.md, backend/tests/README.md, docs/architecture.md
+### Entry 40
+
+- Student(s): Guransh Sandhu
+- Artifact: M3 order reporting API and page, role-based access, full fulfillment test,
+  authorization regression tests, and integration documentation.
 - Label: AI-GENERATED
-- AI tool: Claude (Claude Code)
-- Purpose: Implement epic #163 (order lifecycle and delivery management) for M3.
-- Influence: Claude wrote the code, tests, and docs. I chose the role and scope and agreed
-  the defaults (who can change and cancel orders, admin as delivery staff until Role D
-  adds a delivery role, delivery status derived from the order). Claude also flagged
-  gaps for other roles (menu write auth, admin demo account).
-- Validation: 661 backend tests and 48 frontend tests passed; ruff lint and format clean on
-  all changed files. The end-to-end test runs register → checkout → kitchen → delivery →
-  delivered through the real API.
-- PR: #167
+- AI tool: Codex
+- Purpose: Complete reporting, authorization enforcement, and end-to-end QA for M3.
+- Influence: The student supplied the milestone specification and assigned role. Codex
+  implemented the review fixes, including scoped restaurant, menu and delivery access,
+  administrator reports, and demo seed data, and ran the tests.
+- Validation: Backend and frontend suites, production frontend build, Ruff on changed
+  Python files, and the fulfillment test from customer registration through reporting.
+- PR: #174
+
+### Entry 41
+
+- Student(s): Guransh Sandhu
+- Artifact: Staff order and delivery listings, owner page, and authorization regressions.
+- Label: AI-GENERATED
+- AI tool: Codex
+- Purpose: Implement restaurant-scoped order and delivery discovery for #184.
+- Influence: The student specified the separate feature and integration workflow. Codex
+  implemented and tested the API and frontend.
+- Validation: Scope and filter tests use two signed-in owners and isolated persistence. The
+  frontend test verifies the status filter and delivery list.
+- PR: #185

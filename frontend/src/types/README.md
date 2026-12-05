@@ -12,6 +12,7 @@ of every request and response.
 | `restaurant.ts` | `Restaurant` | `backend/app/models/restaurant_model.py` `Restaurant` |
 | `menu.ts` | `Menu`, `MenuItem` | `backend/app/models/menu_model.py` (the `GET` menu shape) |
 | `account.ts` | `Account` (union by `role`), `CustomerAccount`, `RestaurantAccount`, `AdminAccount`, `DeliveryAddress`, `AccountCreationRequest`, `SignInRequest`, `TokenResponse` | `backend/app/models/accounts/account_model.py` and `auth_model.py` |
+| `report.ts` | `OrderReports`, `RestaurantRevenue`, `OrderedItem`, `OrderStatus` | `backend/app/models/report_model.py` and `order_model.py` |
 
 ## How it connects
 
@@ -30,3 +31,5 @@ of every request and response.
   request types don't exist yet (F16).
 - Proposed: generate this folder from the backend's
   OpenAPI schema with `openapi-typescript`, so nobody keeps it in sync by hand.
+
+`staffFulfillment.ts` defines the order and delivery fields shown in the owner workspace.

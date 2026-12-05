@@ -7,11 +7,11 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from backend.app.config import get_accounts_data_path, get_auth_token_lifetime, get_sessions_data_path
-from backend.app.models.accounts.account_model import Role
+from backend.app.models.accounts.account_model import RestaurantAccount, Role
 from backend.app.models.accounts.auth_model import AuthenticatedAccount
 from backend.app.repositories.accounts.account_repository import AccountRepository
 from backend.app.repositories.accounts.session_repository import SessionRepository
-from backend.app.services.accounts.account_service import AccountService
+from backend.app.services.accounts.account_service import AccountNotFoundError, AccountService
 from backend.app.services.accounts.auth_service import (
     AccountDeactivatedError,
     AuthService,
@@ -64,3 +64,22 @@ def require_role(*allowed_roles: Role) -> Callable[[AuthenticatedAccount], Authe
         return account
 
     return check_role
+
+
+CurrentRestaurantOwner = Annotated[AuthenticatedAccount, Depends(require_role("restaurant_owner"))]
+
+
+def get_current_restaurant_owner(
+    identity: CurrentRestaurantOwner, accounts: Annotated[AccountService, Depends(get_account_service)]
+) -> RestaurantAccount:
+    try:
+        return accounts.get_restaurant_owner(identity.id)
+    except AccountNotFoundError as error:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "An active restaurant owner account is required") from error
+
+
+RestaurantOwnerProfile = Annotated[RestaurantAccount, Depends(get_current_restaurant_owner)]
+restaurant_manager_responses = {
+    401: {"description": "Missing, invalid, or expired bearer token"},
+    403: {"description": "Requires an active restaurant manager account (restaurant_owner)"},
+}
