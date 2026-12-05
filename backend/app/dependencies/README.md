@@ -19,7 +19,8 @@ HTTP-only and services stay free of HTTP.
 | | `require_role(*roles)` | A dependency that passes only those roles and returns the account | Wrong role → 403 |
 | | `CurrentCustomer`, `CurrentRestaurantOwner` | `require_role("customer")` / `require_role("restaurant_owner")` as `Annotated` types | Authentication or role errors → 401/403 |
 | | `auth_responses(*roles)` | OpenAPI docs for the 401 (with `WWW-Authenticate`) and 403 above; pass the roles `require_role` allows. Without roles, the 403 is the deactivated-account case | none |
-| `orders.py` | `get_order_repository`, `get_order_service`, `get_report_service` | Order repository (`ORDERS_PATH`), order service, and report service (which reuses `get_restaurant_service`) | none |
+| `orders.py` | `get_order_repository`, `get_order_service` | Order repository (`ORDERS_PATH`) and the order service | none |
+| `reports.py` | `get_report_service`, `ReportServiceDependency` | `ReportService`, built from `get_order_service` and `get_restaurant_service` | none |
 | `deliveries.py` | `get_delivery_repository`, `get_delivery_service` | Delivery repository (`DELIVERIES_PATH`) and the delivery service, which uses the order service | none |
 | `commerce.py` | `get_cart_service`, `get_checkout_service` | Cart and checkout services. Both use `get_menu_service`; checkout shares the order repository with the order routes | none |
 
@@ -45,5 +46,5 @@ Every 401 carries `WWW-Authenticate: Bearer`. `bearer_scheme` (`HTTPBearer`) als
 - Routes merge their own codes into `auth_responses(...)` with `|` instead of writing 401/403
   descriptions by hand.
 - Catch only named domain errors; never `Exception`.
-- Not yet true: cart, checkout, report and the customer order routes still write their 401/403
+- Not yet true: cart, checkout and the customer order routes still write their 401/403
   descriptions inline.

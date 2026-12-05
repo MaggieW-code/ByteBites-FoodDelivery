@@ -28,8 +28,8 @@ workflow. Services can be tested without HTTP or real files.
 - Take request models from `models/` and return stored models.
 - `MenuService` also uses `RestaurantRepository` to check a restaurant exists (the one
   documented cross-feature exception). New cross-feature access goes through the other
-  feature's service: checks that an owner may change one restaurant, menu item or order call
-  `AccountService.ensure_owns` (`list_staff_orders` filters by `get_restaurant_owner` instead).
+  feature's service: restaurant and menu writes check ownership with `AccountService.ensure_owns`;
+  `OrderService` loads the owner with `get_restaurant_owner` (see below).
 
 ## Conventions
 
@@ -48,12 +48,14 @@ the same restaurant record. Checkout saves the order before closing the cart.
 
 OrderService defines valid transitions in `ALLOWED_ORDER_TRANSITIONS`.
 Admins can manage any order, restaurant owners can manage orders for restaurants
-they own, and customers can cancel their own `placed` orders. Invalid transitions
-raise `InvalidOrderTransitionError`, and orders outside the requester's scope
-raise `OrderNotFoundError`. Writes check the expected status under the file lock.
+they own, and customers can cancel their own `placed` orders. One rule, `_staff_scope`,
+decides which restaurants a staff member manages (`None` = every restaurant, for admins);
+`list_staff_orders` filters by it and the single-order staff methods check against it.
+Invalid transitions raise `InvalidOrderTransitionError`, and orders outside the
+requester's scope raise `OrderNotFoundError`. Writes check the expected status under the file lock.
 `change_status` is for internal callers such as DeliveryService.
 
-`report_service.py` calculates revenue, item rankings, and status counts using one set of order snapshots from `OrderService.get_order_snapshots`.
+`report_service.py` calculates revenue, item rankings, and status counts using one set of order snapshots from `OrderService.get_order_snapshots`, and restaurant names from `RestaurantService.get_restaurants`. The newest order's snapshot names a restaurant or item (`_keep_newest`); orders saved without a timezone count as UTC (`_as_utc`).
 
 DeliveryService creates at most one delivery per `ready` order and requires a
 driver before moving the order to `out_for_delivery`. Completion moves the order
