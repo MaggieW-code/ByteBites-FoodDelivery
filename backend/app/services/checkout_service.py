@@ -1,10 +1,10 @@
 from decimal import Decimal
 from uuid import NAMESPACE_URL, uuid5
 
-from pydantic import TypeAdapter, ValidationError
+from pydantic import ValidationError
 
 from backend.app.models.cart_model import CheckoutCart
-from backend.app.models.menu_model import Price
+from backend.app.models.menu_model import price_adapter
 from backend.app.models.order_model import Order, OrderDeliveryAddressSnapshot, OrderItem, OrderRestaurantSnapshot
 from backend.app.repositories.order_repository import OrderDataError, OrderRepository
 from backend.app.services.accounts.account_service import AccountNotFoundError, AccountService, DeliveryAddressNotFoundError
@@ -15,8 +15,6 @@ from backend.app.services.menu_service import (
     MenuRestaurantNotFoundError,
     MenuService,
 )
-
-menu_price_adapter = TypeAdapter(Price)
 
 
 class CheckoutUnavailableError(Exception):
@@ -121,7 +119,7 @@ class CheckoutService:
             if not item.name.strip():
                 raise CheckoutUnavailableError(f"Menu item '{item_id}' has invalid purchase details")
             try:
-                unit_price = menu_price_adapter.validate_python(item.price)
+                unit_price = price_adapter.validate_python(item.price)
                 order_item = OrderItem(
                     item_id=item.id,
                     name=item.name,

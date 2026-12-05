@@ -107,7 +107,7 @@ def test_signed_in_customer_can_check_out_and_retrieve_order_at_updated_price(or
     assert orders.get_by_id(order["order_id"]).model_dump(mode="json") == order
     assert client.get(f"/orders/{order['order_id']}", headers=headers).json() == order
     assert client.get("/customers/alice001/orders", headers=headers).json() == [order]
-    assert client.get("/cart", headers=headers).json()["id"] != cart_id
+    assert client.get("/cart", headers=headers).status_code == 404  # checkout closed the only cart
 
     assert client.post("/auth/sign-out", headers=headers).status_code == 204
     assert client.get(f"/orders/{order['order_id']}", headers=headers).status_code == 401

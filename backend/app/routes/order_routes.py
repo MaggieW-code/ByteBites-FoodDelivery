@@ -41,11 +41,7 @@ def list_staff_orders(
     "/orders/{order_id}",
     response_model=Order,
     summary="Get an order placed by the signed-in customer",
-    responses={
-        401: {"description": "Customer authentication required"},
-        403: {"description": "An active customer account is required"},
-        404: {"description": "No order with that ID is visible to the customer"},
-    },
+    responses=auth_responses("customer") | {404: {"description": "No order with that ID is visible to the customer"}},
 )
 def get_order(order_id: str, customer: CurrentCustomer, service: Service) -> Order:
     try:
@@ -59,10 +55,8 @@ def get_order(order_id: str, customer: CurrentCustomer, service: Service) -> Ord
     response_model=list[Order],
     summary="List the signed-in customer's orders",
     description="Returns purchase-time order details. An empty history returns an empty list.",
-    responses={
-        401: {"description": "Customer authentication required"},
-        403: {"description": "Access to the requested customer history is forbidden"},
-    },
+    responses=auth_responses("customer")
+    | {403: {"description": "Requires role: customer. Also returned for another customer's history"}},
 )
 def get_customer_orders(customer_id: str, customer: CurrentCustomer, service: Service) -> list[Order]:
     try:

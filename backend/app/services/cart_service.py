@@ -6,8 +6,17 @@ from uuid import uuid4
 
 from pydantic import TypeAdapter, ValidationError
 
-from backend.app.models.cart_model import Cart, CartItem, CartResponse, CartStatus, CheckoutCart, Money
-from backend.app.models.menu_model import MenuItem
+from backend.app.models.cart_model import (
+    Cart,
+    CartItem,
+    CartResponse,
+    CartStatus,
+    CheckoutCart,
+    EightCharID,
+    Identifier,
+    PositiveQuantity,
+)
+from backend.app.models.menu_model import MenuItem, price_adapter
 from backend.app.repositories.cart_repository import CartDataError, CartRepository
 from backend.app.services.menu_service import (
     MenuReadError,
@@ -23,6 +32,10 @@ class CartServiceError(Exception):
 
 class CartValidationError(CartServiceError):
     pass
+
+
+class CartNotFoundError(CartServiceError):
+    """The customer has no active cart."""
 
 
 class CartItemNotFoundError(CartServiceError):
@@ -54,9 +67,20 @@ class CartCheckoutSession:
         self._close_cart()
 
 
-class CartService:
-    _price = TypeAdapter(Money)
+# The request models' own rules, so the service validates direct callers exactly like the API does.
+_customer_id = TypeAdapter(Identifier)
+_restaurant_id = TypeAdapter(EightCharID)
+_quantity = TypeAdapter(PositiveQuantity)
 
+
+def _validated(adapter: TypeAdapter, value: object, message: str) -> None:
+    try:
+        adapter.validate_python(value)
+    except ValidationError as error:
+        raise CartValidationError(message) from error
+
+
+class CartService:
     def __init__(self, cart_repository: CartRepository, menu_service: MenuService):
         self.cart_repository = cart_repository
         self.menu_service = menu_service
@@ -71,14 +95,17 @@ class CartService:
 
             return response
 
-    def get_cart(self, customer_id: str) -> CartResponse:
-        """Return the current cart, initializing an empty cart if needed."""
-        return self.get_or_create_cart(customer_id)
+    def get_active_cart(self, customer_id: str) -> CartResponse:
+        """Return the active cart without creating one. Raises `CartNotFoundError` if there is none."""
+        with self._operation():
+            cart, exists = self._active_cart(customer_id)
+            if not exists:
+                raise CartNotFoundError("No active cart")
+            return self._response(cart)
 
     def add_item(self, customer_id: str, restaurant_id: str, menu_item_id: str, quantity: int) -> CartResponse:
-        self._validate_quantity(quantity)
-        if not isinstance(restaurant_id, str) or len(restaurant_id) != 8:
-            raise CartValidationError("Restaurant ID must be an eight-character string")
+        _validated(_quantity, quantity, "Cart item quantity must be a positive integer")
+        _validated(_restaurant_id, restaurant_id, "Restaurant ID must be an eight-character string")
         try:
             item = CartItem(menu_item_id=menu_item_id, quantity=quantity)
         except ValidationError as error:
@@ -112,7 +139,7 @@ class CartService:
             return response
 
     def update_item_quantity(self, customer_id: str, menu_item_id: str, quantity: int) -> CartResponse:
-        self._validate_quantity(quantity)
+        _validated(_quantity, quantity, "Cart item quantity must be a positive integer")
         with self._operation():
             cart, exists = self._active_cart(customer_id)
             cart.items[self._item_index(cart, menu_item_id)].quantity = quantity
@@ -175,8 +202,7 @@ class CartService:
             raise CartStorageError("Unable to access cart storage") from error
 
     def _active_cart(self, customer_id: str) -> tuple[Cart, bool]:
-        if not isinstance(customer_id, str) or not customer_id:
-            raise CartValidationError("Customer ID must be a nonempty string")
+        _validated(_customer_id, customer_id, "Customer ID must be a nonempty string")
         cart = self.cart_repository.get_active_by_customer_id(customer_id)
         if cart is None:
             return Cart(id=uuid4().hex, customer_id=customer_id), False
@@ -187,11 +213,6 @@ class CartService:
             self.cart_repository.create(cart)
         elif self.cart_repository.update(cart) is None:
             raise CartStorageError(f"Cart '{cart.id}' disappeared before it could be saved")
-
-    @staticmethod
-    def _validate_quantity(quantity: int) -> None:
-        if type(quantity) is not int or quantity <= 0:
-            raise CartValidationError("Cart item quantity must be a positive integer")
 
     @staticmethod
     def _item_index(cart: Cart, menu_item_id: str) -> int:
@@ -229,7 +250,7 @@ class CartService:
             for item in cart.items:
                 menu_item = self._menu_item(menu_items, item.menu_item_id)
                 try:
-                    price = self._price.validate_python(menu_item.price)
+                    price = price_adapter.validate_python(menu_item.price)
                 except ValidationError as error:
                     raise CartStorageError(f"Invalid menu price for item '{item.menu_item_id}'") from error
                 subtotal += price * item.quantity

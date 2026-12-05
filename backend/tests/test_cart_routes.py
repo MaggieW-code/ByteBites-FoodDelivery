@@ -171,10 +171,9 @@ def test_get_cart_is_scoped_to_authenticated_customer(authenticated_api):
     response = client.get(
         "/cart", params={"customer_id": "cust_001"}, headers={**bob_headers, "X-Customer-ID": "cust_001"}
     )
-    assert response.status_code == 200
-    assert response.json()["customer_id"] == "cust_002"
-    assert response.json()["id"] != alice_cart["id"]
-    assert response.json()["items"] == []
+    # Bob has no cart of his own, and the spoofed customer ID doesn't reveal Alice's
+    assert response.status_code == 404
+    assert alice_cart["id"] not in response.text
     assert client.delete("/cart/items/item_001", headers=bob_headers).status_code == 404
 
     response = client.post(
@@ -301,10 +300,20 @@ def test_service_validation_error_mapping(authenticated_api, monkeypatch):
     def reject_customer(customer_id):
         raise CartValidationError("Invalid customer")
 
-    monkeypatch.setattr(app.dependency_overrides[get_cart_service](), "get_cart", reject_customer)
+    monkeypatch.setattr(app.dependency_overrides[get_cart_service](), "get_active_cart", reject_customer)
     response = client.get("/cart")
     assert response.status_code == 422
     assert response.json() == {"detail": "Invalid customer"}
+
+
+def test_get_cart_reads_without_creating(authenticated_api):
+    client, repository = authenticated_api
+
+    response = client.get("/cart")
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "No active cart"}
+    assert repository.get_all() == []
 
 
 def test_cart_storage_error_hides_internal_details(authenticated_api):
