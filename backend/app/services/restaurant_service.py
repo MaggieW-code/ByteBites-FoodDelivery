@@ -33,10 +33,6 @@ class RestaurantService:
             raise RestaurantNotFoundError(f"Restaurant '{restaurant_id}' not found")
         return Restaurant(**record)
 
-    def create_restaurant(self, request: CreateRestaurantRequest) -> Restaurant:
-        restaurant = self._new_restaurant(request)
-        return Restaurant(**self.repository.create(restaurant.model_dump()))
-
     def create_owned_restaurant(self, request: CreateRestaurantRequest, owner_id: str, accounts: AccountService) -> Restaurant:
         restaurant = self._new_restaurant(request)
         # Persist the assignment before the restaurant is visible. A failed atomic
@@ -71,9 +67,9 @@ class RestaurantService:
         restaurant_id: str,
         request: UpdateRestaurantRequest,
         *,
-        owner: RestaurantAccount | None = None,
+        owner: RestaurantAccount,
     ) -> Restaurant | None:
-        if owner is not None and restaurant_id not in owner.owned_restaurant_ids:
+        if restaurant_id not in owner.owned_restaurant_ids:
             raise RestaurantNotFoundError(f"Restaurant '{restaurant_id}' not found")
 
         updates = request.model_dump(exclude_unset=True)

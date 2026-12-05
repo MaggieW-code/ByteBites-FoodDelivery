@@ -98,7 +98,7 @@ class MenuService:
             if not self.menu_repository.item_id_exists(item_id):
                 return item_id
 
-    def add_menu(self, restaurant_id: str, data: CreateMenuItem, *, owner: RestaurantAccount | None = None) -> MenuItem:
+    def add_menu(self, restaurant_id: str, data: CreateMenuItem, *, owner: RestaurantAccount) -> MenuItem:
         self._check_restaurant_owner(restaurant_id, owner)
         if self.restaurant_repository.get_by_id(restaurant_id) is None:
             raise MenuRestaurantNotFoundError(f"Restaurant '{restaurant_id}' not found")
@@ -115,7 +115,7 @@ class MenuService:
         return item
 
     def update_menu(
-        self, restaurant_id: str, menu_item_id: str, data: UpdateMenuItem, *, owner: RestaurantAccount | None = None
+        self, restaurant_id: str, menu_item_id: str, data: UpdateMenuItem, *, owner: RestaurantAccount
     ) -> MenuItem:
         self._check_restaurant_owner(restaurant_id, owner)
         record = self.menu_repository.find_item(restaurant_id, menu_item_id)
@@ -135,6 +135,6 @@ class MenuService:
         return updated
 
     @staticmethod
-    def _check_restaurant_owner(restaurant_id: str, owner: RestaurantAccount | None) -> None:
-        if owner is not None and restaurant_id not in owner.owned_restaurant_ids:
+    def _check_restaurant_owner(restaurant_id: str, owner: RestaurantAccount) -> None:
+        if restaurant_id not in owner.owned_restaurant_ids:
             raise MenuRestaurantNotFoundError(f"Restaurant '{restaurant_id}' not found")

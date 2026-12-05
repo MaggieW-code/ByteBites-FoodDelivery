@@ -3,6 +3,7 @@ from decimal import Decimal
 
 from pytest import raises
 
+from backend.app.models.accounts.account_model import RestaurantAccount
 from backend.app.models.menu_model import CreateMenuItem, Menu, MenuItem, UpdateMenuItem
 from backend.app.repositories.menu_repository import MenuRepository
 from backend.app.repositories.restaurant_repository import RestaurantRepository
@@ -13,6 +14,16 @@ from backend.app.services.menu_service import (
     MenuRestaurantInactiveError,
     MenuRestaurantNotFoundError,
     MenuService,
+)
+
+# Owns every restaurant these tests use, so they test menu rules, not ownership.
+OWNER = RestaurantAccount(
+    id="ownr_001",
+    full_name="Omar Owner",
+    email="omar@example.com",
+    phone="+12505550100",
+    is_active=True,
+    owned_restaurant_ids=["rest_001", "rest_002", "rest_999"],
 )
 
 
@@ -93,7 +104,7 @@ def _new_item_data() -> CreateMenuItem:
 def test_add_menu_service(tmp_path) -> None:
     service, repository, _ = _make_service(tmp_path, [])
 
-    item = service.add_menu("rest_001", _new_item_data())
+    item = service.add_menu("rest_001", _new_item_data(), owner=OWNER)
 
     assert isinstance(item, MenuItem)
     assert len(item.id) == 8
@@ -113,8 +124,8 @@ def test_add_menu_service(tmp_path) -> None:
 def test_add_menu_service_creates_different_ids(tmp_path) -> None:
     service, repository, _ = _make_service(tmp_path, [])
 
-    first = service.add_menu("rest_001", _new_item_data())
-    second = service.add_menu("rest_001", _new_item_data())
+    first = service.add_menu("rest_001", _new_item_data(), owner=OWNER)
+    second = service.add_menu("rest_001", _new_item_data(), owner=OWNER)
 
     assert first.id != second.id
     saved = repository.get_all()
@@ -126,7 +137,7 @@ def test_add_menu_service_invalid_restaurant_id(tmp_path) -> None:
     service, repository, _ = _make_service(tmp_path, [])
 
     with raises(MenuRestaurantNotFoundError):
-        service.add_menu("rest_1", _new_item_data())
+        service.add_menu("rest_1", _new_item_data(), owner=OWNER)
 
     assert repository.get_all() == []
 
@@ -134,7 +145,7 @@ def test_add_menu_service_unknown_restaurant(tmp_path) -> None:
     service, repository, _ = _make_service(tmp_path, [])
 
     with raises(MenuRestaurantNotFoundError):
-        service.add_menu("rest_999", _new_item_data())
+        service.add_menu("rest_999", _new_item_data(), owner=OWNER)
 
     assert repository.get_all() == []
 
@@ -209,7 +220,7 @@ def test_get_menu_service_unknown_restaurant(tmp_path) -> None:
 def test_update_menu_service_only_price(tmp_path) -> None:
     service, repository, menus = _make_service(tmp_path, _two_item_menus())
 
-    updated = service.update_menu("rest_001", "menu_002", UpdateMenuItem(price=3.99))
+    updated = service.update_menu("rest_001", "menu_002", UpdateMenuItem(price=3.99), owner=OWNER)
 
     assert isinstance(updated, MenuItem)
     assert updated.id == "menu_002"
@@ -235,7 +246,7 @@ def test_update_menu_service_all_fields(tmp_path) -> None:
         is_available=False,
     )
 
-    updated = service.update_menu("rest_001", "menu_002", data)
+    updated = service.update_menu("rest_001", "menu_002", data, owner=OWNER)
 
     assert updated.name == "Curly Fries"
     assert updated.category == "Snacks"
@@ -248,7 +259,7 @@ def test_update_menu_service_all_fields(tmp_path) -> None:
 def test_update_menu_service_no_fields_changes_nothing(tmp_path) -> None:
     service, repository, menus = _make_service(tmp_path, _two_item_menus())
 
-    updated = service.update_menu("rest_001", "menu_002", UpdateMenuItem())
+    updated = service.update_menu("rest_001", "menu_002", UpdateMenuItem(), owner=OWNER)
 
     assert _entry(updated) == menus[0]["items"][1]
     assert repository.get_all() == menus
@@ -258,7 +269,7 @@ def test_update_menu_service_unknown_item(tmp_path) -> None:
     service, repository, menus = _make_service(tmp_path, _two_item_menus())
 
     with raises(MenuItemNotFoundError):
-        service.update_menu("rest_001", "menu_999", UpdateMenuItem(price=3.99))
+        service.update_menu("rest_001", "menu_999", UpdateMenuItem(price=3.99), owner=OWNER)
 
     assert repository.get_all() == menus
 
@@ -267,7 +278,7 @@ def test_update_menu_service_wrong_restaurant(tmp_path) -> None:
     service, repository, menus = _make_service(tmp_path, _two_item_menus())
 
     with raises(MenuItemNotFoundError):
-        service.update_menu("rest_002", "menu_002", UpdateMenuItem(price=3.99))
+        service.update_menu("rest_002", "menu_002", UpdateMenuItem(price=3.99), owner=OWNER)
 
     assert repository.get_all() == menus
 
@@ -275,7 +286,7 @@ def test_update_menu_service_wrong_restaurant(tmp_path) -> None:
 def test_update_menu_service_shows_in_get_menu(tmp_path) -> None:
     service, _, _ = _make_service(tmp_path, _two_item_menus())
 
-    service.update_menu("rest_001", "menu_002", UpdateMenuItem(price=3.99))
+    service.update_menu("rest_001", "menu_002", UpdateMenuItem(price=3.99), owner=OWNER)
 
     menu = service.get_menu("rest_001")
 
@@ -285,8 +296,9 @@ def test_update_menu_service_shows_in_get_menu(tmp_path) -> None:
 def test_saved_price_loads_back_as_exact_decimal(tmp_path) -> None:
     service, repository, _ = _make_service(tmp_path, [])
 
-    item = service.add_menu("rest_001", CreateMenuItem(
-        name="Pho", category="Noodles", price=14.99, is_available=True))
+    item = service.add_menu(
+        "rest_001", CreateMenuItem(name="Pho", category="Noodles", price=14.99, is_available=True), owner=OWNER
+    )
 
     loaded = repository.find_item("rest_001", item.id)
     assert Decimal(loaded["price"]) == Decimal("14.99")
@@ -303,7 +315,7 @@ def test_add_menu_service_skips_id_already_used_by_another_restaurant(tmp_path, 
     generated = iter([FakeUuid("menu_001" + "0" * 24), FakeUuid("newid_01" + "0" * 24)])
     monkeypatch.setattr(menu_service_module.uuid, "uuid4", lambda: next(generated))
 
-    item = service.add_menu("rest_002", _new_item_data())
+    item = service.add_menu("rest_002", _new_item_data(), owner=OWNER)
 
     assert item.id == "newid_01"
     assert service.get_menu_item("menu_001").restaurant_id == "rest_001"
@@ -333,3 +345,15 @@ def test_get_menu_item_service_duplicate_id_raises_service_error(tmp_path) -> No
 
     with raises(MenuDataIntegrityError):
         service.get_menu_item("menu_001")
+
+
+def test_menu_writes_reject_a_restaurant_the_owner_does_not_own(tmp_path) -> None:
+    service, repository, menus = _make_service(tmp_path, _two_item_menus())
+    other_owner = OWNER.model_copy(update={"owned_restaurant_ids": ["rest_002"]})
+
+    with raises(MenuRestaurantNotFoundError):
+        service.add_menu("rest_001", _new_item_data(), owner=other_owner)
+    with raises(MenuRestaurantNotFoundError):
+        service.update_menu("rest_001", "menu_002", UpdateMenuItem(price=3.99), owner=other_owner)
+
+    assert repository.get_all() == menus
