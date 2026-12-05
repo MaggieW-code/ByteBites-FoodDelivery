@@ -5,7 +5,8 @@ import { MemoryRouter, Outlet, Route, Routes } from "react-router-dom";
 import { createRestaurant, updateRestaurant } from "../../api/restaurants";
 import { RestaurantManagementPage } from "../RestaurantManagementPage/RestaurantManagementPage";
 
-vi.mock("../../api/staffFulfillment", () => ({
+vi.mock("../../api/staffFulfillment", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../api/staffFulfillment")>()),
   fetchStaffOrders: vi.fn().mockResolvedValue([]),
   fetchStaffDeliveries: vi.fn().mockResolvedValue([]),
 }));

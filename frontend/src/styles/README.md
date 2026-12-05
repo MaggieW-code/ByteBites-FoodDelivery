@@ -29,4 +29,5 @@ App-wide CSS: the design tokens every component styles itself with.
 - Names describe the role, not the value: `--color-primary`, not `--color-red`.
 - Spacing steps are multiples of 4: `--space-N` is `N × 4px`.
 
-`CustomerOrder.module.css` shares the checkout, confirmation, and order history layout.
+`CustomerOrder.module.css` shares the checkout, confirmation, and order history layout, the order progress tracker,
+and the order cards. `Dashboard.module.css` also styles the owner row actions and the menu management list.

@@ -62,6 +62,7 @@ export function GenericLayout({children}: GenericLayoutProps) {
                         {isSignedIn && (
                             <nav aria-label="Main navigation" className={styles.nav}>
                                 <NavLink to="/restaurants" className={navLinkClass}>Discover</NavLink>
+                                {isCustomer && <NavLink to="/orders" className={navLinkClass}>My Orders</NavLink>}
                                 <NavLink to="/profile" className={navLinkClass}>Account</NavLink>
                                 {isCustomer && <CartLink className={navLinkClass} />}
                                 {isRestaurantOwner && (

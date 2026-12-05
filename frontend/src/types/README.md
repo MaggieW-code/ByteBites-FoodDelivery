@@ -10,7 +10,7 @@ of every request and response.
 | File | Types | Mirrors |
 |---|---|---|
 | `restaurant.ts` | `Restaurant` | `backend/app/models/restaurant_model.py` `Restaurant` |
-| `menu.ts` | `Menu`, `MenuItem` | `backend/app/models/menu_model.py` (the `GET` menu shape) |
+| `menu.ts` | `Menu`, `MenuItem`, `CreateMenuItemRequest`, `UpdateMenuItemRequest` | `backend/app/models/menu_model.py` (the `GET` menu shape and the owner write requests) |
 | `account.ts` | `Account` (union by `role`), `CustomerAccount`, `RestaurantAccount`, `AdminAccount`, `DeliveryAddress`, `AccountCreationRequest`, `SignInRequest`, `TokenResponse` | `backend/app/models/accounts/account_model.py` and `auth_model.py` |
 | `report.ts` | `OrderReports`, `RestaurantRevenue`, `OrderedItem`, `OrderStatus` | `backend/app/models/report_model.py` and `order_model.py` |
 | `cart.ts` | `CartItem`, `CartResponse`, `AddCartItemRequest`, `UpdateCartItemRequest` | `backend/app/models/cart_model.py` |

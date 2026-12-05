@@ -19,7 +19,9 @@ Top-level views: one per route. A page reads the URL, gets its data through hook
 
 `tests/CartFlow.test.tsx` covers the menu, cart navigation, cart mutations, and route guards.
 
-The `RestaurantManagementPage/` page lets owners create restaurants and select their own restaurants for updates. The 404 is inline JSX in `App.tsx`.
+The `RestaurantManagementPage/` page lets owners create restaurants, select their own restaurants for updates, and manage
+a restaurant's menu in `MenuManagementPanel.tsx` (add items, edit name, price or category, toggle availability; the
+backend has no item delete or description edit). The 404 is inline JSX in `App.tsx`.
 
 ## How it connects
 
@@ -45,6 +47,12 @@ The `RestaurantManagementPage/` page lets owners create restaurants and select t
   `features/<feature>/pages/`.
 
 `StaffFulfillmentPanel.tsx` appears on the restaurant management page and shows orders
-by status and the owner's deliveries using shared cards and badges. Rows stack on narrow screens.
+by status and the owner's deliveries using shared cards and badges, with an action per row for the next step
+(Start preparing, Mark ready, Cancel, Create delivery, Assign driver, Start delivery, Mark delivered). Each action
+refreshes both lists and shows the backend's reason if it is rejected. Rows stack on narrow screens.
 
-`CheckoutPage.tsx` presents the cart and delivery address form. `CustomerOrderPage.tsx` shows confirmation and tracked order status. `CustomerOrdersPage.tsx` lists the customer's orders.
+`CheckoutPage.tsx` presents the cart and delivery address form; it loads addresses from `GET /customers/me` (`useMyProfile`),
+so an address added this session appears without a reload. Checkout can also save a new address in place (`POST /customers/me/addresses`) and selects it.
+`CustomerOrderPage.tsx` shows confirmation, a progress tracker (placed → delivered), and **Cancel order** while the order is
+`placed`. `CustomerOrdersPage.tsx` ("My orders", linked in the header) splits orders into active and past, newest first, with
+items, total, status and a cancel action on placed orders.

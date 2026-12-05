@@ -13,6 +13,7 @@ they are trivial to test and reuse.
 | `tests/test_searchRestaurants.test.ts` | 8 Vitest cases | |
 | `joinClassNames.ts` | `joinClassNames(...names)`: the set class names joined with spaces, skipping empty, `false`, `null` and `undefined` | `components/` (Button, Field, Card) |
 | `tests/joinClassNames.test.ts` | 3 Vitest cases | |
+| `orderStatus.ts` | `ORDER_PROGRESS` (the backend's status order), `statusLabel` (order and delivery statuses), `orderStatusTone`, `isActiveOrder`, `canCustomerCancel` (only while `placed`) | `CustomerOrderPage`, `CustomerOrdersPage`, `StaffFulfillmentPanel` |
 | `getTileTone.ts` | `getTileTone(cuisine)`: a stable index 0–3 picking the restaurant tile colours (`--color-tile-N-*` tokens). Hash-based, so two cuisines can share a colour | `DiscoverPage` `RestaurantCard` |
 | `tests/getTileTone.test.ts` | 3 Vitest cases | |
 | `formatPrice.ts` | Formats money in the menu currency | Restaurant menu and cart page |

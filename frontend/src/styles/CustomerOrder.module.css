@@ -58,3 +58,70 @@
   flex-wrap: wrap;
   gap: var(--space-4);
 }
+
+.progress {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-small);
+  text-align: center;
+}
+
+.progress li {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  color: var(--color-muted);
+}
+
+.progress li::before {
+  content: "";
+  width: var(--space-3);
+  height: var(--space-3);
+  border: 2px solid var(--color-line);
+  border-radius: 50%;
+}
+
+.progress .reached {
+  color: var(--color-ink);
+  font-weight: var(--weight-semibold);
+}
+
+.progress .reached::before {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+}
+
+.orderCard {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.orderCardHeader {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.orderCardHeader h3,
+.orderCard p {
+  margin: 0;
+}
+
+.muted {
+  color: var(--color-muted);
+  font-size: var(--text-small);
+}
+
+.orderList {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

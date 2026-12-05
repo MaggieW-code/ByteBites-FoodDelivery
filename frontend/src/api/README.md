@@ -10,9 +10,9 @@ pages and components call a typed function instead of `fetch`.
 | File | Functions → endpoint | Used by |
 |---|---|---|
 | `restaurants.ts` | `fetchRestaurants(cuisine?)` → `GET /restaurants`, `fetchRestaurantById` → `GET /restaurants/{id}`, `createRestaurant` → `POST /restaurants`, `updateRestaurant` → `PATCH /restaurants/{id}` | `DiscoverPage` (via `useRestaurants`), `RestaurantPage` (via `useRestaurant`), `CreateRestaurantForm`, `UpdateRestaurantForm` |
-| `client.ts` | `API_BASE_URL` (env `API_BASE_URL`, read at build time, default `http://127.0.0.1:8000`; every file here uses it); the saved token (`getAccessToken`, `saveAccessToken`, `clearAccessToken`, in `localStorage`, with `subscribeToAccessToken` for session changes); `request<T>()` (JSON, `response.ok` check, throws `ApiError`; with `isAuthenticated: true` it sends the token, and a 401 for the current token clears it and fires `SESSION_EXPIRED_EVENT`); `ApiError` (`status`, `detail`, `fieldErrors` for 422) | `accounts.ts`, `useCurrentAccount`, `GenericLayout` |
+| `client.ts` | `API_BASE_URL` (env `API_BASE_URL`, read at build time, default `http://127.0.0.1:8000`; every file here uses it); the saved token (`getAccessToken`, `saveAccessToken`, `clearAccessToken`, in `localStorage`, with `subscribeToAccessToken` for session changes); `request<T>()` (JSON, `response.ok` check, throws `ApiError`; with `isAuthenticated: true` it sends the token, and a 401 for the current token clears it and fires `SESSION_EXPIRED_EVENT`); `ApiError` (`status`, `detail`, `fieldErrors` for 422); `errorMessage(failure, fallback)` (the backend's text `detail`, or the fallback) | `accounts.ts`, `useCurrentAccount`, `GenericLayout` |
 | `accounts.ts` | `registerCustomer` → `POST /customers`, `signIn` → `POST /auth/sign-in` (saves the token), `getCurrentAccount` → `GET /auth/me`, `signOut` → `POST /auth/sign-out` (always forgets the token), `getMyProfile` / `updateMyProfile` → `GET` / `PATCH /customers/me`, `addMyAddress` / `updateMyAddress` / `removeMyAddress` → `/customers/me/addresses`, `deactivateMyAccount` → `POST /customers/me/deactivate` (then forgets the token) | `AccountPage`, `ProfilePage`, `useCurrentAccount`, `useMyProfile`, `GenericLayout` |
-| `menus.ts` | `fetchMenu(restaurantId, signal?)` → `GET /restaurants/{id}/menu` | `RestaurantPage` (via `useMenu`) |
+| `menus.ts` | `fetchMenu(restaurantId, signal?)` → `GET /restaurants/{id}/menu`; `createMenuItem` → `POST` and `updateMenuItem` → `PATCH /restaurants/{id}/menu[/{item}]` (owner) | `RestaurantPage` (via `useMenu`), `MenuManagementPanel` |
 | `reports.ts` | `fetchReports(signal?)` → authenticated `GET /reports` | `useOrderReports` |
 | `cart.ts` | `getCart` → `GET /cart` (returns `null` for `404 No active cart`), `addCartItem` → `POST /cart/items`, `updateCartItem` / `removeCartItem` → `PATCH` / `DELETE /cart/items/{item_id}`, `clearCart` → `DELETE /cart` | `useCart` |
 
@@ -41,6 +41,8 @@ pages and components call a typed function instead of `fetch`.
   fetch wrapper that throws a typed `ApiError` (status + backend error `code`). The UI picks
   the words, which is also what localization needs.
 
-`staffFulfillment.ts` uses the shared authenticated client for `GET /orders` and `GET /deliveries`.
+`staffFulfillment.ts` uses the shared authenticated client for `GET /orders` and `GET /deliveries`, and for the
+owner actions: `updateOrderStatus` (`PATCH /orders/{id}/status`), `cancelOrder`, `createDelivery`,
+`assignDriver`, `startDelivery` and `completeDelivery`.
 
-`customerOrders.ts` submits checkout and reads customer orders.
+`customerOrders.ts` submits checkout, reads customer orders, and cancels one (`cancelCustomerOrder`, `POST /orders/{id}/cancel`).
