@@ -56,6 +56,8 @@ Code rules:
   never call `fetch`.
 - Cross-feature access goes through the other feature's service, not its repository
   (e.g. `MenuService` asks `RestaurantService` whether a restaurant exists).
+  Known exception: `CheckoutService` saves orders through `OrderRepository` (checkout creates
+  orders). New code follows the rule.
 - Every behaviour change ships with tests in `backend/tests/` (pytest) or the frontend
   (vitest).
 - Frontend `types/` change together with the backend models they mirror.
