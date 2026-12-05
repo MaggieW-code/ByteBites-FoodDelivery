@@ -158,4 +158,78 @@ The team reviewed the submission materials together and confirmed that everyone 
 - Two features modelled menu data differently. This was resolved by moving menu add and update onto the `menus.json` structure.
 - Merging the branches broke `DiscoverView` and the frontend dependencies. This was fixed by restoring `DiscoverView` from `main` and reinstalling the dependencies.
 
+---
 
+# Milestone 3 — System Completion, Reliability & Release
+
+## November 28, 2026 — Initial Milestone Planning
+
+### Meeting Goals
+
+- Review the Milestone 3 checkpoint and the role breakdown Junho shared.
+- Identify the work needed to build on Milestone 2 and prepare a reproducible release.
+
+### Outcome
+
+- The team identified four work areas: Docker and release, checkout reliability, order and delivery management, and reporting, authorization, and end-to-end QA.
+- The team planned to confirm individual responsibilities and the review schedule at the Tuesday meeting.
+
+---
+
+## December 1, 2026 — Role and Integration Planning, 6:00 PM
+
+### Meeting Goals
+
+- Confirm who owns each work area and discuss dependencies between the changes.
+- Set deadlines for PRs, reviews, integration, and demo preparation.
+
+### Task Distribution
+
+| Team Member | Assigned Work |
+|---|---|
+| Maison Gulyas | Docker packaging and release preparation, including demo data and launch instructions. |
+| Yibing Wang | Checkout reliability, authoritative totals, historical order snapshots, and regression tests. |
+| Junho Kim | Order lifecycle, delivery management, and state consistency tests. |
+| Guransh Sandhu | Reporting, role enforcement, OpenAPI verification, and end-to-end fulfillment QA. |
+
+### Outcome
+
+- By 7:00 PM, responsibilities and integration priorities were clear.
+- The team set Wednesday night as the deadline to open PRs and reserved Thursday from 6:00 to 8:00 PM for a team walkthrough and Friday demo preparation.
+
+---
+
+## December 2, 2026 — Pull Request Checkpoint
+
+### Activities
+
+- The team used Wednesday night as the target for opening milestone PRs so reviewers had time to read the diffs and identify dependencies.
+
+---
+
+## December 3, 2026 — Integration and Demo Preparation, 6:00–8:00 PM
+
+### Meeting Goals
+
+- Walk through individual contributions and rehearse the integrated demo flow.
+- Work through merge conflicts and PR review comments.
+
+### Outcome
+
+- Review and integration focused on checkout reliability, order and delivery state, restaurant-scoped access, and reporting.
+- The team used the shared M3 integration branch to bring the core work together. The integration was tracked in [#186](https://github.com/MaggieW-code/ByteBites-FoodDelivery/pull/186).
+
+---
+
+## December 4, 2026 — Final Review and UI Follow-up
+
+### Activities
+
+- The team finalized changes and reviews and picked up remaining frontend work.
+- The reporting and restaurant-owner UI polish was submitted in [#192](https://github.com/MaggieW-code/ByteBites-FoodDelivery/pull/192).
+- The remaining customer ordering flow was tracked under [#194](https://github.com/MaggieW-code/ByteBites-FoodDelivery/issues/194). Yibing took cart integration and the menu/cart UI. Guransh took checkout, order confirmation, and frontend testing. The checkout and confirmation work was submitted in [#199](https://github.com/MaggieW-code/ByteBites-FoodDelivery/pull/199).
+
+### Outcome
+
+- The core M3 integration landed on `main`.
+- The frontend follow-ups remained separate for review. The full browser walkthrough from adding a menu item through checkout and confirmation still needed the cart and checkout changes to be tested together.
