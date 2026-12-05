@@ -1,10 +1,24 @@
 # Food Delivery
 
-Food Delivery is a COSC 310 university team project. The application will
-eventually support restaurant discovery, menus, customer accounts, carts,
-checkout, orders, delivery management, and reporting. Feature development will
-be incremental; this repository currently contains the initial backend
-foundation and the first restaurant and menu features.
+Food Delivery is a COSC 310 university team project. It supports restaurant
+discovery, menus, customer accounts, carts, checkout, orders, delivery
+management, and reporting, with a FastAPI backend and a React frontend.
+
+## Milestone 3 release 
+
+The complete application runs from two prebuilt Docker images; nothing needs to be built,
+installed or configured. Requires Docker with the Compose plugin, and ports 1234 and 8000 free.
+
+```bash
+# in docs/milestone3/, with backend-m3.tar and frontend-m3.tar from the m3-release GitHub Release
+docker load -i backend-m3.tar
+docker load -i frontend-m3.tar
+docker compose up -d
+```
+
+- App: http://localhost:1234 · API docs: http://localhost:8000/docs
+- Demo accounts, step-by-step demonstration scenarios, and reset instructions:
+  [docs/milestone3/README.md](docs/milestone3/README.md)
 
 ## Technology stack
 
