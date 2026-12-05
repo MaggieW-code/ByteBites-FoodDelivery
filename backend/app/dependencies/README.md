@@ -22,7 +22,8 @@ HTTP-only and services stay free of HTTP.
 | `orders.py` | `get_order_repository`, `get_order_service` | Order repository (`ORDERS_PATH`) and the order service | none |
 | `reports.py` | `get_report_service`, `ReportServiceDependency` | `ReportService`, built from `get_order_service` and `get_restaurant_service` | none |
 | `deliveries.py` | `get_delivery_repository`, `get_delivery_service` | Delivery repository (`DELIVERIES_PATH`) and the delivery service, which uses the order service | none |
-| `commerce.py` | `get_cart_service`, `get_checkout_service` | Cart and checkout services. Both use `get_menu_service`; checkout shares the order repository with the order routes | none |
+| `cart.py` | `get_cart_repository`, `get_cart_service`, `CartServiceDependency` | Cart repository (`CARTS_PATH`) and `CartService`, which uses `get_menu_service` | none |
+| `checkout.py` | `get_checkout_service`, `CheckoutServiceDependency` | `CheckoutService`, built from the cart, menu and account services and the order repository it shares with the order routes | none |
 
 Every 401 carries `WWW-Authenticate: Bearer`. `bearer_scheme` (`HTTPBearer`) also adds the
 "Authorize" button to `/docs`.
@@ -44,7 +45,6 @@ Every 401 carries `WWW-Authenticate: Bearer`. `bearer_scheme` (`HTTPBearer`) als
 - Coarse checks (signed in, role) live here. Rules about specific data (this cart is yours,
   this restaurant is yours via `AccountService.ensure_owns`) live in the service that owns that data.
 - Routes merge their own codes into `auth_responses(...)` with `|` instead of writing 401/403
-  descriptions by hand.
+  descriptions by hand. Every protected route does this; a router whose routes all share one gate
+  (cart, reports, deliveries) sets it once on the `APIRouter`.
 - Catch only named domain errors; never `Exception`.
-- Not yet true: cart, checkout and the customer order routes still write their 401/403
-  descriptions inline.

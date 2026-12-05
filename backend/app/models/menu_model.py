@@ -1,7 +1,7 @@
 from decimal import Decimal
 from typing import Annotated
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, TypeAdapter
 
 from backend.app.models.restaurant_model import RestaurantId
 
@@ -16,6 +16,8 @@ Price = Annotated[
     Decimal,
     Field(ge=0, max_digits=8, decimal_places=2, allow_inf_nan=False),
 ]
+# Validates a stored menu price outside a model (cart totals, checkout), so both apply the same rule.
+price_adapter = TypeAdapter(Price)
 
 
 class MenuListItem(BaseModel):
