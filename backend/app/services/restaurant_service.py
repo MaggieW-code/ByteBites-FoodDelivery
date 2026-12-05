@@ -1,13 +1,11 @@
-from uuid import uuid4
-
-from backend.app.models.accounts.account_model import RestaurantAccount
 from backend.app.models.restaurant_model import (
     CreateRestaurantRequest,
     Restaurant,
     UpdateRestaurantRequest,
 )
 from backend.app.repositories.restaurant_repository import RestaurantRepository
-from backend.app.services.accounts.account_service import AccountService
+from backend.app.services.accounts.account_service import AccountNotFoundError, AccountService
+from backend.app.services.ids import IdGenerator, new_unique_id
 
 
 class RestaurantNotFoundError(Exception):
@@ -15,8 +13,10 @@ class RestaurantNotFoundError(Exception):
 
 
 class RestaurantService:
-    def __init__(self, repository: RestaurantRepository):
+    def __init__(self, repository: RestaurantRepository, accounts: AccountService, *, new_id: IdGenerator = new_unique_id):
         self.repository = repository
+        self.accounts = accounts
+        self.new_id = new_id
 
     def get_restaurants(self, cuisine: str | None = None) -> list[Restaurant]:
         data = self.repository.get_all()
@@ -33,28 +33,22 @@ class RestaurantService:
             raise RestaurantNotFoundError(f"Restaurant '{restaurant_id}' not found")
         return Restaurant(**record)
 
-    def create_restaurant(self, request: CreateRestaurantRequest, owner_id: str, accounts: AccountService) -> Restaurant:
+    def create_restaurant(self, request: CreateRestaurantRequest, owner_id: str) -> Restaurant:
         restaurant = self._new_restaurant(request)
         # Persist the assignment before the restaurant is visible. A failed atomic
         # restaurant write leaves no public restaurant, so remove its unused assignment.
-        accounts.set_restaurant_ownership(owner_id, restaurant.id, is_owned=True)
+        self.accounts.set_restaurant_ownership(owner_id, restaurant.id, is_owned=True)
         try:
             saved = self.repository.create(restaurant.model_dump())
         except Exception:
-            accounts.set_restaurant_ownership(owner_id, restaurant.id, is_owned=False)
+            self.accounts.set_restaurant_ownership(owner_id, restaurant.id, is_owned=False)
             raise
         return Restaurant(**saved)
 
     def _new_restaurant(self, request: CreateRestaurantRequest) -> Restaurant:
         existing_ids = {restaurant["id"] for restaurant in self.repository.get_all()}
-
-        restaurant_id = uuid4().hex[:8]
-
-        while restaurant_id in existing_ids:
-            restaurant_id = uuid4().hex[:8]
-
         return Restaurant(
-            id=restaurant_id,
+            id=self.new_id(existing_ids.__contains__),
             name=request.name,
             cuisine=request.cuisine,
             address=request.address,
@@ -67,10 +61,12 @@ class RestaurantService:
         restaurant_id: str,
         request: UpdateRestaurantRequest,
         *,
-        owner: RestaurantAccount,
+        owner_id: str,
     ) -> Restaurant | None:
-        if restaurant_id not in owner.owned_restaurant_ids:
-            raise RestaurantNotFoundError(f"Restaurant '{restaurant_id}' not found")
+        try:
+            self.accounts.ensure_owns(owner_id, restaurant_id)
+        except AccountNotFoundError as error:
+            raise RestaurantNotFoundError(f"Restaurant '{restaurant_id}' not found") from error
 
         updates = request.model_dump(exclude_unset=True)
 

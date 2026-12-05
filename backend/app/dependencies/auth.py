@@ -6,10 +6,9 @@ from typing import Annotated, Any
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from backend.app.dependencies.accounts import AccountServiceDependency, AuthServiceDependency
-from backend.app.models.accounts.account_model import RestaurantAccount, Role
+from backend.app.dependencies.accounts import AuthServiceDependency
+from backend.app.models.accounts.account_model import Role
 from backend.app.models.accounts.auth_model import AuthenticatedAccount
-from backend.app.services.accounts.account_service import AccountNotFoundError
 from backend.app.services.accounts.auth_service import (
     AccountDeactivatedError,
     InvalidTokenError,
@@ -52,16 +51,6 @@ def require_role(*allowed_roles: Role) -> Callable[[AuthenticatedAccount], Authe
 
 CurrentCustomer = Annotated[AuthenticatedAccount, Depends(require_role("customer"))]
 CurrentRestaurantOwner = Annotated[AuthenticatedAccount, Depends(require_role("restaurant_owner"))]
-
-
-def get_current_restaurant_owner(identity: CurrentRestaurantOwner, accounts: AccountServiceDependency) -> RestaurantAccount:
-    try:
-        return accounts.get_restaurant_owner(identity.id)
-    except AccountNotFoundError as error:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "An active restaurant owner account is required") from error
-
-
-RestaurantOwnerProfile = Annotated[RestaurantAccount, Depends(get_current_restaurant_owner)]
 
 
 def auth_responses(*roles: Role) -> dict[int | str, dict[str, Any]]:

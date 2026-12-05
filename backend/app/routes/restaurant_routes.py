@@ -1,32 +1,20 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, HTTPException, Query, status
 from fastapi import Path as PathParameter
 
-from backend.app.config import get_restaurant_data_path
-from backend.app.dependencies.accounts import get_account_service
-from backend.app.dependencies.auth import (
-    CurrentRestaurantOwner,
-    RestaurantOwnerProfile,
-    auth_responses,
-)
+from backend.app.dependencies.auth import CurrentRestaurantOwner, auth_responses
+from backend.app.dependencies.restaurants import RestaurantServiceDependency
 from backend.app.models.restaurant_model import (
     CreateRestaurantRequest,
     Restaurant,
     RestaurantId,
     UpdateRestaurantRequest,
 )
-from backend.app.repositories.restaurant_repository import RestaurantRepository
-from backend.app.services.accounts.account_service import AccountNotFoundError, AccountService
-from backend.app.services.restaurant_service import RestaurantNotFoundError, RestaurantService
+from backend.app.services.accounts.account_service import AccountNotFoundError
+from backend.app.services.restaurant_service import RestaurantNotFoundError
 
 router = APIRouter()
-
-restaurant_repository = RestaurantRepository(get_restaurant_data_path())
-
-restaurant_service = RestaurantService(
-    restaurant_repository
-)
 
 @router.get(
     "/restaurants", response_model=list[Restaurant],
@@ -40,6 +28,8 @@ def restaurants(
         default=None,
         description="Cuisine to match, e.g. Japanese. Omit or leave blank for all cuisines.",
     ),
+    *,
+    restaurant_service: RestaurantServiceDependency,
 ) -> list[Restaurant]:
     return restaurant_service.get_restaurants(cuisine)
 
@@ -55,6 +45,7 @@ def restaurants(
 )
 def restaurant_details(
     restaurant_id: Annotated[RestaurantId, PathParameter(description="Restaurant ID, e.g. rest_001")],
+    restaurant_service: RestaurantServiceDependency,
 ) -> Restaurant:
     try:
         return restaurant_service.get_restaurant_by_id(
@@ -78,10 +69,10 @@ def restaurant_details(
 def create_restaurant(
     request: CreateRestaurantRequest,
     owner: CurrentRestaurantOwner,
-    accounts: Annotated[AccountService, Depends(get_account_service)],
+    restaurant_service: RestaurantServiceDependency,
 ) -> Restaurant:
     try:
-        return restaurant_service.create_restaurant(request, owner.id, accounts)
+        return restaurant_service.create_restaurant(request, owner.id)
     except AccountNotFoundError as error:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "An active restaurant owner account is required") from error
 
@@ -96,13 +87,14 @@ def create_restaurant(
 def update_restaurant(
     restaurant_id: str,
     request: UpdateRestaurantRequest,
-    owner: RestaurantOwnerProfile,
+    owner: CurrentRestaurantOwner,
+    restaurant_service: RestaurantServiceDependency,
 ) -> Restaurant:
     try:
         updated = restaurant_service.update_restaurant(
             restaurant_id,
             request,
-            owner=owner,
+            owner_id=owner.id,
         )
     except RestaurantNotFoundError as error:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Restaurant not found") from error
