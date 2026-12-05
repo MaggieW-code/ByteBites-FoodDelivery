@@ -14,10 +14,9 @@ business logic and no file access.
 | `restaurant_routes.py` | `GET /restaurants?cuisine=`, `GET /restaurants/{restaurant_id}`, `POST /restaurants` (201), `PATCH /restaurants/{restaurant_id}` | `RestaurantService` | `RestaurantNotFoundError` → 404 |
 | `menu_routes.py` | `GET /restaurants/{restaurant_id}/menu`, `POST /restaurants/{restaurant_id}/menu` (201), `PATCH /restaurants/{restaurant_id}/menu/{menu_item_id}` | `MenuService` | `MenuRestaurantNotFoundError` → 404, `MenuItemNotFoundError` → 404, `MenuReadError` → 500 (`GET` menu) |
 | `report_routes.py` | `GET /reports` | `ReportService` | 401 for token errors, 403 for callers without the administrator role |
-| `cart_auth.py` | Customer identity dependency for all cart routes | Shared `require_role("customer")` dependency | Missing, invalid, or expired token → 401. Deactivated account or wrong role → 403. |
-| `cart_routes.py` | `GET /cart`, `POST /cart`, `DELETE /cart`, `POST /cart/items`, `PATCH /cart/items/{item_id}`, `DELETE /cart/items/{item_id}` | `CartService` | Missing resources → 404, conflicts → 409, validation → 422, storage errors → 500. Authentication uses `cart_auth.py`. |
+| `cart_routes.py` | `GET /cart`, `POST /cart`, `DELETE /cart`, `POST /cart/items`, `PATCH /cart/items/{item_id}`, `DELETE /cart/items/{item_id}` | `CartService` | Missing resources → 404, conflicts → 409, validation → 422, storage errors → 500. The customer comes from `CurrentCustomer` in `dependencies/auth.py`. |
 | `accounts/auth_routes.py` | `POST /auth/sign-in`, `GET /auth/me`, `POST /auth/sign-out` (204, also for unknown tokens) | `AuthService`; `/auth/me` uses `AccountService` | `InvalidCredentialsError` → 401 with `WWW-Authenticate: Bearer`, `AccountDeactivatedError` → 403. Token errors come from `dependencies/auth.py` |
-| `accounts/customer_routes.py` | `POST /customers` (201, registers a customer), `GET /customers/me`, `PATCH /customers/me`, `POST /customers/me/addresses` (201), `PATCH`/`DELETE /customers/me/addresses/{address_id}` (204), `POST /customers/me/deactivate` (204) (customers only, via `CurrentCustomer` = `require_role("customer")`) | `AccountService` | `EmailAlreadyRegisteredError` → 409, `DeliveryAddressNotFoundError` → 404. Token and role errors (401, 403) come from `dependencies/auth.py` |
+| `accounts/customer_routes.py` | `POST /customers` (201, registers a customer), `GET /customers/me`, `PATCH /customers/me`, `POST /customers/me/addresses` (201), `PATCH`/`DELETE /customers/me/addresses/{address_id}` (204), `POST /customers/me/deactivate` (204) (customers only, via `CurrentCustomer` from `dependencies/auth.py`; 401/403 documented with `auth_responses("customer")`) | `AccountService` | `EmailAlreadyRegisteredError` → 409, `DeliveryAddressNotFoundError` → 404. Token and role errors (401, 403) come from `dependencies/auth.py` |
 
 Each `*_routes.py` file and `health.py` exposes a `router` that `main.py` registers with `app.include_router`.
 
@@ -26,9 +25,11 @@ Each `*_routes.py` file and `health.py` exposes a `router` that `main.py` regist
 - `main.py` (repo root) registers every router. A new feature's router is not reachable
   until it is added there.
 - Routes call `services/` only, never `repositories/`.
-- `accounts/auth_routes.py` and `accounts/customer_routes.py` receive their service with `Depends(get_auth_service)` or `Depends(get_account_service)` from `dependencies/`,
-  which builds it from `config.py` paths. Routes never construct services or repositories.
-  Protected routes declare `get_current_account` or `require_role(...)` from the same place.
+- `accounts/auth_routes.py` and `accounts/customer_routes.py` receive their service as
+  `AuthServiceDependency` or `AccountServiceDependency` from `dependencies/accounts.py`, which
+  builds it from `config.py` paths. Routes never construct services or repositories.
+  Protected routes declare `CurrentCustomer`, `CurrentRestaurantOwner`, `get_current_account` or
+  `require_role(...)` from `dependencies/auth.py`, and document the 401/403 with `auth_responses(...)`.
 - Request bodies and responses are typed with `models/`, so FastAPI rejects bad input with a
   422 before the route runs and builds `/docs` from the same models.
 - Tests reach the routes through `TestClient(app)` and swap in a service built on `tmp_path`
@@ -63,7 +64,7 @@ Each `*_routes.py` file and `health.py` exposes a `router` that `main.py` regist
 auth_routes.py provides POST /auth/sign-in, GET /auth/me, and POST /auth/sign-out.
 Restaurant and menu writes require an owner and are scoped to their restaurants. Browse requests are public.
 
-order_routes.py uses the shared CurrentCustomer dependency for order details and history. `PATCH /orders/{order_id}/status` (restaurant_owner) moves an order through the kitchen steps, and `POST /orders/{order_id}/cancel` (customer, restaurant_owner) cancels it. Invalid moves return 409.
+order_routes.py uses `CurrentCustomer` from `dependencies/auth.py` for order details and history. `PATCH /orders/{order_id}/status` (restaurant_owner) moves an order through the kitchen steps, and `POST /orders/{order_id}/cancel` (customer, restaurant_owner) cancels it. Invalid moves return 409.
 
 delivery_routes.py manages deliveries under `/deliveries` (create, get, assign driver, start, complete). Every route requires a restaurant owner. The linked order's restaurant controls access. Foreign resources return 404 and rule violations return 409.
 
