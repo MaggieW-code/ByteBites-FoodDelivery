@@ -7,6 +7,8 @@ import { RequireRole, RequireSignIn } from "./routes/RequireSignIn";
 import { ReportsPage } from "./pages/ReportsPage/ReportsPage";
 import { RestaurantPage } from "./pages/RestaurantPage/RestaurantPage";
 import { RestaurantManagementPage } from "./pages/RestaurantManagementPage/RestaurantManagementPage";
+import { CartPage } from "./pages/CartPage";
+import { CheckoutPage } from "./pages/CheckoutPage";
 
 export default function App() {
   return (
@@ -19,6 +21,10 @@ export default function App() {
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/restaurants" element={<DiscoverPage />} />
             <Route path="/restaurants/:restaurantId" element={<RestaurantPage />} />
+            <Route element={<RequireRole role="customer" />}>
+              <Route path="/cart" element={<CartPage />} />
+              <Route path="/checkout" element={<CheckoutPage />} />
+            </Route>
             <Route element={<RequireRole role="admin" />}>
               <Route path="/reports" element={<ReportsPage />} />
             </Route>

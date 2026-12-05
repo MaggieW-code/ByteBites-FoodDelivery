@@ -3,7 +3,7 @@ import { addCartItem, clearCart, getCart, removeCartItem, updateCartItem } from 
 import { ApiError, getAccessToken } from "../api/client";
 import type { AddCartItemRequest, CartResponse, UpdateCartItemRequest } from "../types/cart";
 
-type CartRequest = (signal: AbortSignal) => Promise<CartResponse>;
+type CartRequest = (signal: AbortSignal, publishCart: (cart: CartResponse) => boolean) => Promise<CartResponse>;
 type CartSession = { token: string; controller: AbortController; isPending: boolean };
 type CartState = { cart: CartResponse | null; isPending: boolean; error: string | null };
 
@@ -31,7 +31,11 @@ function useCartState(token: string | null) {
 
     publish({ isPending: true, error: null });
     try {
-      const cart = await request(controller.signal);
+      const cart = await request(controller.signal, (cart) => {
+        if (!isCurrentSession()) return false;
+        publish({ cart });
+        return true;
+      });
       if (!isCurrentSession()) return false;
       publish({ cart, isPending: false });
       return true;
@@ -72,6 +76,11 @@ function useCartState(token: string | null) {
     refreshCart: () => submit(getCart),
     addItem: (restaurantId: string, item: AddCartItemRequest) =>
       submit((signal) => addCartItem(restaurantId, item, signal)),
+    replaceCart: (restaurantId: string, item: AddCartItemRequest) =>
+      submit(async (signal, publishCart) => {
+        const clearedCart = await clearCart(signal);
+        return publishCart(clearedCart) ? addCartItem(restaurantId, item, signal) : clearedCart;
+      }),
     updateItem: (itemId: string, changes: UpdateCartItemRequest) =>
       submit((signal) => updateCartItem(itemId, changes, signal)),
     removeItem: (itemId: string) => submit((signal) => removeCartItem(itemId, signal)),

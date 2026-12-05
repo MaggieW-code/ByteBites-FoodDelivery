@@ -67,6 +67,7 @@ describe("GenericLayout header", () => {
     const nav = screen.getByRole("navigation", { name: "Main navigation" });
     expect(within(nav).getAllByRole("link").map((link) => link.textContent)).toEqual(["Discover", "Account"]);
     expect(await screen.findByText("Cara Customer")).toBeTruthy();
+    expect((await screen.findByRole("link", { name: "Cart (0)" })).getAttribute("href")).toBe("/cart");
     expect(screen.getByRole("button", { name: "Sign out" })).toBeTruthy();
   });
 
@@ -101,6 +102,7 @@ describe("GenericLayout header", () => {
 
     expect((await screen.findByRole("link", { name: "Reports" })).getAttribute("href")).toBe("/reports");
     expect(screen.queryByRole("link", { name: "Manage" })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Cart/ })).toBeNull();
   });
 
   it("marks the tab for the current page", () => {
@@ -145,11 +147,13 @@ describe("GenericLayout session expiry", () => {
 });
 
 function CartControls() {
-  const { cart, isPending, addItem, updateItem, removeItem, clearCart } = useCart();
+  const { cart, isPending, error, refreshCart, addItem, updateItem, removeItem, clearCart } = useCart();
   return (
     <>
       <p>{cart ? `Subtotal ${cart.subtotal}, total ${cart.total}` : "No cart"}</p>
       {isPending && <p>Cart request pending</p>}
+      {error && <p role="alert">{error}</p>}
+      <button onClick={() => void refreshCart()}>Reload cart</button>
       <button onClick={() => {
         void addItem("rest_001", { menu_item_id: "item_001", quantity: 2 });
         void addItem("rest_001", { menu_item_id: "item_001", quantity: 2 });

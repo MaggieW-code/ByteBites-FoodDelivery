@@ -1,11 +1,13 @@
-import { Link, useParams } from "react-router-dom";
+import { Link, useOutletContext, useParams } from "react-router-dom";
+import type { Account } from "../../types/account";
 import { MenuSection } from "./components/MenuSection";
 import { RestaurantHero } from "./components/RestaurantHero";
-import { useRestaurant } from "./useRestaurant";
+import { useRestaurant } from "../../hooks/useRestaurant";
 import * as styles from "./RestaurantPage.module.css";
 
 export function RestaurantPage() {
   const { restaurantId = "" } = useParams();
+  const account = useOutletContext<Account | null>();
   const { restaurant, isLoading, error } = useRestaurant(restaurantId);
 
   return (
@@ -22,7 +24,12 @@ export function RestaurantPage() {
       {restaurant && (
         <article className={styles.article}>
           <RestaurantHero restaurant={restaurant} />
-          <MenuSection key={restaurant.id} restaurantId={restaurant.id} />
+          <MenuSection
+            key={restaurant.id}
+            restaurantId={restaurant.id}
+            isCustomer={account?.role === "customer"}
+            isRestaurantActive={restaurant.is_active}
+          />
         </article>
       )}
     </main>

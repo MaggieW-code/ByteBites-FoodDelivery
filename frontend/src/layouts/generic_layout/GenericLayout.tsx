@@ -12,21 +12,17 @@ type GenericLayoutProps = {
     children: ReactNode;
 };
 
-function CartBadge() {
-    const { cart, itemCount, isPending, error, refreshCart } = useCart();
+function CartLink({ className }: { className: (state: { isActive: boolean }) => string }) {
+    const { cart, itemCount } = useCart();
     return (
-        <span aria-busy={isPending}>
-            {cart && <Badge tone="primary">Cart ({itemCount})</Badge>}
-            {!cart && isPending && <span role="status">Loading cart…</span>}
-            {error && (
-                <span>
-                    <span role="alert">{error}</span>{" "}
-                    <button type="button" className={styles.signOut} onClick={() => void refreshCart()}>
-                        Reload cart
-                    </button>
-                </span>
-            )}
-        </span>
+        <NavLink to="/cart" className={className}>
+            <svg className={styles.cartIcon} aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M2 3h3l3 13h11l3-9H6" />
+                <circle cx="9" cy="21" r="1" />
+                <circle cx="18" cy="21" r="1" />
+            </svg>
+            {cart ? <Badge tone="primary">Cart ({itemCount})</Badge> : "Cart"}
+        </NavLink>
     );
 }
 
@@ -67,7 +63,7 @@ export function GenericLayout({children}: GenericLayoutProps) {
                             <nav aria-label="Main navigation" className={styles.nav}>
                                 <NavLink to="/restaurants" className={navLinkClass}>Discover</NavLink>
                                 <NavLink to="/profile" className={navLinkClass}>Account</NavLink>
-                                {isCustomer && <CartBadge />}
+                                {isCustomer && <CartLink className={navLinkClass} />}
                                 {isRestaurantOwner && (
                                     <NavLink to="/manage/restaurants" className={navLinkClass}>Manage</NavLink>
                                 )}
