@@ -20,6 +20,7 @@ from backend.app.services.cart_service import (
     CartValidationError,
 )
 from backend.app.services.menu_service import MenuService
+from backend.app.services.restaurant_service import RestaurantService
 
 
 @pytest.fixture
@@ -28,8 +29,8 @@ def service(tmp_path):
     restaurant_path.write_text(
         json.dumps(
             [
-                {"id": "rest_001", "is_active": True},
-                {"id": "rest_002", "is_active": True},
+                {"id": "rest_001", "name": "Cafe A", "cuisine": "Cafe", "rating": 4.0, "address": "1 St", "is_active": True},
+                {"id": "rest_002", "name": "Cafe B", "cuisine": "Cafe", "rating": 4.0, "address": "1 St", "is_active": True},
             ]
         ),
         encoding="utf-8",
@@ -61,7 +62,11 @@ def service(tmp_path):
 
     return CartService(
         CartRepository(tmp_path / "carts.json"),
-        MenuService(MenuRepository(menu_path), RestaurantRepository(restaurant_path), Mock(spec=AccountService)),
+        MenuService(
+            MenuRepository(menu_path),
+            RestaurantService(RestaurantRepository(restaurant_path), Mock(spec=AccountService)),
+            Mock(spec=AccountService),
+        ),
     )
 
 
@@ -194,33 +199,38 @@ def test_reject_invalid_menu_items_and_restaurants(service):
     assert service.get_active_cart("customer") == initial
 
 
-def test_invalid_backend_price_preserves_cart(service, tmp_path):
-    initial = service.add_item("customer", "rest_001", "item_001", 1)
-
+def _break_stored_price(tmp_path, item_index: int, price: str) -> None:
     menu_path = tmp_path / "menus.json"
     menus = json.loads(menu_path.read_text(encoding="utf-8"))
-    menus[0]["items"][1]["price"] = "-1.00"
+    menus[0]["items"][item_index]["price"] = price
     menu_path.write_text(json.dumps(menus), encoding="utf-8")
 
-    with pytest.raises(CartStorageError, match="Invalid menu price"):
+
+@pytest.mark.parametrize("bad_price", ["-1.00", "2.999"])
+def test_item_with_a_bad_stored_price_cannot_be_added(service, tmp_path, bad_price):
+    # The menu skips the item, so the cart can't price it from bad data
+    initial = service.add_item("customer", "rest_001", "item_001", 1)
+    _break_stored_price(tmp_path, 1, bad_price)
+
+    with pytest.raises(CartMenuItemNotFoundError):
         service.add_item("customer", "rest_001", "item_002", 1)
 
     assert service.get_active_cart("customer") == initial
 
 
-def test_failed_update_preserves_stored_cart(service, tmp_path):
-    initial = service.add_item("customer", "rest_001", "item_001", 2)
+def test_cart_still_works_when_an_item_goes_bad(service, tmp_path):
+    # Regression: one bad stored price made every call on this cart fail with a 500
+    service.add_item("customer", "rest_001", "item_001", 2)
+    service.add_item("customer", "rest_001", "item_002", 1)
+    _break_stored_price(tmp_path, 0, "-1.00")
 
-    menu_path = tmp_path / "menus.json"
-    menus = json.loads(menu_path.read_text(encoding="utf-8"))
-    menus[0]["items"][0]["price"] = "-1.00"
-    menu_path.write_text(json.dumps(menus), encoding="utf-8")
+    cart = service.update_item_quantity("customer", "item_002", 2)
 
-    with pytest.raises(CartStorageError):
-        service.update_item_quantity("customer", "item_001", 5)
-
-    stored = service.cart_repository.get_by_id(initial.id)
-    assert stored.items[0].quantity == 2
+    assert cart.unavailable_item_ids == ["item_001"]
+    assert cart.subtotal == Decimal("4.70")
+    cart = service.remove_item("customer", "item_001")
+    assert cart.unavailable_item_ids == []
+    assert cart.subtotal == Decimal("4.70")
 
 
 def test_malformed_cart_storage(service):
@@ -282,17 +292,6 @@ def test_get_active_cart_never_creates_one(service):
         service.get_active_cart("customer")
 
     assert service.cart_repository.get_all() == []
-
-
-def test_cart_rejects_a_menu_price_checkout_would_reject(service, tmp_path):
-    # One price rule (menu_model.price_adapter): a price with 3 decimals can't be totalled in the cart either
-    menu_path = tmp_path / "menus.json"
-    menus = json.loads(menu_path.read_text(encoding="utf-8"))
-    menus[0]["items"][0]["price"] = "2.999"
-    menu_path.write_text(json.dumps(menus), encoding="utf-8")
-
-    with pytest.raises(CartStorageError, match="Invalid menu price"):
-        service.add_item("customer", "rest_001", "item_001", 1)
 
 
 def test_new_carts_use_the_injected_id_and_skip_taken_ones(service):

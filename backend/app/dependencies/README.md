@@ -13,7 +13,7 @@ HTTP-only and services stay free of HTTP.
 | `accounts.py` | `get_auth_service`, `AuthServiceDependency` | `AuthService` built from the `config.py` accounts and sessions paths and token lifetime | none |
 | | `get_account_service`, `AccountServiceDependency` | `AccountService` built from the same paths | none |
 | `restaurants.py` | `get_restaurant_repository`, `get_restaurant_service`, `RestaurantServiceDependency` | Restaurant repository (`RESTAURANT_TRIAL_PATH`) and `RestaurantService`, which receives `AccountService` | none |
-| `menus.py` | `get_menu_repository`, `get_menu_service`, `MenuServiceDependency` | Menu repository (`MENUS_PATH`) and `MenuService`, which receives the restaurant repository and `AccountService` | none |
+| `menus.py` | `get_menu_repository`, `get_menu_service`, `MenuServiceDependency` | Menu repository (`MENUS_PATH`) and `MenuService`, which receives `RestaurantService` and `AccountService` | none |
 | `auth.py` | `get_bearer_token` | The token from `Authorization: Bearer <token>` | Missing header, wrong scheme, or empty token → 401 |
 | | `get_current_account` | `AuthenticatedAccount` (`id`, `role`) for the token | `InvalidTokenError`, `SessionExpiredError` → 401; `AccountDeactivatedError` → 403 |
 | | `require_role(*roles)` | A dependency that passes only those roles and returns the account | Wrong role → 403 |

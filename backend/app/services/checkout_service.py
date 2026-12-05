@@ -4,7 +4,6 @@ from uuid import NAMESPACE_URL, uuid5
 from pydantic import ValidationError
 
 from backend.app.models.cart_model import CheckoutCart
-from backend.app.models.menu_model import price_adapter
 from backend.app.models.order_model import Order, OrderDeliveryAddressSnapshot, OrderItem, OrderRestaurantSnapshot
 from backend.app.repositories.order_repository import OrderDataError, OrderRepository
 from backend.app.services.accounts.account_service import AccountNotFoundError, AccountService, DeliveryAddressNotFoundError
@@ -119,7 +118,7 @@ class CheckoutService:
             if not item.name.strip():
                 raise CheckoutUnavailableError(f"Menu item '{item_id}' has invalid purchase details")
             try:
-                unit_price = price_adapter.validate_python(item.price)
+                unit_price = item.price
                 order_item = OrderItem(
                     item_id=item.id,
                     name=item.name,

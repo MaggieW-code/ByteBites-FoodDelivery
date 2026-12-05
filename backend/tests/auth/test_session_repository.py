@@ -84,3 +84,23 @@ def test_malformed_sessions_file_raises(tmp_path: Path) -> None:
 
     with pytest.raises(DataFileMalformedError):
         SessionRepository(sessions_file).get_by_token_hash("anything")
+
+
+def test_every_session_write_holds_the_file_lock(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # Regression: sign-ins at the same moment read, append and write without a lock, so one session was lost
+    repository = SessionRepository(tmp_path / "sessions.json")
+    locked_during_save = []
+    real_save = repository.store.save
+
+    def save_and_record_lock(records):
+        locked_during_save.append(repository.store.lock().is_locked)
+        real_save(records)
+
+    monkeypatch.setattr(repository.store, "save", save_and_record_lock)
+
+    repository.add(make_session("hash_a", "cust_001"))
+    repository.delete_by_token_hash("hash_a")
+    repository.add(make_session("hash_b", "cust_001"))
+    repository.delete_by_account_id("cust_001")
+
+    assert locked_during_save == [True, True, True, True]

@@ -1,10 +1,10 @@
 from collections.abc import Callable
 from datetime import datetime, timezone
-from uuid import uuid4
 
 from backend.app.models.delivery_model import Delivery, DeliveryResponse, DeliveryStatus
 from backend.app.models.order_model import Order, OrderStatus
 from backend.app.repositories.delivery_repository import DeliveryRepository, DuplicateDeliveryError
+from backend.app.services.ids import IdGenerator, new_unique_id
 from backend.app.services.order_service import InvalidOrderTransitionError, OrderNotFoundError, OrderService
 
 
@@ -34,10 +34,12 @@ class DeliveryService:
         deliveries: DeliveryRepository,
         orders: OrderService,
         clock: Callable[[], datetime] = utc_now,
+        new_id: IdGenerator = new_unique_id,
     ):
         self.deliveries = deliveries
         self.orders = orders
         self.clock = clock
+        self.new_id = new_id
 
     def create_delivery(self, order_id: str, *, owner_id: str) -> DeliveryResponse:
         """Rule 1: only `ready` orders get a delivery. Rule 2: at most one delivery per order."""
@@ -47,7 +49,8 @@ class DeliveryService:
             raise DeliveryNotFoundError(f"Order '{order_id}' not found") from error
         if order.status != "ready":
             raise DeliveryConflictError(f"Only orders that are 'ready' can get a delivery; this order is '{order.status}'")
-        delivery = Delivery(delivery_id=uuid4().hex[:12], order_id=order_id, created_at=self.clock())
+        delivery_id = self.new_id(lambda candidate: self.deliveries.get_by_id(candidate) is not None)
+        delivery = Delivery(delivery_id=delivery_id, order_id=order_id, created_at=self.clock())
         try:
             self.deliveries.create(delivery)
         except DuplicateDeliveryError as error:

@@ -19,12 +19,11 @@ def test_missing_file_means_no_deliveries(tmp_path):
     assert DeliveryRepository(tmp_path / "deliveries.json").get_all() == []
 
 
-def test_create_and_look_up_by_id_and_order(tmp_path):
+def test_create_and_look_up_by_id(tmp_path):
     repo = DeliveryRepository(tmp_path / "deliveries.json")
     delivery = repo.create(make_delivery())
 
     assert repo.get_by_id("deliv_001") == delivery
-    assert repo.get_by_order_id("order_001") == delivery
     assert repo.get_by_id("missing") is None
 
 

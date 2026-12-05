@@ -16,6 +16,9 @@ from backend.app.services.restaurant_service import RestaurantNotFoundError
 
 router = APIRouter()
 
+# Annotated keeps the model's 8-character rule on the path (see routes/README.md)
+RestaurantIdPath = Annotated[RestaurantId, PathParameter(description="Restaurant ID, e.g. rest_001")]
+
 @router.get(
     "/restaurants", response_model=list[Restaurant],
     description=(
@@ -44,7 +47,7 @@ def restaurants(
     },
 )
 def restaurant_details(
-    restaurant_id: Annotated[RestaurantId, PathParameter(description="Restaurant ID, e.g. rest_001")],
+    restaurant_id: RestaurantIdPath,
     restaurant_service: RestaurantServiceDependency,
 ) -> Restaurant:
     try:
@@ -81,33 +84,15 @@ def create_restaurant(
     "/restaurants/{restaurant_id}",
     response_model=Restaurant,
     description="Update a restaurant owned by the signed-in restaurant owner.",
-    responses=auth_responses("restaurant_owner")
-    | {400: {"description": "Invalid update"}, 404: {"description": "Restaurant not visible"}},
+    responses=auth_responses("restaurant_owner") | {404: {"description": "Restaurant not visible"}},
 )
 def update_restaurant(
-    restaurant_id: str,
+    restaurant_id: RestaurantIdPath,
     request: UpdateRestaurantRequest,
     owner: CurrentRestaurantOwner,
     restaurant_service: RestaurantServiceDependency,
 ) -> Restaurant:
     try:
-        updated = restaurant_service.update_restaurant(
-            restaurant_id,
-            request,
-            owner_id=owner.id,
-        )
+        return restaurant_service.update_restaurant(restaurant_id, request, owner_id=owner.id)
     except RestaurantNotFoundError as error:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Restaurant not found") from error
-    except ValueError as error:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(error),
-        ) from error
-
-    if updated is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Restaurant not found",
-        )
-
-    return updated
+        raise HTTPException(status.HTTP_404_NOT_FOUND, str(error)) from error

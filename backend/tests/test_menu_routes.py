@@ -176,7 +176,7 @@ def test_update_menu_unknown_item_returns_404(client: TestClient, menus_file: Pa
     )
 
     assert response.status_code == 404
-    assert response.json() == {"detail": "Menu item not found"}
+    assert response.json() == {"detail": "Menu item 'menu_999' not found for this restaurant"}
     assert json.loads(menus_file.read_text(encoding="utf-8")) == UPDATE_MENUS
 
 
@@ -330,7 +330,8 @@ def test_get_menu_bad_restaurant_id_length_returns_422(client: TestClient, bad_i
     [
         "not json",  # file is not valid JSON
         '{"restaurant_id": "rest_001"}',  # file is not a list
-        '[{"restaurant_id": "rest_001", "currency": "CAD", "items": [{"id": "item_001"}]}]',  # item missing fields
+        '[{"restaurant_id": "rest_001", "currency": "CAD", "items": "item_001"}]',  # items is not a list
+        '[{"restaurant_id": "rest_001", "items": []}]',  # menu has no currency
     ],
 )
 def test_get_menu_unreadable_menu_data_returns_500_with_detail(
@@ -343,3 +344,29 @@ def test_get_menu_unreadable_menu_data_returns_500_with_detail(
 
     assert response.status_code == 500
     assert response.json() == {"detail": "Unable to read menu data"}
+
+
+def test_get_menu_skips_an_invalid_stored_item(client: TestClient, menus_file: Path) -> None:
+    menus_file.write_text(
+        json.dumps(
+            [
+                {
+                    "restaurant_id": "rest_001",
+                    "currency": "CAD",
+                    "items": [
+                        {"id": "item_001", "name": "Soup", "category": "Mains", "price": "8.50", "is_available": True},
+                        {"id": "item_002", "name": "Broken", "price": "-1", "is_available": True},
+                    ],
+                }
+            ]
+        ),
+        encoding="utf-8",
+    )
+
+    response = client.get("/restaurants/rest_001/menu")
+
+    assert response.status_code == 200
+    # The stored category stays out of the public menu response
+    assert response.json()["items"] == [
+        {"id": "item_001", "name": "Soup", "description": "", "price": "8.50", "is_available": True}
+    ]

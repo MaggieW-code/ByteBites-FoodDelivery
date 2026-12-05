@@ -2,6 +2,7 @@ import json
 
 from pytest import raises
 
+from backend.app.models.restaurant_model import Restaurant
 from backend.app.repositories.restaurant_repository import (
     RestaurantDataError,
     RestaurantDataMalformedError,
@@ -42,10 +43,7 @@ def test_get_all_restaurants_successful_load(tmp_path) -> None:
 
     result = repository.get_all()
 
-    assert isinstance(result, list)
-    assert all(isinstance(item, dict) for item in result)
-
-    assert result == _restaurants
+    assert result == [Restaurant(**record) for record in _restaurants]
 
 def test_get_all_restaurants_missing_file(tmp_path) -> None:
     test_file = tmp_path / "missing_restaurant.json"
@@ -78,5 +76,13 @@ def test_get_all_restaurants_list_error(tmp_path) -> None:
 
     repository = RestaurantRepository(test_file)
 
-    with raises(RestaurantDataError): 
+    with raises(RestaurantDataMalformedError):
         repository.get_all()
+
+
+def test_get_all_restaurants_invalid_record(tmp_path) -> None:
+    test_file = tmp_path / "restaurants.json"
+    test_file.write_text(json.dumps([{"id": "rest_002", "name": "No cuisine or address"}]), encoding="utf-8")
+
+    with raises(RestaurantDataError):
+        RestaurantRepository(test_file).get_all()
