@@ -1,19 +1,24 @@
-import json
+from collections.abc import Callable
 from pathlib import Path
 
-from backend.app.repositories.json_list_store import JsonListStore
+from pydantic import TypeAdapter, ValidationError
+
+from backend.app.models.restaurant_model import Restaurant
+from backend.app.repositories.json_list_store import DataFileMalformedError, DataFileMissingError, JsonListStore
+
+restaurants_adapter = TypeAdapter(list[Restaurant])
 
 
 class RestaurantDataError(Exception):
-    pass
+    """restaurants.json holds a record that isn't a valid restaurant, or a write conflicts with stored data."""
 
 
 class RestaurantDataMalformedError(Exception):
-    pass
+    """restaurants.json isn't a JSON list."""
 
 
 class RestaurantDataNotFoundError(Exception):
-    pass
+    """restaurants.json doesn't exist."""
 
 
 class RestaurantRepository:
@@ -21,54 +26,41 @@ class RestaurantRepository:
         self.data_path = data_path
         self.store = JsonListStore(data_path)
 
-    def get_all(self) -> list[dict]:
-        """
-        Open provided path as file and load json expected contents.
-
-        ### Raises:
-        FileNotFoundError \n
-        JSONDecodeError   \n
-        Data not being a list after instantiation.  \n
-        """
+    def get_all(self) -> list[Restaurant]:
         try:
-            with self.data_path.open("r", encoding="utf-8") as file:
-                data = json.load(file)
-        except FileNotFoundError as e:
-            raise RestaurantDataNotFoundError(f"Restuarant Data Not Found: {self.data_path}") from e
-        except json.JSONDecodeError as e:
-            raise RestaurantDataMalformedError(f"Restaurant data is malformed: {self.data_path}") from e
+            return restaurants_adapter.validate_python(self.store.load())
+        except DataFileMissingError as error:
+            raise RestaurantDataNotFoundError(f"Restaurant data not found: {self.data_path}") from error
+        except DataFileMalformedError as error:
+            raise RestaurantDataMalformedError(f"Restaurant data is malformed: {self.data_path}") from error
+        except ValidationError as error:
+            raise RestaurantDataError(f"Invalid restaurant record in {self.data_path}") from error
 
-        if not isinstance(data, list):
-            raise RestaurantDataError("Restaurant Persistance Must Contain a List")
+    def get_by_id(self, restaurant_id: str) -> Restaurant | None:
+        return next((restaurant for restaurant in self.get_all() if restaurant.id == restaurant_id), None)
 
-        return data
-
-    def get_by_id(self, restaurant_id: str) -> dict | None:
-        """Return a restaurant by ID, or None if not found."""
-
-        restaurants = self.get_all()
-
-        for restaurant in restaurants:
-            if restaurant["id"] == restaurant_id:
-                return restaurant
-
-        return None
-
-    def create(self, restaurant: dict) -> dict:
+    def create(self, restaurant: Restaurant) -> Restaurant:
         with self.store.lock():
             restaurants = self.get_all()
-            if any(existing["id"] == restaurant["id"] for existing in restaurants):
+            if any(existing.id == restaurant.id for existing in restaurants):
                 raise RestaurantDataError("Restaurant ID is already in use")
             restaurants.append(restaurant)
-            self.store.save(restaurants)
+            self._save(restaurants)
         return restaurant
 
-    def update(self, restaurant_id: str, updates: dict) -> dict | None:
+    def update_with(self, restaurant_id: str, change: Callable[[Restaurant], Restaurant]) -> Restaurant | None:
+        """Read, `change`, and write one restaurant under the file lock. None when no restaurant has that ID.
+
+        If `change` raises, nothing is saved.
+        """
         with self.store.lock():
             restaurants = self.get_all()
-            for restaurant in restaurants:
-                if restaurant["id"] == restaurant_id:
-                    restaurant.update({key: value for key, value in updates.items() if key in {"name", "cuisine", "address"}})
-                    self.store.save(restaurants)
-                    return restaurant
+            for index, existing in enumerate(restaurants):
+                if existing.id == restaurant_id:
+                    restaurants[index] = change(existing)
+                    self._save(restaurants)
+                    return restaurants[index]
         return None
+
+    def _save(self, restaurants: list[Restaurant]) -> None:
+        self.store.save(restaurants_adapter.dump_python(restaurants, mode="json"))

@@ -28,8 +28,8 @@ def service(tmp_path):
     restaurant_path.write_text(
         json.dumps(
             [
-                {"id": "rest_001", "is_active": True},
-                {"id": "rest_002", "is_active": True},
+                {"id": "rest_001", "name": "Cafe A", "cuisine": "Cafe", "rating": 4.0, "address": "1 St", "is_active": True},
+                {"id": "rest_002", "name": "Cafe B", "cuisine": "Cafe", "rating": 4.0, "address": "1 St", "is_active": True},
             ]
         ),
         encoding="utf-8",

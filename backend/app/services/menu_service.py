@@ -48,15 +48,14 @@ class MenuService:
         return menu
 
     def get_checkout_menu(self, restaurant_id: str) -> tuple[Menu, Restaurant]:
-        menu, restaurant = self._read_menu(restaurant_id, require_active=True)
-        return menu, Restaurant.model_validate(restaurant)
+        return self._read_menu(restaurant_id, require_active=True)
 
-    def _read_menu(self, restaurant_id: str, *, require_active: bool) -> tuple[Menu, dict]:
+    def _read_menu(self, restaurant_id: str, *, require_active: bool) -> tuple[Menu, Restaurant]:
         try:
             restaurant = self.restaurant_repository.get_by_id(restaurant_id)
             if restaurant is None:
                 raise MenuRestaurantNotFoundError(f"Restaurant '{restaurant_id}' not found")
-            if require_active and restaurant.get("is_active") is not True:
+            if require_active and not restaurant.is_active:
                 raise MenuRestaurantInactiveError(f"Restaurant '{restaurant_id}' is inactive")
             menu = self.menu_repository.get_by_restaurant_id(restaurant_id)
             if menu is None:
