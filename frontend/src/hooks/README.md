@@ -36,3 +36,5 @@ one component or page can share, kept out of the JSX.
   folder keeps only generic ones like `useDebounce`.
 
 `useStaffFulfillment.ts` loads the owner's orders and deliveries, aborting stale requests.
+
+`useCheckoutPreview` loads the customer's cart and restaurant menu for checkout.

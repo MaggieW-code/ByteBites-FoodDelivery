@@ -42,3 +42,5 @@ The `RestaurantManagementPage/` page lets owners create restaurants and select t
 
 `StaffFulfillmentPanel.tsx` appears on the restaurant management page and shows orders
 by status and the owner's deliveries.
+
+`CheckoutPage.tsx` presents the cart and delivery address form. `CustomerOrderPage.tsx` shows confirmation and tracked order status. `CustomerOrdersPage.tsx` lists the customer's orders.

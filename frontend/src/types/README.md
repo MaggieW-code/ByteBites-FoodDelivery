@@ -33,3 +33,5 @@ of every request and response.
   OpenAPI schema with `openapi-typescript`, so nobody keeps it in sync by hand.
 
 `staffFulfillment.ts` defines the order and delivery fields shown in the owner workspace.
+
+`customerOrder.ts` mirrors checkout inputs, the cart summary, and customer order snapshots.

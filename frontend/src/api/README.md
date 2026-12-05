@@ -41,3 +41,5 @@ pages and components call a typed function instead of `fetch`.
   the words, which is also what localization needs.
 
 `staffFulfillment.ts` uses the shared authenticated client for `GET /orders` and `GET /deliveries`.
+
+`customerOrders.ts` reads the authenticated cart for checkout, submits checkout, and reads customer orders.

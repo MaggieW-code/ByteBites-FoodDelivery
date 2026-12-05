@@ -37,3 +37,5 @@ layer.
 - Proposed: this folder becomes `app/` (App,
   routes, providers), `features/<feature>/`, and `shared/`, with nested layout routes, a
   central `paths` helper, and role guards.
+
+The customer routes include checkout, order confirmation, order details, and history.

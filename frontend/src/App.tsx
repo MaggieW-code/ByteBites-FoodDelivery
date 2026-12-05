@@ -1,3 +1,6 @@
+import { CheckoutPage } from "./pages/CheckoutPage";
+import { CustomerOrderPage } from "./pages/CustomerOrderPage";
+import { CustomerOrdersPage } from "./pages/CustomerOrdersPage";
 import { BrowserRouter, Link, Navigate, Route, Routes } from "react-router-dom";
 import { GenericLayout } from "./layouts/generic_layout/GenericLayout";
 import { DiscoverPage } from "./pages/DiscoverPage/DiscoverPage";
@@ -19,6 +22,12 @@ export default function App() {
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/restaurants" element={<DiscoverPage />} />
             <Route path="/restaurants/:restaurantId" element={<RestaurantPage />} />
+            <Route element={<RequireRole role="customer" />}>
+              <Route path="/checkout" element={<CheckoutPage />} />
+              <Route path="/orders" element={<CustomerOrdersPage />} />
+              <Route path="/orders/:orderId" element={<CustomerOrderPage />} />
+              <Route path="/orders/:orderId/confirmation" element={<CustomerOrderPage isConfirmation />} />
+            </Route>
             <Route element={<RequireRole role="admin" />}>
               <Route path="/reports" element={<ReportsPage />} />
             </Route>
