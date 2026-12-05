@@ -693,3 +693,14 @@ Labels: `AI-GENERATED`, `AI-ASSISTED`, `AI-REVISED`, `NO-AI`
 - Influence: I used Codex to help implement checkout validation and retry handling, add regression tests, and document how checkout recovers when an order is saved but the cart fails to close.
 - Validation: PR #182 reported 593 backend and 48 frontend tests passing. Regression tests covered historical order details, failed writes, and retry recovery.
 - PR: #182, integrated via #186
+
+### Entry 41
+
+- Student(s): Yibing Wang
+- Artifact: Authenticated cart API integration, shared cart state, restaurant menu ordering, shopping cart UI, regression tests, and documentation for #195 and #196.
+- Label: AI-GENERATED
+- AI tool: Codex
+- Purpose: Let customers add and manage cart items, see server-calculated totals, and resolve unavailable items before checkout.
+- Influence: I provided the issue requirements and relayed reviewer feedback. Codex implemented the cart API integration, shared state, menu controls, cart page, and tests. Codex also updated the flow to treat `404 No active cart` as an empty cart and keep unavailable items removable while blocking checkout. Then I reviewed the code changes. 
+- Validation: Before rebasing, 122 frontend tests and 696 backend tests passed. Frontend regression tests covered cart mutations, session changes, the no-active-cart response, and removal of unavailable items.
+- PR: #202
