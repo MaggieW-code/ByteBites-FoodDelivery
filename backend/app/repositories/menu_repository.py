@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 
 from backend.app.models.menu_model import MenuItem
+from backend.app.repositories.json_list_store import JsonListStore
 
 
 # if the menu data is not exist
@@ -20,6 +21,7 @@ class MenuDataError(Exception):
 class MenuRepository:
     def __init__(self, data_path: Path):
         self.data_path = data_path
+        self.store = JsonListStore(data_path)
 
     def get_all(self) -> list[dict]:
         try:
@@ -39,8 +41,7 @@ class MenuRepository:
         return data
 
     def _save(self, menus: list[dict]) -> None:
-        with self.data_path.open("w", encoding="utf-8") as file:
-            json.dump(menus, file, indent=2)
+        self.store.save(menus)
 
     def get_by_restaurant_id(self, restaurant_id: str) -> dict | None:
         with self.data_path.open("r", encoding="utf-8") as file:
@@ -68,28 +69,30 @@ class MenuRepository:
         return False
 
     def add(self, item: MenuItem) -> None:
-        menus = self.get_all()
-        entry = item.model_dump(mode="json",exclude={"restaurant_id"})
+        with self.store.lock():
+            menus = self.get_all()
+            entry = item.model_dump(mode="json",exclude={"restaurant_id"})
 
-        for menu in menus:
-            if menu["restaurant_id"] == item.restaurant_id:
-                menu["items"].append(entry)
-                break
-        else:
-            menus.append(
-                {"restaurant_id": item.restaurant_id, "currency": "CAD", "items": [entry]}
-            )
+            for menu in menus:
+                if menu["restaurant_id"] == item.restaurant_id:
+                    menu["items"].append(entry)
+                    break
+            else:
+                menus.append(
+                    {"restaurant_id": item.restaurant_id, "currency": "CAD", "items": [entry]}
+                )
 
-        self._save(menus)
+            self._save(menus)
 
     def update(self, item: MenuItem) -> None:
-        menus = self.get_all()
-        entry = item.model_dump(mode="json",exclude={"restaurant_id"})
+        with self.store.lock():
+            menus = self.get_all()
+            entry = item.model_dump(mode="json",exclude={"restaurant_id"})
 
-        for menu in menus:
-            if menu["restaurant_id"] == item.restaurant_id:
-                for index, existing in enumerate(menu["items"]):
-                    if existing["id"] == item.id:
-                        menu["items"][index] = entry
+            for menu in menus:
+                if menu["restaurant_id"] == item.restaurant_id:
+                    for index, existing in enumerate(menu["items"]):
+                        if existing["id"] == item.id:
+                            menu["items"][index] = entry
 
-        self._save(menus)
+            self._save(menus)

@@ -45,3 +45,14 @@ def test_malformed_file_raises(tmp_path: Path, contents: str) -> None:
 
     with pytest.raises(DataFileMalformedError):
         JsonListStore(data_file).load()
+
+
+def test_lock_is_one_reentrant_lock_per_store_beside_the_data_file(tmp_path: Path) -> None:
+    store = JsonListStore(tmp_path / "new_folder" / "records.json")
+
+    with store.lock(), store.lock():
+        assert store.lock().is_locked
+        assert (tmp_path / "new_folder").is_dir()
+
+    assert store.lock().lock_file == str((tmp_path / "new_folder" / "records.json.lock").resolve())
+    assert not store.lock().is_locked

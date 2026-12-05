@@ -1,6 +1,5 @@
 from pathlib import Path
 
-from filelock import FileLock
 from pydantic import ValidationError
 
 from backend.app.models.delivery_model import Delivery
@@ -38,7 +37,7 @@ class DeliveryRepository:
     def create(self, delivery: Delivery) -> Delivery:
         """Store a new delivery. The duplicate check runs inside the lock, so two concurrent
         requests cannot both create a delivery for the same order."""
-        with self._lock():
+        with self.store.lock():
             deliveries = self.get_all()
             if any(existing.order_id == delivery.order_id for existing in deliveries):
                 raise DuplicateDeliveryError(f"Order '{delivery.order_id}' already has a delivery")
@@ -47,7 +46,7 @@ class DeliveryRepository:
         return delivery
 
     def update(self, delivery: Delivery) -> Delivery:
-        with self._lock():
+        with self.store.lock():
             deliveries = self.get_all()
             for index, existing in enumerate(deliveries):
                 if existing.delivery_id == delivery.delivery_id:
@@ -60,9 +59,3 @@ class DeliveryRepository:
 
     def _save(self, deliveries: list[Delivery]) -> None:
         self.store.save([delivery.model_dump(mode="json") for delivery in deliveries])
-
-    def _lock(self) -> FileLock:
-        path = self.data_path.resolve()
-        path.parent.mkdir(parents=True, exist_ok=True)
-        # Lock a separate file so replacing the data file cannot invalidate the lock.
-        return FileLock(path.with_name(path.name + ".lock"), timeout=10)

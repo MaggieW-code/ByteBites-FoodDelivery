@@ -1,8 +1,6 @@
 import json
 from pathlib import Path
 
-from filelock import FileLock
-
 from backend.app.repositories.json_list_store import JsonListStore
 
 
@@ -57,7 +55,7 @@ class RestaurantRepository:
         return None
 
     def create(self, restaurant: dict) -> dict:
-        with self._lock():
+        with self.store.lock():
             restaurants = self.get_all()
             if any(existing["id"] == restaurant["id"] for existing in restaurants):
                 raise RestaurantDataError("Restaurant ID is already in use")
@@ -66,7 +64,7 @@ class RestaurantRepository:
         return restaurant
 
     def update(self, restaurant_id: str, updates: dict) -> dict | None:
-        with self._lock():
+        with self.store.lock():
             restaurants = self.get_all()
             for restaurant in restaurants:
                 if restaurant["id"] == restaurant_id:
@@ -74,7 +72,3 @@ class RestaurantRepository:
                     self.store.save(restaurants)
                     return restaurant
         return None
-
-    def _lock(self) -> FileLock:
-        path = self.data_path.resolve()
-        return FileLock(path.with_name(path.name + ".lock"), timeout=10)

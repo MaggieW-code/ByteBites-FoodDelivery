@@ -275,3 +275,25 @@ def test_item_id_exists_checks_all_menus(tmp_path) -> None:
 
     assert repository.item_id_exists("menu_002") is True
     assert repository.item_id_exists("menu_999") is False
+
+
+def test_menu_writes_are_locked_and_atomic(tmp_path, monkeypatch) -> None:
+    # Regression: menus were rewritten in place with no lock, so a failed write could corrupt menus.json
+    test_file = tmp_path / "menus.json"
+    original = _menus_with_two_items()
+    test_file.write_text(json.dumps(original), encoding="utf-8")
+    repository = MenuRepository(test_file)
+    item = MenuItem(id="menu_009", restaurant_id="rest_001", name="Tea", category="Drinks", price=2, is_available=True)
+    locked_during_replace = []
+
+    def fail_replace(source, destination):
+        locked_during_replace.append(repository.store.lock().is_locked)
+        raise OSError("disk full")
+
+    monkeypatch.setattr("backend.app.repositories.json_list_store.os.replace", fail_replace)
+    with raises(OSError, match="disk full"):
+        repository.add(item)
+
+    assert locked_during_replace == [True]
+    assert json.loads(test_file.read_text(encoding="utf-8")) == original
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["menus.json", "menus.json.lock"]
