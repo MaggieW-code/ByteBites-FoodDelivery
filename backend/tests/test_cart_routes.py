@@ -109,6 +109,7 @@ def test_cart_lifecycle_and_response_schema(authenticated_api):
         "status": "active",
         "subtotal": "0.00",
         "total": "0.00",
+        "unavailable_item_ids": [],
     }
     assert client.post("/cart").json() == empty_cart
 

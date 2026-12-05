@@ -1,7 +1,7 @@
 from decimal import Decimal
 from typing import Annotated
 
-from pydantic import BaseModel, Field, TypeAdapter
+from pydantic import BaseModel, Field
 
 from backend.app.models.restaurant_model import RestaurantId
 
@@ -16,25 +16,39 @@ Price = Annotated[
     Decimal,
     Field(ge=0, max_digits=8, decimal_places=2, allow_inf_nan=False),
 ]
-# Validates a stored menu price outside a model (cart totals, checkout), so both apply the same rule.
-price_adapter = TypeAdapter(Price)
 
 
 class MenuListItem(BaseModel):
-    id: str
-    name: str
-    description: str
-    price: Decimal
-    is_available: bool
+    """One item as GET /restaurants/{id}/menu returns it."""
+
+    id: MenuItemId
+    name: str = Field(strict=True, min_length=1)
+    description: str = Field(default="", strict=True)
+    price: Price
+    is_available: bool = Field(strict=True)
+
+
+class StoredMenuItem(MenuListItem):
+    """One item as menus.json stores it. Older records have no category."""
+
+    category: str = Field(default="uncategorized", strict=True, min_length=1)
+
+
+class StoredMenu(BaseModel):
+    """One restaurant's menu as menus.json stores it."""
+
+    restaurant_id: RestaurantId
+    currency: str = Field(strict=True, min_length=1)
+    items: list[StoredMenuItem]
 
 
 class Menu(BaseModel):
-    restaurant_id: str
+    restaurant_id: RestaurantId
     currency: str
     items: list[MenuListItem]
 
 
-class CreateMenuItem(BaseModel):
+class CreateMenuItemRequest(BaseModel):
     name: str = Field(strict=True, min_length=1)
     category: str = Field(strict=True, min_length=1)
     price: Price
@@ -43,12 +57,12 @@ class CreateMenuItem(BaseModel):
 
 
 # what the app saves and returns
-class MenuItem(CreateMenuItem):
+class MenuItem(CreateMenuItemRequest):
     id: MenuItemId
     restaurant_id: RestaurantId
 
 
-class UpdateMenuItem(BaseModel):
+class UpdateMenuItemRequest(BaseModel):
     name: str | None = Field(default=None, strict=True, min_length=1)
     category: str | None = Field(default=None, strict=True, min_length=1)
     price: Price | None = None

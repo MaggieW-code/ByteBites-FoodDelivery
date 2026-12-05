@@ -17,7 +17,7 @@ def menu_records():
 
 def test_repository_isolates_restaurant_items_and_reloads_persistence(menu_service):
     repository = MenuRepository(menu_service.menu_repository.data_path)
-    assert [item["name"] for item in repository.get_by_restaurant_id("rest_002")["items"]] == ["Pasta"]
+    assert [item.name for item in repository.get_by_restaurant_id("rest_002").items] == ["Pasta"]
     assert repository.get_by_restaurant_id("rest_999") is None
 
 

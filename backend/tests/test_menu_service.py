@@ -5,7 +5,7 @@ from decimal import Decimal
 from pytest import raises
 
 from backend.app.models.accounts.account_model import RestaurantAccount
-from backend.app.models.menu_model import CreateMenuItem, Menu, MenuItem, UpdateMenuItem
+from backend.app.models.menu_model import CreateMenuItemRequest, Menu, MenuItem, UpdateMenuItemRequest
 from backend.app.repositories.menu_repository import MenuRepository
 from backend.app.repositories.restaurant_repository import RestaurantRepository
 from backend.app.services.ids import IdGenerator, new_unique_id
@@ -25,6 +25,11 @@ OWNER = RestaurantAccount(
     is_active=True,
     owned_restaurant_ids=["rest_001", "rest_002", "rest_999"],
 )
+
+def _saved(repository: MenuRepository) -> list[dict]:
+    """The raw records in the menu file. Writes keep this shape; reads return StoredMenu models."""
+    return json.loads(repository.data_path.read_text(encoding="utf-8"))
+
 
 
 def _entry(item: MenuItem) -> dict:
@@ -94,8 +99,8 @@ def _two_item_menus() -> list[dict]:
     ]
 
 
-def _new_item_data() -> CreateMenuItem:
-    return CreateMenuItem(
+def _new_item_data() -> CreateMenuItemRequest:
+    return CreateMenuItemRequest(
         name="Pho",
         category="Noodles",
         price=14.99,
@@ -116,7 +121,7 @@ def test_add_menu_service(tmp_path) -> None:
     assert item.price == Decimal("14.99")
     assert item.is_available is True
 
-    saved = repository.get_all()
+    saved = _saved(repository)
 
     assert len(saved) == 1
     assert saved[0]["restaurant_id"] == "rest_001"
@@ -130,7 +135,7 @@ def test_add_menu_service_creates_different_ids(tmp_path) -> None:
     second = service.add_menu("rest_001", _new_item_data(), owner_id=OWNER.id)
 
     assert first.id != second.id
-    saved = repository.get_all()
+    saved = _saved(repository)
     assert len(saved) == 1
     assert len(saved[0]["items"]) == 2
 
@@ -141,7 +146,7 @@ def test_add_menu_service_invalid_restaurant_id(tmp_path) -> None:
     with raises(MenuRestaurantNotFoundError):
         service.add_menu("rest_1", _new_item_data(), owner_id=OWNER.id)
 
-    assert repository.get_all() == []
+    assert _saved(repository) == []
 
 def test_add_menu_service_unknown_restaurant(tmp_path) -> None:
     service, repository, _ = _make_service(tmp_path, [])
@@ -149,7 +154,7 @@ def test_add_menu_service_unknown_restaurant(tmp_path) -> None:
     with raises(MenuRestaurantNotFoundError):
         service.add_menu("rest_999", _new_item_data(), owner_id=OWNER.id)
 
-    assert repository.get_all() == []
+    assert _saved(repository) == []
 
 def test_get_menu_service(tmp_path) -> None:
     service, _, _ = _make_service(tmp_path, _two_item_menus())
@@ -184,7 +189,7 @@ def test_get_menu_service_unknown_restaurant(tmp_path) -> None:
 def test_update_menu_service_only_price(tmp_path) -> None:
     service, repository, menus = _make_service(tmp_path, _two_item_menus())
 
-    updated = service.update_menu("rest_001", "menu_002", UpdateMenuItem(price=3.99), owner_id=OWNER.id)
+    updated = service.update_menu("rest_001", "menu_002", UpdateMenuItemRequest(price=3.99), owner_id=OWNER.id)
 
     assert isinstance(updated, MenuItem)
     assert updated.id == "menu_002"
@@ -194,7 +199,7 @@ def test_update_menu_service_only_price(tmp_path) -> None:
     assert updated.category == "Sides"
     assert updated.is_available is True
 
-    saved = repository.get_all()
+    saved = _saved(repository)
 
     assert saved[0]["items"][0] == menus[0]["items"][0]
     assert saved[0]["items"][1] == _entry(updated)
@@ -203,7 +208,7 @@ def test_update_menu_service_only_price(tmp_path) -> None:
 def test_update_menu_service_all_fields(tmp_path) -> None:
     service, _, _ = _make_service(tmp_path, _two_item_menus())
 
-    data = UpdateMenuItem(
+    data = UpdateMenuItemRequest(
         name="Curly Fries",
         category="Snacks",
         price=5.49,
@@ -223,34 +228,34 @@ def test_update_menu_service_all_fields(tmp_path) -> None:
 def test_update_menu_service_no_fields_changes_nothing(tmp_path) -> None:
     service, repository, menus = _make_service(tmp_path, _two_item_menus())
 
-    updated = service.update_menu("rest_001", "menu_002", UpdateMenuItem(), owner_id=OWNER.id)
+    updated = service.update_menu("rest_001", "menu_002", UpdateMenuItemRequest(), owner_id=OWNER.id)
 
     assert _entry(updated) == menus[0]["items"][1]
-    assert repository.get_all() == menus
+    assert _saved(repository) == menus
 
 
 def test_update_menu_service_unknown_item(tmp_path) -> None:
     service, repository, menus = _make_service(tmp_path, _two_item_menus())
 
     with raises(MenuItemNotFoundError):
-        service.update_menu("rest_001", "menu_999", UpdateMenuItem(price=3.99), owner_id=OWNER.id)
+        service.update_menu("rest_001", "menu_999", UpdateMenuItemRequest(price=3.99), owner_id=OWNER.id)
 
-    assert repository.get_all() == menus
+    assert _saved(repository) == menus
 
 
 def test_update_menu_service_wrong_restaurant(tmp_path) -> None:
     service, repository, menus = _make_service(tmp_path, _two_item_menus())
 
     with raises(MenuItemNotFoundError):
-        service.update_menu("rest_002", "menu_002", UpdateMenuItem(price=3.99), owner_id=OWNER.id)
+        service.update_menu("rest_002", "menu_002", UpdateMenuItemRequest(price=3.99), owner_id=OWNER.id)
 
-    assert repository.get_all() == menus
+    assert _saved(repository) == menus
 
 
 def test_update_menu_service_shows_in_get_menu(tmp_path) -> None:
     service, _, _ = _make_service(tmp_path, _two_item_menus())
 
-    service.update_menu("rest_001", "menu_002", UpdateMenuItem(price=3.99), owner_id=OWNER.id)
+    service.update_menu("rest_001", "menu_002", UpdateMenuItemRequest(price=3.99), owner_id=OWNER.id)
 
     menu = service.get_menu("rest_001")
 
@@ -261,11 +266,11 @@ def test_saved_price_loads_back_as_exact_decimal(tmp_path) -> None:
     service, repository, _ = _make_service(tmp_path, [])
 
     item = service.add_menu(
-        "rest_001", CreateMenuItem(name="Pho", category="Noodles", price=14.99, is_available=True), owner_id=OWNER.id
+        "rest_001", CreateMenuItemRequest(name="Pho", category="Noodles", price=14.99, is_available=True), owner_id=OWNER.id
     )
 
     loaded = repository.find_item("rest_001", item.id)
-    assert Decimal(loaded["price"]) == Decimal("14.99")
+    assert loaded.price == Decimal("14.99")
 
 
 def test_add_menu_service_skips_id_already_used_by_another_restaurant(tmp_path) -> None:
@@ -291,6 +296,6 @@ def test_menu_writes_reject_a_restaurant_the_owner_does_not_own(tmp_path) -> Non
     with raises(MenuRestaurantNotFoundError):
         service.add_menu("rest_001", _new_item_data(), owner_id=other_owner.id)
     with raises(MenuRestaurantNotFoundError):
-        service.update_menu("rest_001", "menu_002", UpdateMenuItem(price=3.99), owner_id=other_owner.id)
+        service.update_menu("rest_001", "menu_002", UpdateMenuItemRequest(price=3.99), owner_id=other_owner.id)
 
-    assert repository.get_all() == menus
+    assert _saved(repository) == menus

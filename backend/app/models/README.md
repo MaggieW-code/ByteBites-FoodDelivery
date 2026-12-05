@@ -15,7 +15,7 @@ is valid.
 | | `CreateRestaurantRequest`, `UpdateRestaurantRequest` | Request bodies for `POST` / `PATCH` |
 | `menu_model.py` | `MenuItemId`, `Price`, `price_adapter` | The menu item ID rule (exactly 8 characters) and the price rule, reused by routes; `price_adapter` applies `Price` to stored prices for cart totals and checkout |
 | | `Menu`, `MenuListItem` | A restaurant's menu as stored in `menus.json` and returned by `GET .../menu` |
-| | `CreateMenuItem`, `UpdateMenuItem` | Request bodies for `POST` / `PATCH .../menu` |
+| | `CreateMenuItemRequest`, `UpdateMenuItemRequest` | Request bodies for `POST` / `PATCH .../menu` |
 | | `MenuItem` | A saved menu item (adds `id` and `restaurant_id`); response for `POST` / `PATCH` |
 | `cart_model.py` | `Cart`, `CartItem`, `CartStatus`, `AddCartItemRequest`, `UpdateCartItemRequest`, `CartResponse` | Persisted cart records, item mutation requests, and responses with computed totals |
 | `accounts/account_model.py` | `EightCharId`, `NonEmptyText`, `Email` (`EmailStr` from `email-validator`, trimmed and lowercased; reserved domains like `.test` are rejected; for registration and changes), `PhoneNumber` (`PhoneNumberValidator` from `pydantic-extra-types`, backed by libphonenumber: Canadian numbers only, any common format in, stored as E.164, e.g. `(250) 222-1234` → `+12502221234`; extensions are dropped), `Role` | Shared type aliases, also imported by `accounts/auth_model.py` |
