@@ -33,7 +33,7 @@ class RestaurantService:
             raise RestaurantNotFoundError(f"Restaurant '{restaurant_id}' not found")
         return Restaurant(**record)
 
-    def create_owned_restaurant(self, request: CreateRestaurantRequest, owner_id: str, accounts: AccountService) -> Restaurant:
+    def create_restaurant(self, request: CreateRestaurantRequest, owner_id: str, accounts: AccountService) -> Restaurant:
         restaurant = self._new_restaurant(request)
         # Persist the assignment before the restaurant is visible. A failed atomic
         # restaurant write leaves no public restaurant, so remove its unused assignment.

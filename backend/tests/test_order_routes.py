@@ -1,5 +1,3 @@
-from unittest.mock import Mock
-
 import pytest
 from fastapi.testclient import TestClient
 
@@ -8,8 +6,8 @@ from backend.app.models.accounts.account_model import RestaurantAccount
 from backend.app.models.accounts.auth_model import AuthenticatedAccount
 from backend.app.repositories.order_repository import OrderRepository
 from backend.app.routes.order_routes import get_order_service
-from backend.app.services.accounts.account_service import AccountService
 from backend.app.services.order_service import OrderService
+from backend.tests.auth.auth_helpers import accounts_for_owner
 from backend.tests.test_order_repository import make_order
 from main import app
 
@@ -20,14 +18,15 @@ CUSTOMER = AuthenticatedAccount(id="cust_001", role="customer")
 @pytest.fixture
 def order_api(tmp_path, monkeypatch):
     repository = OrderRepository(tmp_path / "orders.json")
-    accounts = Mock(spec=AccountService)
-    accounts.get_account.return_value = RestaurantAccount(
-        id=OWNER.id,
-        full_name="Owner of Restaurant A",
-        email="owner.a@example.com",
-        phone="250-555-0100",
-        is_active=True,
-        owned_restaurant_ids=["rest_00a"],
+    accounts = accounts_for_owner(
+        RestaurantAccount(
+            id=OWNER.id,
+            full_name="Owner of Restaurant A",
+            email="owner.a@example.com",
+            phone="250-555-0100",
+            is_active=True,
+            owned_restaurant_ids=["rest_00a"],
+        )
     )
     monkeypatch.setitem(app.dependency_overrides, get_order_service, lambda: OrderService(repository, accounts))
     with TestClient(app) as client:

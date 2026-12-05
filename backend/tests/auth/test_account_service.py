@@ -219,3 +219,21 @@ def test_inactive_owner_cannot_gain_a_restaurant_but_can_lose_one(
     account_service.set_restaurant_ownership("ownr_001", "rest_009", is_owned=False)
 
     assert account_repository.get_by_id("ownr_001").owned_restaurant_ids == []
+
+
+def test_ensure_owns_passes_for_an_owned_restaurant(account_service: AccountService) -> None:
+    account_service.set_restaurant_ownership("ownr_001", "rest_009", is_owned=True)
+
+    account_service.ensure_owns("ownr_001", "rest_009")
+
+
+@pytest.mark.parametrize(
+    ("account_id", "restaurant_id"),
+    [("ownr_001", "rest_010"), ("cust_001", "rest_009"), ("nope_000", "rest_009")],
+    ids=["not-owned", "not-an-owner", "unknown-account"],
+)
+def test_ensure_owns_rejects(account_service: AccountService, account_id: str, restaurant_id: str) -> None:
+    account_service.set_restaurant_ownership("ownr_001", "rest_009", is_owned=True)
+
+    with pytest.raises(AccountNotFoundError):
+        account_service.ensure_owns(account_id, restaurant_id)

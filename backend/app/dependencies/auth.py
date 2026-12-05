@@ -64,18 +64,16 @@ def get_current_restaurant_owner(identity: CurrentRestaurantOwner, accounts: Acc
 RestaurantOwnerProfile = Annotated[RestaurantAccount, Depends(get_current_restaurant_owner)]
 
 
-def auth_responses(role: Role | None = None) -> dict[int | str, dict[str, Any]]:
+def auth_responses(*roles: Role) -> dict[int | str, dict[str, Any]]:
     """OpenAPI docs for the 401 and 403 these dependencies raise. Merge a route's own codes with `|`.
 
-    With no role, the 403 is the deactivated-account case of `get_current_account`.
+    Pass the roles the route's `require_role` allows. With none, the 403 is the deactivated-account
+    case of `get_current_account`.
     """
     return {
         401: {
             "description": "Missing, invalid, expired, or signed-out bearer token",
             "headers": {"WWW-Authenticate": {"schema": {"type": "string", "example": "Bearer"}}},
         },
-        403: {"description": f"Requires an active {role} account" if role else "Account is deactivated"},
+        403: {"description": f"Requires role: {' or '.join(roles)}" if roles else "Account is deactivated"},
     }
-
-
-restaurant_manager_responses = auth_responses("restaurant_owner")

@@ -8,7 +8,7 @@ from backend.app.dependencies.accounts import get_account_service
 from backend.app.dependencies.auth import (
     CurrentRestaurantOwner,
     RestaurantOwnerProfile,
-    restaurant_manager_responses,
+    auth_responses,
 )
 from backend.app.models.restaurant_model import (
     CreateRestaurantRequest,
@@ -73,7 +73,7 @@ def restaurant_details(
     response_model=Restaurant,
     status_code=status.HTTP_201_CREATED,
     description="Create a restaurant and assign it to the signed-in restaurant owner.",
-    responses=restaurant_manager_responses,
+    responses=auth_responses("restaurant_owner"),
 )
 def create_restaurant(
     request: CreateRestaurantRequest,
@@ -81,7 +81,7 @@ def create_restaurant(
     accounts: Annotated[AccountService, Depends(get_account_service)],
 ) -> Restaurant:
     try:
-        return restaurant_service.create_owned_restaurant(request, owner.id, accounts)
+        return restaurant_service.create_restaurant(request, owner.id, accounts)
     except AccountNotFoundError as error:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "An active restaurant owner account is required") from error
 
@@ -90,11 +90,8 @@ def create_restaurant(
     "/restaurants/{restaurant_id}",
     response_model=Restaurant,
     description="Update a restaurant owned by the signed-in restaurant owner.",
-    responses={
-        **restaurant_manager_responses,
-        400: {"description": "Invalid update"},
-        404: {"description": "Restaurant not visible"},
-    },
+    responses=auth_responses("restaurant_owner")
+    | {400: {"description": "Invalid update"}, 404: {"description": "Restaurant not visible"}},
 )
 def update_restaurant(
     restaurant_id: str,

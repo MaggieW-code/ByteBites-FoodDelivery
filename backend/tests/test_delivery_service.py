@@ -1,18 +1,17 @@
 from datetime import datetime, timezone
-from unittest.mock import Mock
 
 import pytest
 
 from backend.app.models.accounts.account_model import RestaurantAccount
 from backend.app.repositories.delivery_repository import DeliveryRepository
 from backend.app.repositories.order_repository import OrderRepository
-from backend.app.services.accounts.account_service import AccountService
 from backend.app.services.delivery_service import (
     DeliveryConflictError,
     DeliveryNotFoundError,
     DeliveryService,
 )
 from backend.app.services.order_service import OrderService
+from backend.tests.auth.auth_helpers import accounts_for_owner
 from backend.tests.test_order_repository import make_order
 
 FIXED_TIME = datetime(2026, 12, 1, 12, 0, tzinfo=timezone.utc)
@@ -32,9 +31,7 @@ def delivery_setup(tmp_path):
     """An order store and a delivery store in tmp_path, plus a helper to add an order with a status."""
     orders = OrderRepository(tmp_path / "orders.json")
     deliveries = DeliveryRepository(tmp_path / "deliveries.json")
-    accounts = Mock(spec=AccountService)
-    accounts.get_account.return_value = OWNER
-    service = DeliveryService(deliveries, OrderService(orders, accounts), clock=lambda: FIXED_TIME)
+    service = DeliveryService(deliveries, OrderService(orders, accounts_for_owner(OWNER)), clock=lambda: FIXED_TIME)
 
     def add_order(status="ready", order_id="order_001"):
         orders.save(make_order(order_id).model_copy(update={"status": status, "restaurant_id": "rest_001"}))

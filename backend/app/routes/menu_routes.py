@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException
 from fastapi import Path as PathParameter
 
-from backend.app.dependencies.auth import RestaurantOwnerProfile, restaurant_manager_responses
+from backend.app.dependencies.auth import RestaurantOwnerProfile, auth_responses
 from backend.app.menu_dependencies import menu_service
 from backend.app.models.menu_model import CreateMenuItem, Menu, MenuItem, MenuItemId, UpdateMenuItem
 from backend.app.models.restaurant_model import RestaurantId
@@ -49,7 +49,7 @@ def restaurant_menu(
     response_model=MenuItem,
     status_code=201,
     description="Add a menu item as a restaurant manager.",
-    responses={**restaurant_manager_responses, 404: {"description": "Restaurant not found"}},
+    responses=auth_responses("restaurant_owner") | {404: {"description": "Restaurant not found"}},
 )
 def add_menu(
     data: CreateMenuItem,
@@ -66,7 +66,7 @@ def add_menu(
     "/restaurants/{restaurant_id}/menu/{menu_item_id}",
     response_model=MenuItem,
     description="Update a menu item as a restaurant manager.",
-    responses={**restaurant_manager_responses, 404: {"description": "Menu item not found"}},
+    responses=auth_responses("restaurant_owner") | {404: {"description": "Menu item not found"}},
 )
 def update_menu(
     restaurant_id: RestaurantIdPath,
