@@ -4,7 +4,6 @@ import pytest
 
 from backend.app.models.accounts.account_model import RestaurantAccount
 from backend.app.repositories.order_repository import OrderRepository, StaleOrderError
-from backend.app.services.accounts.account_service import AccountService
 from backend.app.services.order_service import (
     ALLOWED_ORDER_TRANSITIONS,
     InvalidOrderTransitionError,
@@ -12,6 +11,7 @@ from backend.app.services.order_service import (
     OrderNotFoundError,
     OrderService,
 )
+from backend.tests.auth.auth_helpers import accounts_for_owner
 from backend.tests.test_order_repository import make_order
 
 RESTAURANT_A = "rest_00a"
@@ -21,8 +21,7 @@ OWNER_ID = "ownr_001"
 
 def make_service(repository, *owned_restaurant_ids):
     """An OrderService whose signed-in owner (`OWNER_ID`) owns `owned_restaurant_ids`."""
-    accounts = Mock(spec=AccountService)
-    accounts.get_account.return_value = RestaurantAccount(
+    owner = RestaurantAccount(
         id=OWNER_ID,
         full_name="Restaurant Owner",
         email="owner@example.com",
@@ -30,7 +29,7 @@ def make_service(repository, *owned_restaurant_ids):
         is_active=True,
         owned_restaurant_ids=list(owned_restaurant_ids),
     )
-    return OrderService(repository, accounts)
+    return OrderService(repository, accounts_for_owner(owner))
 
 
 def test_get_owned_order():

@@ -2,7 +2,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
-from backend.app.dependencies.auth import CurrentRestaurantOwner
+from backend.app.dependencies.auth import CurrentRestaurantOwner, auth_responses
 from backend.app.dependencies.deliveries import get_delivery_service
 from backend.app.models.delivery_model import AssignDriverRequest, CreateDeliveryRequest, DeliveryResponse
 from backend.app.services.delivery_service import (
@@ -15,11 +15,8 @@ from backend.app.services.order_service import OrderAccessDeniedError
 router = APIRouter(
     prefix="/deliveries",
     tags=["deliveries"],
-    responses={
-        401: {"description": "Authentication required"},
-        403: {"description": "Requires an active restaurant owner account"},
-        404: {"description": "Delivery or order not visible to the restaurant owner"},
-    },
+    responses=auth_responses("restaurant_owner")
+    | {404: {"description": "Delivery or order not visible to the restaurant owner"}},
 )
 Service = Annotated[DeliveryService, Depends(get_delivery_service)]
 

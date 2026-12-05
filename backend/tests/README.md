@@ -14,7 +14,7 @@ in one file.
 |---|---|
 | Models | `test_restaurant_model.py`, `test_menu_item_model.py`, `test_update_menu_item_model.py` |
 | Repositories | `test_restaurant_repository.py`, `test_menu_repository.py`, `test_json_list_store.py` |
-| Services | `test_restaurant_service.py`, `test_menu_service.py`, `test_ids.py` (`new_unique_id`) |
+| Services | `test_restaurant_service.py`, `test_menu_service.py` (ownership and injected IDs), `test_ids.py` (`new_unique_id`) |
 | Routes (HTTP) | `test_restaurant_routes.py`, `test_restaurant_management.py`, `test_menu_routes.py`, `test_health_routes.py` |
 | Shopping cart | `test_cart_model.py`, `test_cart_repository.py`, `test_cart_service.py`, `test_cart_routes.py`. Covers isolated persistence, business rules, and HTTP ownership checks with bearer tokens issued through sign-in. |
 | One user story across layers | `test_restaurant_details.py`, `test_restaurant_cuisine_filter.py`, `test_menu.py` |
@@ -29,9 +29,13 @@ in one file.
 - `conftest.py` holds the shared fixtures; pytest loads it automatically. The chain is
   `<feature>_records` → `<feature>s_file` (in `tmp_path`) → `<feature>_repository` →
   `<feature>_service` → `client`.
-- `client` points both routers at this test's services with `monkeypatch.setattr` and returns
-  one `TestClient` on `main.app` that is shared for the whole session (`session_client`). The
-  client holds no data; every test still gets fresh files.
+- `client` points `RESTAURANT_TRIAL_PATH` and `MENUS_PATH` at this test's files (the providers
+  in `dependencies/` read them per request) and returns one `TestClient` on `main.app` that is
+  shared for the whole session (`session_client`). The client holds no data; every test still
+  gets fresh files.
+- `auth/auth_helpers.py` has `accounts_for_owner(owner)`: a mocked `AccountService` whose
+  `ensure_owns` runs the real rule, for service tests that need a signed-in owner. Services that
+  only read take `Mock(spec=AccountService)`.
 - CI runs this suite on PRs into `main`.
 
 ## Conventions
@@ -48,10 +52,11 @@ in one file.
 - To change a test's data, override the records fixture: in the file for every test there,
   or with `@pytest.mark.parametrize("<feature>_records", [...])` for one test.
 - Only data-free, read-only objects get `scope="session"`. Data fixtures stay per test.
-- Routes that take their service with `Depends` are swapped with
+- Every route takes its service with `Depends`. To replace one, use
   `monkeypatch.setitem(app.dependency_overrides, <provider>, ...)` in a feature conftest that
-  extends `client` (see `auth/conftest.py`). Proposed: restaurant and menu move to this after
-  F1, and `monkeypatch.setattr` on route modules goes away.
+  extends `client` (see `auth/conftest.py`); never patch route modules.
+- Inject fakes through constructors (`new_id=`, `clock=`, `password_hasher=`) instead of
+  patching `uuid` or `datetime` in a service module.
 
 test_order_auth_flow.py exercises sign-in, order ownership, and token revocation against the configured stores.
 

@@ -26,8 +26,9 @@ Each folder has its own README with the details.
   outside this package.
 - Requests flow `routes → services → repositories → data`. `models/` is imported by all of
   them and imports none of them.
-- Protected routes run `dependencies/` before their own code. `dependencies/accounts.py` builds
-  `AuthService` and `AccountService` from `config.py` paths; tests swap them with `app.dependency_overrides`.
+- Routes get their services from `dependencies/`, which builds each feature's services from
+  `config.py` paths per request; tests swap them with `app.dependency_overrides` or env paths.
+  Protected routes also run its auth checks before their own code.
 - `config.py` is meant to give repositories their file paths, so tests and deployments can
   point at other files.
 - Tests live outside the package in `backend/tests/`.
@@ -41,5 +42,4 @@ Each folder has its own README with the details.
 - A new feature adds one file per layer (`<feature>_routes.py`, `<feature>_service.py`,
   `<feature>_repository.py`, `<feature>_model.py`) and registers its router in `main.py`.
 - Not yet true:
-  - Restaurant routes build their repository at import time instead of through `dependencies/` (F1, F2, F3).
   - `get_restaurant_data_path()`'s `ValueError` check can never trigger (F22).

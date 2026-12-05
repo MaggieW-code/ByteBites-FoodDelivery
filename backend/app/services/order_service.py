@@ -1,4 +1,4 @@
-from backend.app.models.accounts.account_model import RestaurantAccount, Role
+from backend.app.models.accounts.account_model import Role
 from backend.app.models.order_model import KitchenStatus, Order, OrderStatus
 from backend.app.repositories.order_repository import OrderRepository, StaleOrderError
 from backend.app.services.accounts.account_service import AccountNotFoundError, AccountService
@@ -115,9 +115,10 @@ class OrderService:
             return
         if requester_role != "restaurant_owner":
             raise OrderNotFoundError
-        account = self.accounts.get_account(requester_id)
-        if not isinstance(account, RestaurantAccount) or order.restaurant_id not in account.owned_restaurant_ids:
-            raise OrderNotFoundError
+        try:
+            self.accounts.ensure_owns(requester_id, order.restaurant_id)
+        except AccountNotFoundError as error:
+            raise OrderNotFoundError from error
 
     def _transition(self, order: Order, new_status: OrderStatus) -> Order:
         """Write `new_status` only if the stored order still has the status of this snapshot."""

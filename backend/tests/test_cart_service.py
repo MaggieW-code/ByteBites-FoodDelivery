@@ -1,5 +1,6 @@
 import json
 from decimal import Decimal
+from unittest.mock import Mock
 
 import pytest
 
@@ -7,6 +8,7 @@ from backend.app.models.cart_model import CartStatus
 from backend.app.repositories.cart_repository import CartRepository
 from backend.app.repositories.menu_repository import MenuRepository
 from backend.app.repositories.restaurant_repository import RestaurantRepository
+from backend.app.services.accounts.account_service import AccountService
 from backend.app.services.cart_service import (
     CartItemNotFoundError,
     CartItemUnavailableError,
@@ -58,7 +60,7 @@ def service(tmp_path):
 
     return CartService(
         CartRepository(tmp_path / "carts.json"),
-        MenuService(MenuRepository(menu_path), RestaurantRepository(restaurant_path)),
+        MenuService(MenuRepository(menu_path), RestaurantRepository(restaurant_path), Mock(spec=AccountService)),
     )
 
 
