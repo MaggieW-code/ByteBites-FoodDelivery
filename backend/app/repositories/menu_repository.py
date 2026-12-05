@@ -16,10 +16,6 @@ class MenuDataMalformedError(Exception):
 class MenuDataError(Exception):
     pass
 
-# if the same item ID is in more than one place, so we can't tell which item is meant
-class DuplicateMenuItemIdError(Exception):
-    pass
-
 
 class MenuRepository:
     def __init__(self, data_path: Path):
@@ -63,21 +59,6 @@ class MenuRepository:
             if item["id"] == item_id:
                 return item
         return None
-
-    def find_item_by_id(self, item_id: str) -> dict | None:
-        menus = self.get_all()
-        matches = []
-        for menu in menus:
-            for item in menu["items"]:
-                if item["id"] == item_id:
-                    matches.append({**item, "restaurant_id": menu["restaurant_id"]})
-        if len(matches) > 1:
-            raise DuplicateMenuItemIdError(
-                f"Menu item ID '{item_id}' is used by more than one item"
-            )
-        if not matches:
-            return None
-        return matches[0]
 
     def item_id_exists(self, item_id: str) -> bool:
         for menu in self.get_all():

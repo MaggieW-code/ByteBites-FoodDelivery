@@ -35,9 +35,6 @@ class DeliveryRepository:
     def get_by_id(self, delivery_id: str) -> Delivery | None:
         return next((delivery for delivery in self.get_all() if delivery.delivery_id == delivery_id), None)
 
-    def get_by_order_id(self, order_id: str) -> Delivery | None:
-        return next((delivery for delivery in self.get_all() if delivery.order_id == order_id), None)
-
     def create(self, delivery: Delivery) -> Delivery:
         """Store a new delivery. The duplicate check runs inside the lock, so two concurrent
         requests cannot both create a delivery for the same order."""

@@ -2,7 +2,7 @@ from decimal import Decimal
 
 from backend.app.models.menu_model import CreateMenuItem, Menu, MenuItem, UpdateMenuItem
 from backend.app.models.restaurant_model import Restaurant
-from backend.app.repositories.menu_repository import DuplicateMenuItemIdError, MenuRepository
+from backend.app.repositories.menu_repository import MenuRepository
 from backend.app.repositories.restaurant_repository import (
     RestaurantDataError,
     RestaurantDataMalformedError,
@@ -26,11 +26,6 @@ class MenuItemNotFoundError(Exception):
 
 
 class MenuReadError(Exception):
-    pass
-
-
-# menus.json is in a state the service can't trust (e.g. the same item ID twice)
-class MenuDataIntegrityError(Exception):
     pass
 
 
@@ -77,27 +72,6 @@ class MenuService:
             TypeError,
         ) as error:
             raise MenuReadError("Unable to read restaurant menu data") from error
-
-    def get_menu_item(self, menu_item_id: str) -> MenuItem:
-        try:
-            record = self.menu_repository.find_item_by_id(menu_item_id)
-        except DuplicateMenuItemIdError as error:
-            raise MenuDataIntegrityError(str(error)) from error
-        if record is None:
-            raise MenuItemNotFoundError(f"Menu item '{menu_item_id}' not found")
-        restaurant = self.restaurant_repository.get_by_id(record["restaurant_id"])
-        if restaurant is None:
-            raise MenuRestaurantNotFoundError(f"Restaurant '{record['restaurant_id']}' not found")
-        if not restaurant["is_active"]:
-            raise MenuRestaurantInactiveError(f"Restaurant '{record['restaurant_id']}' not active")
-        item = MenuItem(
-            **{
-                "category": "uncategorized",
-                **record,
-                "price": Decimal(str(record["price"])),
-            }
-        )
-        return item
 
     def _new_item_id(self) -> str:
         # item IDs must be unique across all menus, because Cart and Checkout

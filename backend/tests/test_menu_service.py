@@ -10,9 +10,7 @@ from backend.app.repositories.menu_repository import MenuRepository
 from backend.app.repositories.restaurant_repository import RestaurantRepository
 from backend.app.services.ids import IdGenerator, new_unique_id
 from backend.app.services.menu_service import (
-    MenuDataIntegrityError,
     MenuItemNotFoundError,
-    MenuRestaurantInactiveError,
     MenuRestaurantNotFoundError,
     MenuService,
 )
@@ -176,44 +174,6 @@ def test_get_menu_service_restaurant_without_menu_is_empty(tmp_path) -> None:
     assert menu.items == []
 
 
-def test_get_menu_item_service_returns_item(tmp_path) -> None:
-    service, _, _ = _make_service(tmp_path, _two_item_menus())
-
-    item = service.get_menu_item("menu_002")
-
-    assert isinstance(item, MenuItem)
-    assert item.price == Decimal("4.99")
-    assert item.is_available is True
-    assert item.restaurant_id == "rest_001"
-
-
-def test_get_menu_item_service_unknown_item(tmp_path) -> None:
-    service, _, _ = _make_service(tmp_path, _two_item_menus())
-
-    with raises(MenuItemNotFoundError):
-        service.get_menu_item("menu_999")
-
-
-def test_get_menu_item_service_inactive_restaurant(tmp_path) -> None:
-    service, _, _ = _make_service(tmp_path, _two_item_menus())
-    restaurant_file = tmp_path / "restaurants.json"
-    restaurants = json.loads(restaurant_file.read_text(encoding="utf-8"))
-    restaurants[0]["is_active"] = False
-    restaurant_file.write_text(json.dumps(restaurants), encoding="utf-8")
-
-    with raises(MenuRestaurantInactiveError):
-        service.get_menu_item("menu_002")
-
-
-def test_get_menu_item_service_missing_restaurant(tmp_path) -> None:
-    menus = _two_item_menus()
-    menus[0]["restaurant_id"] = "rest_009"
-    service, _, _ = _make_service(tmp_path, menus)
-
-    with raises(MenuRestaurantNotFoundError):
-        service.get_menu_item("menu_002")
-
-
 def test_get_menu_service_unknown_restaurant(tmp_path) -> None:
     service, _, _ = _make_service(tmp_path, _two_item_menus())
 
@@ -320,33 +280,8 @@ def test_add_menu_service_skips_id_already_used_by_another_restaurant(tmp_path) 
     item = service.add_menu("rest_002", _new_item_data(), owner_id=OWNER.id)
 
     assert item.id == "newid_01"
-    assert service.get_menu_item("menu_001").restaurant_id == "rest_001"
-    assert service.get_menu_item("newid_01").restaurant_id == "rest_002"
-
-
-def test_get_menu_item_service_free_item(tmp_path) -> None:
-    # Checkout (#144) relies on free items: a stored price of "0" must load
-    menus = _two_item_menus()
-    menus[0]["items"][1]["price"] = "0"
-    service, _, _ = _make_service(tmp_path, menus)
-
-    item = service.get_menu_item("menu_002")
-
-    assert item.price == Decimal("0")
-
-
-def test_get_menu_item_service_duplicate_id_raises_service_error(tmp_path) -> None:
-    # the repository's DuplicateMenuItemIdError must not leak out of the service
-    menus = _two_item_menus()
-    menus.append({
-        "restaurant_id": "rest_002",
-        "currency": "CAD",
-        "items": [{**menus[0]["items"][0], "name": "Salmon Roll"}],
-    })
-    service, _, _ = _make_service(tmp_path, menus)
-
-    with raises(MenuDataIntegrityError):
-        service.get_menu_item("menu_001")
+    assert [item.id for item in service.get_menu("rest_001").items] == ["menu_001", "menu_002"]
+    assert [item.id for item in service.get_menu("rest_002").items] == ["newid_01"]
 
 
 def test_menu_writes_reject_a_restaurant_the_owner_does_not_own(tmp_path) -> None:
